@@ -61,11 +61,17 @@
     F(GuildMarkIndex) F(Key) F(TargetCharacter) F(Level) F(MonsterIndex) F(Damage) F(Hit) F(MoveSpeed)               \
     F(AttackSpeed) F(MagicSpeed) F(Action) F(LongRangeAttack) F(SelectItem) F(Item) F(FreezeType) F(PriorPositionX)  \
     F(PriorPositionY) F(PositionX) F(PositionY) F(m_iFenrirSkillTarget) F(LastAttackEffectTime) F(m_iDeleteTime)     \
-    F(LastCritDamageEffect) F(ExtendStateTime) F(JumpTime) F(StormTime) F(AttackTime) F(ProtectGuildMarkWorldTime)   \
+    F(LastCritDamageEffect) F(ExtendStateTime) F(JumpTime) F(StormTime) F(AttackTime) F(RunningAttack)               \
+    F(RunningAttackValid) F(OwedAttacks) F(OwedAttackCount) F(ProtectGuildMarkWorldTime)                             \
     F(AttackRange) F(Freeze) F(Duplication) F(Rot) F(Run) F(HealthStatus) F(ShieldStatus) F(TargetPosition)          \
     F(Light) F(BodyPart) F(Weapon) F(Wing) F(Helper) F(Flag) F(Path) F(m_pParts) F(m_pPet) F(m_PetInfo) F(OwnerID)   \
     F(m_pTempParts) F(m_iTempKey) F(m_CursedTempleCurSkill) F(m_CursedTempleCurSkillPacket) F(GensRanking)           \
     F(GensContributionPoints)
+
+// CHARACTER::RunningAttack and OwedAttacks: an attack as its effect is released.
+#define RECORDER_ATTACK_RELEASE_FIELDS(F)                                                                            \
+    F(Skill) F(TargetCharacter) F(SkillX) F(SkillY) F(SkillSuccess) F(FenrirSkillTarget) F(AttackFlag)               \
+    F(ReceivedAttackTargetUnknown) F(TargetPosition) F(Action) F(Limit)
 
 #define RECORDER_PART_FIELDS(F)                                                                                      \
     F(Type) F(Level) F(ExcellentFlags) F(AncientDiscriminator) F(LinkBone) F(CurrentAction) F(PriorAction)           \
@@ -97,7 +103,8 @@
 static_assert(sizeof(OBJECT) == 808, "OBJECT changed: update RECORDER_OBJECT_FIELDS");
 static_assert(sizeof(PARTICLE) == 136, "PARTICLE changed: update RECORDER_PARTICLE_FIELDS");
 static_assert(sizeof(JOINT) == 9800, "JOINT changed: update RECORDER_JOINT_FIELDS");
-static_assert(sizeof(CHARACTER) == 2080, "CHARACTER changed: update RECORDER_CHARACTER_FIELDS");
+static_assert(sizeof(ATTACK_RELEASE) == 36, "ATTACK_RELEASE changed: update RECORDER_ATTACK_RELEASE_FIELDS");
+static_assert(sizeof(CHARACTER) == 2192, "CHARACTER changed: update RECORDER_CHARACTER_FIELDS");
 static_assert(sizeof(PART_t) == 48, "PART_t changed: update RECORDER_PART_FIELDS");
 static_assert(sizeof(PATH_t) == 48, "PATH_t changed: update RECORDER_PATH_FIELDS");
 static_assert(sizeof(PET_INFO) == 24, "PET_INFO changed: update RECORDER_PET_INFO_FIELDS");
@@ -132,6 +139,13 @@ template <typename Visitor> void VisitFields(CHARACTER& target, const CHARACTER&
 {
 #define RECORDER_VISIT(name) visitor(#name, target.name, reference.name);
     RECORDER_CHARACTER_FIELDS(RECORDER_VISIT)
+#undef RECORDER_VISIT
+}
+
+template <typename Visitor> void VisitFields(ATTACK_RELEASE& target, const ATTACK_RELEASE& reference, Visitor&& visitor)
+{
+#define RECORDER_VISIT(name) visitor(#name, target.name, reference.name);
+    RECORDER_ATTACK_RELEASE_FIELDS(RECORDER_VISIT)
 #undef RECORDER_VISIT
 }
 
