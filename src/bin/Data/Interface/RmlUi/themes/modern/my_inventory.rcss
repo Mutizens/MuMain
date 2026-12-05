@@ -46,16 +46,20 @@
 .inv-btn-expand { left: 138px; }
 
 /* Set/Socket option header labels -- gray/yellow match legacy since they're semantic
-   (active vs. inactive), not part of modern's chrome palette. */
+   (active vs. inactive), not part of modern's chrome palette. They cancel the panel's scale around
+   their top-left and are sized in screen px (reference * --root-scale), so the text is sharp; the
+   box covers the same area as before. */
 .option-label {
 	position: absolute;
 	top: 32px;
-	width: 95px;
-	height: 12px;
+	width: calc(95px * var(--root-scale, 1));
+	height: calc(12px * var(--root-scale, 1));
+	transform-origin: left top;
+	transform: scale(calc(1 / var(--root-scale, 1)));
 	text-align: center;
 	font-family: "token(font-body)";
 	font-weight: normal;
-	font-size: 10px;
+	font-size: calc(10px * var(--root-scale, 1));
 	color: #666666;
 	pointer-events: auto;
 	cursor: default;
