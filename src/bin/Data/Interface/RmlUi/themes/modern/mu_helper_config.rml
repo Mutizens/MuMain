@@ -138,7 +138,7 @@
 
 		<div id="frame_corner_close" data-event-click="muhelper_button('close')"></div>
 		<div id="btn_exit" class="modern-icon-btn-px" data-event-click="muhelper_button('close')" data-attr-data-hint="labels.close_tip">
-			<span class="modern-icon-btn-glyph-px">&#215;</span>
+			<span class="modern-icon-btn-icon-px icon-close"></span>
 		</div>
 	</div>
 </body>
