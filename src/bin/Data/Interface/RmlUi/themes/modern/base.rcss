@@ -540,8 +540,10 @@ body {
 /* Flat rail in the metal-rail palette rather than the gold accent, tying the scrollbar to the
    header hardware -- where legacy uses native's real sprite art, this theme states the same
    affordance in its own language. */
+/* 8dp on screen: a window scaled as a whole (a docked panel's --root-scale) would scale the
+   scrollbar a second time, so the width is divided by that scale; elsewhere it is 1. */
 .scroll-pane scrollbarvertical {
-	width: 8dp;
+	width: calc(8dp / var(--root-scale, 1));
 	margin: 0;
 }
 .scroll-pane scrollbarvertical slidertrack {
