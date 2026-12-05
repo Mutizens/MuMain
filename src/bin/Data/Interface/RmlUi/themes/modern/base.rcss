@@ -909,24 +909,31 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 	height: 38px;
 	pointer-events: none;
 }
+/* The header text cancels the panel's scale and is laid out in screen px (reference * --root-scale,
+   1 outside scaled panels): enlarged with a docked panel, it was blurred. The box keeps its place;
+   its width is the room up to the frame's corner close button (20px short of the rail's end) times
+   the scale, so a long title wraps before it reaches that button. */
 .modern-header-text-px {
 	position: absolute;
 	left: 11px;
 	top: 50%;
 	margin-top: -7px;
 	pointer-events: none;
+	transform-origin: left top;
+	transform: scale(calc(1 / var(--root-scale, 1)));
+	width: calc((100% - 31px) * var(--root-scale, 1));
 }
 .modern-header-eyebrow-px {
-	font-size: 7px;
+	font-size: calc(7px * var(--root-scale, 1));
 	color: #67675f;
 	font-family: "token(font-body)";
 }
 .modern-header-title-px {
 	color: token(text-warm);
 	font-family: "token(font-title)";
-	font-size: 13px;
+	font-size: calc(13px * var(--root-scale, 1));
 	font-weight: 500;
-	letter-spacing: 0.2px;
+	letter-spacing: calc(0.2px * var(--root-scale, 1));
 	font-effect: shadow(0px 1px #000000);
 }
 .modern-joint-px {
