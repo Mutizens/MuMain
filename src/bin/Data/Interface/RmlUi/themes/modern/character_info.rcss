@@ -28,13 +28,13 @@
 	width: 100%;
 	text-align: center;
 	font-weight: bold;
-	font-size: calc(12px * var(--root-scale, 1));
+	font-size: min(calc(var(--text-px, 13px) * 12 / 11), calc(12px * var(--root-scale, 1)));
 	font-family: "token(font-body)";
 	pointer-events: none;
 	font-effect: shadow(0px 1px #000000);
 }
 #name { color: token(text-warm); }
-#classname, #servername { top: calc(27px * var(--root-scale, 1)); color: token(text-secondary); font-weight: normal; font-size: calc(11px * var(--root-scale, 1)); }
+#classname, #servername { top: calc(27px * var(--root-scale, 1)); color: token(text-secondary); font-weight: normal; font-size: min(calc(var(--text-px, 13px) * 11 / 11), calc(11px * var(--root-scale, 1))); }
 
 .summary-fill {
 	position: absolute;
@@ -58,7 +58,7 @@
 	top: 0;
 	width: 100%;
 	height: 0;
-	font-size: calc(10px * var(--root-scale, 1));
+	font-size: min(calc(var(--text-px, 13px) * 10 / 11), calc(10px * var(--root-scale, 1)));
 	font-family: "token(font-body)";
 	pointer-events: none;
 }
@@ -99,7 +99,7 @@
 	display: block;
 	position: absolute;
 	font-weight: bold;
-	font-size: calc(12px * var(--root-scale, 1));
+	font-size: min(calc(var(--text-px, 13px) * 12 / 11), calc(12px * var(--root-scale, 1)));
 	font-family: "token(font-body)";
 	white-space: nowrap;
 	pointer-events: none;
@@ -114,7 +114,7 @@
 
 /* The lines under an attribute end at the panel's inner edge; each is a .text-fit box, so a long line
    (the defense rate with its bonus) shrinks to fit instead of running out of the window. */
-.attr-lines { position: absolute; right: calc(14px * var(--root-scale, 1)); font-size: calc(12px * var(--root-scale, 1)); font-family: "token(font-body)"; pointer-events: none; }
+.attr-lines { position: absolute; right: calc(14px * var(--root-scale, 1)); font-size: min(calc(var(--text-px, 13px) * 12 / 11), calc(12px * var(--root-scale, 1))); font-family: "token(font-body)"; pointer-events: none; }
 .attr-lines span { display: block; line-height: calc(13px * var(--root-scale, 1)); white-space: nowrap; }
 .attr-lines-str { left: calc(20px * var(--root-scale, 1)); top: calc(145px * var(--root-scale, 1)); }
 .attr-lines-agi { left: calc(20px * var(--root-scale, 1)); top: calc(212px * var(--root-scale, 1)); }

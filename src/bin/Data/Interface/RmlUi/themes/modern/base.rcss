@@ -912,7 +912,12 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 /* The header text cancels the panel's scale and is laid out in screen px (reference * --root-scale,
    1 outside scaled panels): enlarged with a docked panel, it was blurred. The box keeps its place;
    its width is the room up to the frame's corner close button (20px short of the rail's end) times
-   the scale, so a long title wraps before it reaches that button. */
+   the scale, so a long title wraps before it reaches that button.
+   Text in these unscaled layers takes the game's native text size (text_px, bound on the panel as
+   --text-px) at the design's ratio to its 11px body text: --text-px grows more slowly than the
+   panel, like the game's own text, so the text keeps clear of the frames at 1080p. min() keeps it
+   from outgrowing the design scaled with the panel, where the system's display scale makes the
+   native text large in a small window (1024x768 at 200%). */
 .modern-header-text-px {
 	position: absolute;
 	left: 11px;
@@ -923,15 +928,16 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 	transform: scale(calc(1 / var(--root-scale, 1)));
 	width: calc((100% - 31px) * var(--root-scale, 1));
 }
+/* 9 rather than the design's 7: at the native text size a 7/11 line drew about 9px at 1080p. */
 .modern-header-eyebrow-px {
-	font-size: calc(7px * var(--root-scale, 1));
+	font-size: min(calc(var(--text-px, 13px) * 9 / 11), calc(9px * var(--root-scale, 1)));
 	color: #67675f;
 	font-family: "token(font-body)";
 }
 .modern-header-title-px {
 	color: token(text-warm);
 	font-family: "token(font-title)";
-	font-size: calc(13px * var(--root-scale, 1));
+	font-size: min(calc(var(--text-px, 13px) * 13 / 11), calc(13px * var(--root-scale, 1)));
 	font-weight: 500;
 	letter-spacing: calc(0.2px * var(--root-scale, 1));
 	font-effect: shadow(0px 1px #000000);
@@ -1115,6 +1121,7 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 /* The label and the amount cancel the panel's scale around the corner they are anchored by and
    size their font in screen px (reference size * --root-scale): text enlarged with the panel was
    blurred. They stay where they were, at the same apparent size. */
+/* 9/11 like .modern-header-eyebrow-px, for the same reason. */
 .modern-wallet-label-px {
 	position: absolute;
 	left: 26px;
@@ -1122,7 +1129,7 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 	margin-top: -4px;
 	transform-origin: left top;
 	transform: scale(calc(1 / var(--root-scale, 1)));
-	font-size: calc(7px * var(--root-scale, 1));
+	font-size: min(calc(var(--text-px, 13px) * 9 / 11), calc(9px * var(--root-scale, 1)));
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	color: #77766f;
@@ -1141,7 +1148,7 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 	text-align: right;
 	color: token(text-warm);
 	font-weight: 500;
-	font-size: calc(10px * var(--root-scale, 1));
+	font-size: min(calc(var(--text-px, 13px) * 10 / 11), calc(10px * var(--root-scale, 1)));
 	white-space: nowrap;
 	pointer-events: none;
 	font-effect: shadow(0px 1px #000000);

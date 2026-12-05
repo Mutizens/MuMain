@@ -19,17 +19,21 @@
 	decorator: image(nd-contribute-img);
 }
 
-/* The NPC's lines and the answers cancel the panel's scale and are sized in screen px (reference
-   * --root-scale), so their text is sharp. The font size sits on the container, not on the rows:
-   CNPCDialogue wraps the text to the container's width over the container's font size
-   (NativeWrapWidth), so the rows must use that same size or they run past the window. */
+/* The NPC's lines and the answers cancel the panel's scale, so their text is sharp, and take the
+   native text size (text_px). The font size sits on the container, not on the rows: CNPCDialogue
+   wraps the text to the container's width over the container's font size (NativeWrapWidth), so
+   the rows must use that same size or they run past the window. The width follows the text size,
+   not --root-scale: the dialogue first lays out before the panel's scale is set, and a width tied
+   to the scale wrapped that first page to half the window. 164/11 of the text size is the
+   original's 164-unit line at its 11-unit text; both the width and the font size are capped at
+   the scaled design by the same min(), so their ratio, and the wrap, never changes. */
 .nd-npc-lines, .nd-answers {
 	position: absolute;
 	left: 13px;
-	width: calc(164px * var(--root-scale, 1));
+	width: min(calc(var(--text-px, 13px) * 164 / 11), calc(164px * var(--root-scale, 1)));
 	transform-origin: left top;
 	transform: scale(calc(1 / var(--root-scale, 1)));
-	font-size: calc(11px * var(--root-scale, 1));
+	font-size: min(calc(var(--text-px, 13px) * 11 / 11), calc(11px * var(--root-scale, 1)));
 }
 .nd-npc-lines { top: 59px; }
 .nd-line {
