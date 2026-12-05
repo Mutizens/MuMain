@@ -399,7 +399,7 @@ DRAWINGS.update({f"slot_{slot}": (lambda name=name: game_icon(name)) for slot, n
 
 # The drawings shown on small bar buttons, written again as the heavier small set.
 SMALL = ("chat", "party", "guild", "gens", "whisper_block", "system", "chat_log", "frame", "resize",
-         "transparency", "gear", "auto", "plus", "minus", "close")
+         "transparency", "gear", "auto", "plus", "minus", "close", "zen")
 
 
 def write_set(names, folder, size, weight):
