@@ -62,13 +62,15 @@
 .cib-btn-size    { decorator: image(icons/small/icon_resize.tga contain) content-box; }
 .cib-btn-alpha   { decorator: image(icons/small/icon_transparency.tga contain) content-box; }
 
+/* The typed text fills about two thirds of the 14dp field, centred by the top padding. */
 .cib-whisper-field {
 	position: absolute;
 	left: 5dp;
 	top: 30dp;
 	width: 50dp;
 	height: 14dp;
-	font-size: 11dp;
+	padding: 2dp 3dp 0;
+	font-size: 8.5dp;
 }
 .cib-chat-field {
 	position: absolute;
@@ -76,7 +78,8 @@
 	top: 30dp;
 	width: 176dp;
 	height: 14dp;
-	font-size: 11dp;
+	padding: 2dp 3dp 0;
+	font-size: 8.5dp;
 }
 
 .cib-whisper-field:disabled { color: token(text-disabled); }
