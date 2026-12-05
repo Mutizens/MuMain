@@ -37,7 +37,7 @@
 }
 
 /* Repair/Repair-All buttons: same 37x26 chrome as every other CInventoryCtrl-owning window's
-   corner buttons (base.rcss's .modern-icon-btn-px). Both use the same repair glyph -- the native
+   corner buttons (base.rcss's .modern-icon-btn-px). Both show the same hammer icon -- the native
    buttons shared one identical sprite (newui_repair_00.tga) too, differing only by tooltip. */
 .shop-btn-repair     { left: 54px; }
 .shop-btn-repair-all { left: 98px; }

@@ -37,9 +37,12 @@
    here: each button's own left offset, the exit button's warm-red accent, myshop's close-mode
    accent. */
 .inv-btn-exit   { left: 15px;  color: #d59b79; border-color: #5c382b; }
+/* The warm-red exit tints its icon the way it tints its border. */
+.inv-btn-exit .modern-icon-btn-icon-px { image-color: #d59b79; }
 .inv-btn-repair { left: 56px;  }
 .inv-btn-myshop { left: 97px;  }
 .inv-btn-myshop.close-mode { color: token(accent-gold-hover); border-color: token(border-hover); }
+.inv-btn-myshop.close-mode .modern-icon-btn-icon-px { image-color: token(accent-gold-hover); }
 .inv-btn-expand { left: 138px; }
 
 /* Set/Socket option header labels -- gray/yellow match legacy since they're semantic

@@ -989,14 +989,42 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 }
 .modern-icon-btn-px.hidden { display: none; }
 .modern-icon-btn-px.locked { pointer-events: none; filter: brightness(0.6); }
-.modern-icon-btn-glyph-px {
-	/* No explicit color -- RmlUi inherits it from .modern-icon-btn-px by default already; this
-	   build's CSS parser doesn't recognize the literal `inherit` keyword (logs a syntax-error
-	   warning and drops the declaration, same net effect but noisy). */
-	font-weight: bold;
-	font-family: "DejaVu Sans";
+/* The button's icon: white art from icons/, tinted like the button's text.
+   18px in the 37x26 button leaves the same margin the original sprites had. */
+.modern-icon-btn-icon-px {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 18px;
+	height: 18px;
+	margin-left: -9px;
+	margin-top: -9px;
 	pointer-events: none;
+	image-color: token(text-secondary);
 }
+.modern-icon-btn-px:hover .modern-icon-btn-icon-px { image-color: token(accent-gold-hover); }
+
+/* One class per picture, for .modern-icon-btn-icon-px and any other element that shows an icon.
+   Paths resolve against this file, so the art sits in icons/ beside it. */
+.icon-close    { decorator: image(icons/icon_close.tga contain); }
+.icon-quest    { decorator: image(icons/icon_quest.tga contain); }
+.icon-pet      { decorator: image(icons/icon_pet.tga contain); }
+.icon-master   { decorator: image(icons/icon_master.tga contain); }
+.icon-repair   { decorator: image(icons/icon_repair.tga contain); }
+.icon-shop     { decorator: image(icons/icon_shop.tga contain); }
+.icon-plus     { decorator: image(icons/icon_plus.tga contain); }
+.icon-minus    { decorator: image(icons/icon_minus.tga contain); }
+.icon-deposit  { decorator: image(icons/icon_deposit.tga contain); }
+.icon-withdraw { decorator: image(icons/icon_withdraw.tga contain); }
+.icon-lock     { decorator: image(icons/icon_lock.tga contain); }
+.icon-unlock   { decorator: image(icons/icon_unlock.tga contain); }
+.icon-mix      { decorator: image(icons/icon_mix.tga contain); }
+.icon-accept   { decorator: image(icons/icon_accept.tga contain); }
+.icon-zen      { decorator: image(icons/icon_zen.tga contain); }
+.icon-left     { decorator: image(icons/icon_left.tga contain); }
+.icon-right    { decorator: image(icons/icon_right.tga contain); }
+.icon-gear     { decorator: image(icons/icon_gear.tga contain); }
+.icon-auto     { decorator: image(icons/icon_auto.tga contain); }
 
 /* px companions of .btn and .checkbox-box, for panels scaled by transform: scale(root_scale),
    where their dp sizes would be scaled twice. Same recipe and values, reference px; no size of
