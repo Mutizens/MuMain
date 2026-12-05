@@ -11,7 +11,7 @@
 	     header-rail paint come from docked_panel_frame.rcss, shared with
 	     CCharacterInfoWindow/CPetInfoWindow/CPartyInfoWindow so all four read as one family.
 	     Keep ids/data-model/event-callback names in sync with ../../my_quest_info.rml. -->
-	<div id="panel" data-model="my_quest_info">
+	<div id="panel" data-style---text-px="text_px + 'px'" data-model="my_quest_info">
 		<div class="modern-shell-edge"></div>
 		<div class="modern-groove"></div>
 
