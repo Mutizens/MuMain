@@ -6,16 +6,20 @@ Run from the repository root (needs Pillow and numpy, see requirements.txt):
 Writes icon_<name>.OZT for every drawing in DRAWINGS into
 src/bin/Data/Interface/RmlUi/themes/modern/icons/ (128 px, for the 37x26 window buttons), and the
 drawings in SMALL again into icons/small/ (32 px, lines twice as heavy) for the small bar buttons
-(chat bar, MU Helper, friend window controls), replacing the files already there.
+(chat bar, MU Helper, friend window controls), replacing the files already there. The equipment
+slots' outlines (icon_slot_<slot>) come from game-icons.net pictures in game-icons/ (CC BY 3.0,
+authors in its ATTRIBUTION.md); drawing them needs cairosvg as well.
 
 The drawings are white outlines on a clear background; the stylesheets colour them with
 image-color, so one file serves every state of a button (resting, hover, on). The close cross and
 the repair hammer stay solid so they read at a glance.
 """
+import io
 import math
 import sys
 from pathlib import Path
 
+import cairosvg
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -34,6 +38,10 @@ WEIGHT = 1
 SMALL_SIZE = 32  # the small set's side: about 1.5 times its buttons at 1080p
 SMALL_WEIGHT = 2
 OUTLINE_PAD = 24  # room round a filled shape so the outline's erosion does not clip at the edges
+GAME_ICONS = Path(__file__).resolve().parent / "game-icons"
+SLOT_LINE = 3    # the slots' outlines are finer: game-icons' pictures carry more detail than ours
+# game-icons' pictures stand on a black square, dropped so only the white picture is left.
+GAME_ICON_BACKGROUND = '<path d="M0 0h512v512H0z"/>'
 
 
 def canvas():
@@ -355,6 +363,39 @@ DRAWINGS = {
     "transparency": transparency,
 }
 
+
+
+def game_icon(name):
+    """A game-icons.net picture (author/name) as an outline: the band along the inside of its edges."""
+    svg = (GAME_ICONS / f"{name}.svg").read_text().replace(GAME_ICON_BACKGROUND, "")
+    side = SIZE * SCALE
+    png = cairosvg.svg2png(bytestring=svg.encode(), output_width=side, output_height=side)
+    shape = Image.open(io.BytesIO(png)).convert("RGBA").getchannel("A")
+    padded = Image.new("L", (side + 2 * OUTLINE_PAD, side + 2 * OUTLINE_PAD), 0)
+    padded.paste(shape, (OUTLINE_PAD, OUTLINE_PAD))
+    # The shape less the shape shrunk by the line's width: what is left is its outline.
+    shrunk = padded.filter(ImageFilter.MinFilter(2 * SLOT_LINE * SCALE + 1))
+    band = ImageChops.subtract(padded, shrunk).resize((side, side), Image.LANCZOS)
+    image = Image.new("RGBA", (side, side), CLEAR)
+    image.putalpha(band)
+    return image
+
+
+# The equipment slots and the game-icons picture each one shows (game-icons/).
+SLOT_PICTURES = {
+    "helper": "lorc/imp",
+    "helm": "lorc/barbute",
+    "wings": "lorc/angel-wings",
+    "sword": "lorc/broadsword",
+    "amulet": "lorc/gem-pendant",
+    "armor": "delapouite/chest-armor",
+    "shield": "delapouite/templar-shield",
+    "gloves": "lorc/mailed-fist",
+    "ring": "delapouite/diamond-ring",
+    "pants": "irongamer/armored-pants",
+    "boots": "lorc/boots",
+}
+DRAWINGS.update({f"slot_{slot}": (lambda name=name: game_icon(name)) for slot, name in SLOT_PICTURES.items()})
 
 # The drawings shown on small bar buttons, written again as the heavier small set.
 SMALL = ("chat", "party", "guild", "gens", "whisper_block", "system", "chat_log", "frame", "resize",

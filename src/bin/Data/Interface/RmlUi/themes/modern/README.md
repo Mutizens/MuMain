@@ -35,6 +35,8 @@ or a flat web app.
   controls) use `icons/small/`, the same drawings with heavier lines at 32 px: UI textures have no
   mip levels, so a thin line shrunk to a quarter looks ragged. New icons are drawn in
   `tools/ThemeIcons/icons.py`, in the same style, and the script rewrites both folders.
+  The equipment slots' faint outlines (`icon_slot_*`) are game-icons.net pictures (CC BY 3.0,
+  authors in `tools/ThemeIcons/game-icons/ATTRIBUTION.md`) turned into outlines by the same script.
 
 ## Tokens
 
