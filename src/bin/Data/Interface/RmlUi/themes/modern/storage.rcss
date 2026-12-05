@@ -38,6 +38,7 @@
 	top: 11px;
 	margin-top: -4px;
 }
+.stor-wallet-px .modern-wallet-coin-px { margin-top: -6px; }
 .stor-fee-label-px {
 	position: absolute;
 	left: 25px;

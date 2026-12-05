@@ -1072,7 +1072,7 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 	border-color: #aa8132;
 }
 
-/* Vector wallet bar (forged-metal strip + coin glyph + label), replacing every legacy money-bar
+/* Vector wallet bar (forged-metal strip + coin icon + label), replacing every legacy money-bar
    sprite in this family. Default geometry matches CMyInventory's own 15/366/160/20 -- override
    left/top/width per-window if that window's layout doesn't share Inventory's 15-175px column. */
 .modern-wallet-px {
@@ -1092,24 +1092,28 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 		inset 0 1px 0 rgba(235, 218, 169, 12),
 		inset 0 -1px 0 #000000;
 }
+/* The theme's zen coin (icons/small/), tinted gold. */
 .modern-wallet-coin-px {
 	position: absolute;
 	left: 8px;
 	top: 50%;
 	width: 12px;
-	height: 8px;
-	margin-top: -4px;
-	border: 1px #8f6922;
-	border-radius: 4px;
-	background-color: #8f6922;
-	decorator: linear-gradient(to bottom, #d3aa4e, #8f6922);
+	height: 12px;
+	margin-top: -6px;
+	decorator: image(icons/small/icon_zen.tga contain);
+	image-color: token(accent-gold);
 }
+/* The label and the amount cancel the panel's scale around the corner they are anchored by and
+   size their font in screen px (reference size * --root-scale): text enlarged with the panel was
+   blurred. They stay where they were, at the same apparent size. */
 .modern-wallet-label-px {
 	position: absolute;
 	left: 26px;
 	top: 50%;
 	margin-top: -4px;
-	font-size: 7px;
+	transform-origin: left top;
+	transform: scale(calc(1 / var(--root-scale, 1)));
+	font-size: calc(7px * var(--root-scale, 1));
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	color: #77766f;
@@ -1122,11 +1126,13 @@ input, select, textarea, .btn, [data-event-click] { drag: block; }
 	position: absolute;
 	right: 18px;
 	top: 371px;
-	width: 110px;
+	width: calc(110px * var(--root-scale, 1));
+	transform-origin: right top;
+	transform: scale(calc(1 / var(--root-scale, 1)));
 	text-align: right;
 	color: token(text-warm);
 	font-weight: 500;
-	font-size: 10px;
+	font-size: calc(10px * var(--root-scale, 1));
 	white-space: nowrap;
 	pointer-events: none;
 	font-effect: shadow(0px 1px #000000);
