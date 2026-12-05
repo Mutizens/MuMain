@@ -39,14 +39,23 @@
 div { display: block; }
 button { font-family: "token(font-body)"; font-size: 10dp; color: token(text-secondary); cursor: pointer; pointer-events: auto; }
 
-/* Reaches back out over the rail to the panel's own top-right corner. Glyph buttons rather than
-   the legacy theme's sprite set -- this theme draws no window art of its own. z-index because the
-   rail behind it is a drag handle that claims pointer events of its own. */
+/* Reaches back out over the rail to the panel's own top-right corner. Icon buttons (icons/small/,
+   the heavier set for small buttons) rather than the legacy theme's sprite set; the shared markup's
+   letters stay for other themes and are made clear here. z-index because the rail behind it is a
+   drag handle that claims pointer events of its own. */
 /* Centred in the rail, which this theme puts at top 7dp with a height of 38dp. */
 #window_controls { position: absolute; right: -2dp; top: 17dp; z-index: 10; pointer-events: auto; }
 #window_controls button { display: inline-block; box-sizing: border-box; width: 16dp; height: 16dp; margin-left: 4dp; padding: 0; line-height: 14dp; text-align: center; font-size: 12dp; color: token(text-muted); background-color: token(surface-control); border: 1dp token(border-inner); }
 #window_controls button:hover { color: token(text-primary); border-color: token(border-hover); }
 #btn_close:hover { color: token(accent-crimson-hover); border-color: token(accent-crimson); }
+#window_controls button, #window_controls button:hover { color: rgba(0, 0, 0, 0); padding: 3dp; image-color: token(text-muted); }
+#window_controls button:hover { image-color: token(text-primary); }
+#btn_close:hover { image-color: token(accent-crimson-hover); }
+#btn_minimize { decorator: image(icons/small/icon_minus.tga contain) content-box; }
+#btn_maximize { decorator: image(icons/small/icon_plus.tga contain) content-box; }
+/* Maximized: the button restores the window, shown as a window outline. */
+#btn_maximize.restore { decorator: image(icons/small/icon_frame.tga contain) content-box; }
+#btn_close { decorator: image(icons/small/icon_close.tga contain) content-box; }
 
 /* Clear of the header rail (top 7dp, 38dp tall). */
 #tabs { position: absolute; left: 0; right: 0; top: 42dp; white-space: nowrap; }
