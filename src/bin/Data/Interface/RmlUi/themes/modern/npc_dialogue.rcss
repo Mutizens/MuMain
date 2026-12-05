@@ -19,16 +19,22 @@
 	decorator: image(nd-contribute-img);
 }
 
-.nd-npc-lines {
+/* The NPC's lines and the answers cancel the panel's scale and are sized in screen px (reference
+   * --root-scale), so their text is sharp. The font size sits on the container, not on the rows:
+   CNPCDialogue wraps the text to the container's width over the container's font size
+   (NativeWrapWidth), so the rows must use that same size or they run past the window. */
+.nd-npc-lines, .nd-answers {
 	position: absolute;
 	left: 13px;
-	top: 59px;
-	width: 164px;
+	width: calc(164px * var(--root-scale, 1));
+	transform-origin: left top;
+	transform: scale(calc(1 / var(--root-scale, 1)));
+	font-size: calc(11px * var(--root-scale, 1));
 }
+.nd-npc-lines { top: 59px; }
 .nd-line {
 	display: block;
 	color: token(text-primary);
-	font-size: 12px;
 	white-space: nowrap;
 }
 
@@ -61,20 +67,14 @@
 .nd-btn-l:hover, .nd-btn-r:hover { border-color: token(border-hover); image-color: token(accent-gold-hover); }
 .nd-btn-l.locked, .nd-btn-r.locked { filter: brightness(0.6); }
 
-.nd-answers {
-	position: absolute;
-	left: 13px;
-	top: 207px;
-	width: 164px;
-}
+.nd-answers { top: 207px; }
 .nd-answer-row {
 	display: block;
 	color: token(text-primary);
-	font-size: 12px;
 	white-space: pre-line;
 	cursor: pointer;
 	pointer-events: auto;
-	margin-bottom: 2px;
+	margin-bottom: calc(2px * var(--root-scale, 1));
 }
 .nd-answer-row:hover { background-color: token(surface-panel); color: token(accent-gold-hover); }
 
