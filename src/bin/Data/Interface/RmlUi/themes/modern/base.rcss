@@ -342,11 +342,10 @@ body {
 .modern-frame {
 	background-color: rgba(17, 19, 15, 196); /* surface-panel's rgb @ 196 alpha -- can't use token(surface-panel) directly, it has no alpha channel of its own */
 	decorator: linear-gradient(to bottom, rgba(32, 34, 29, 196) 0%, rgba(17, 19, 15, 196) 45%, rgba(8, 10, 8, 196) 100%);
+	/* One edge colour all round (metal-edge's rgb @ 160 alpha): a light top and left over a black
+	   bottom and right read as a see-through frame on two sides only. */
 	border-width: 2dp;
-	border-top-color: rgba(92, 96, 88, 160); /* metal-edge's rgb @ 160 alpha: bevel-light, brighter than the fill for a real edge-catch */
-	border-left-color: rgba(92, 96, 88, 160);
-	border-bottom-color: rgba(0, 0, 0, 190); /* bevel-dark */
-	border-right-color: rgba(0, 0, 0, 190);
+	border-color: rgba(92, 96, 88, 160);
 }
 .modern-panel {
 	position: absolute;
