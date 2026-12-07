@@ -131,7 +131,7 @@ bool CSystem::Create()
     m_pNewUIMng = new CManager;
 
     m_pNewChatLogWindow = new CChatLogWindow;
-    if (false == m_pNewChatLogWindow->Create(m_pNewUIMng, 6))
+    if (false == m_pNewChatLogWindow->Create(m_pNewUIMng))
         return false;
 
     m_pNewSystemLogWindow = new CSystemLogWindow;
@@ -1483,6 +1483,10 @@ void CSystem::Hide(DWORD dwKey)
     {
         m_pNewEmpireGuardianNPC->ClosingProcess();
     }
+    else if (dwKey == INTERFACE_CURSEDTEMPLE_NPC)
+    {
+        m_pNewCursedTempleEnterWindow->ClosingProcess();
+    }
     else if (dwKey == INTERFACE_EMPIREGUARDIAN_TIMER)
     {
         m_pNewEmpireGuardianTimer->ClosingProcess();
@@ -1902,7 +1906,7 @@ void CSystem::UpdateSendMoveInterface()
 {
     if (IsVisible(INTERFACE_TRADE))
     {
-        SocketClient->ToGameServer()->SendTradeCancel();
+        g_pTrade->CancelTrade();
         Hide(INTERFACE_TRADE);
     }
     if (IsVisible(INTERFACE_STORAGE_EXT))

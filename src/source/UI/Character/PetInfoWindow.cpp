@@ -16,6 +16,7 @@
 #include "GameLogic/Pets/GIPetManager.h"
 #include "Character/CharacterManager.h"
 #include "GameLogic/Skills/SkillManager.h"
+#include "GameLogic/Skills/MasterSkillLevels.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/ElementDocument.h>
@@ -204,10 +205,11 @@ void CPetInfoWindow::CalcDamage(int iNumTapButton)
         auto masterLevelUi = mu::ui::window::CSystem::GetInstance()->GetUI_NewMasterLevelInterface();
         if (masterLevelUi != nullptr)
         {
-            master_boost = static_cast<int>(CharacterAttribute->MasterSkillInfo[AT_SKILL_EARTHSHAKE_STR].GetSkillValue());
+            master_boost = static_cast<int>(g_MasterSkillLevels.Get(AT_SKILL_EARTHSHAKE_STR).GetSkillValue());
         }
 
         pPetInfo = Hero->GetEquipedPetInfo(PET_TYPE_DARK_HORSE);
+        giPetManager::CalcPetInfo(pPetInfo);
         m_aiDamage[0] = pPetInfo->m_wDamageMin + iSkillDamage[0] + master_boost;
         m_aiDamage[1] = pPetInfo->m_wDamageMax + iSkillDamage[1] + master_boost;
     }
@@ -224,6 +226,7 @@ void CPetInfoWindow::CalcDamage(int iNumTapButton)
         }
 
         pPetInfo = Hero->GetEquipedPetInfo(PET_TYPE_DARK_SPIRIT);
+        giPetManager::CalcPetInfo(pPetInfo);
 
         m_fAddDamagePercent /= 100.f;
         m_aiDamage[0] = pPetInfo->m_wDamageMin + (int)(pPetInfo->m_wDamageMin * m_fAddDamagePercent);

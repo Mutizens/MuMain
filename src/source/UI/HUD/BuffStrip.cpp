@@ -15,6 +15,13 @@
 #include "Network/Server/WSclient.h"
 #include "Core/Utilities/StringUtils.h"
 #include "Data/GameData/BuffData/BuffDatabase.h"
+#include "GameLogic/Buffs/BuffServerValues.h"
+#include "GameLogic/Buffs/BuffTooltipLines.h"
+#include "Data/GameData/BuffData/BuffLineTexts.h"
+#include "Data/GameData/SkillData/SkillDatabase.h"
+#include "Data/GameConfig/GameConfig.h"
+#include "GameLogic/Buffs/BuffStripTime.h"
+#include "GameLogic/Buffs/w_BuffTimeControl.h"
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Event.h>
 #include <algorithm>
@@ -78,12 +85,15 @@ int CancellableSkill(eBuffState buff)
 
 // The original's tooltip rows (RenderBuffTooltip()): the buff's name in bold blue, its
 // description lines, then the remaining duration in purple if it has one.
-std::vector<UI::RmlBridge::Tooltip::Line> BuildTooltip(eBuffState buff)
+// The value lines (buffs design B7, B8, B26) replace the description; a buff without them shows its description.
+std::vector<UI::RmlBridge::Tooltip::Line> BuildTooltip(eBuffState buff,
+                                                       const std::vector<GameLogic::Buffs::BuffTooltipLine>& values)
 {
     using UI::RmlBridge::Tooltip::LineColor;
     std::vector<UI::RmlBridge::Tooltip::Line> lines;
     std::list<std::wstring> tooltipinfo;
     g_BuffToolTipString(tooltipinfo, buff);
+
     bool first = true;
     for (const std::wstring& text : tooltipinfo)
     {
@@ -94,12 +104,26 @@ std::vector<UI::RmlBridge::Tooltip::Line> BuildTooltip(eBuffState buff)
             line.color = LineColor::Blue;
             line.bold = true;
         }
+        else if (!values.empty() && text != L"\n")
+        {
+            continue;
+        }
         first = false;
+        lines.push_back(std::move(line));
+    }
+    for (const GameLogic::Buffs::BuffTooltipLine& value : values)
+    {
+        UI::RmlBridge::Tooltip::Line line;
+        line.text = StringUtils::WideToNarrow(value.text.c_str());
+        line.color = value.note ? LineColor::Gray : LineColor::White;
         lines.push_back(std::move(line));
     }
 
     std::wstring bufftime;
-    g_BuffStringTime(buff, bufftime);
+    if (GameLogic::Buffs::ShowsBuffTime(g_BuffDatabase.Find(buff)))
+    {
+        g_BuffStringTime(buff, bufftime);
+    }
     if (!bufftime.empty())
     {
         wchar_t durLine[128] = {};
@@ -150,6 +174,10 @@ void CBuffStrip::BindRmlModel(Rml::DataModelConstructor& c, BuffStripRmlModel& m
     // call, including on a theme switch -- no guard here.
     auto buff = c.RegisterStruct<BuffEntry>();
     buff.RegisterMember("decorator", &BuffEntry::decorator);
+    buff.RegisterMember("has_bar", &BuffEntry::hasBar);
+    buff.RegisterMember("bar_width", &BuffEntry::barWidth);
+    buff.RegisterMember("debuff", &BuffEntry::debuff);
+    buff.RegisterMember("countdown", &BuffEntry::countdown);
     c.RegisterArray<std::vector<BuffEntry>>();
 
     c.BindEventCallback("buff_cancel",
@@ -221,25 +249,41 @@ void CBuffStrip::SyncRmlModel()
     std::list<eBuffState> buffstate;
     BuffSort(buffstate);
 
-    // Rebuilt and marked dirty unconditionally every frame -- deliberate, since this verifies
-    // RmlModelBinder handling a bound std::vector whose size changes at runtime. Revisit if this
-    // proves too expensive in practice.
-    auto& model = m_RmlView.GetModel();
-    model.buffs.clear();
-    model.buffs.reserve(buffstate.size());
     m_ShownBuffs.assign(buffstate.begin(), buffstate.end());
 
     // Slot positions are the stylesheets' own: #panel wraps its 20x28 slots at 8 per row, which is
     // what native's own counters produced. Order here is the order they appear.
+    const int countdownLimit = GameConfig::GetInstance().GetBuffCountdownSeconds();
+    const BuffTimeControl& times = TheBuffTimeControl();
+    m_BuildingEntries.clear();
+    m_BuildingEntries.reserve(buffstate.size());
     for (eBuffState buff : buffstate)
     {
         BuffEntry entry;
-
         entry.decorator = BuildIconDecorator(buff);
-        model.buffs.push_back(entry);
+        const Data::Buffs::BuffDefinition* definition = g_BuffDatabase.Find(buff);
+        entry.debuff = definition != nullptr && definition->kind == Data::Buffs::BuffKind::Debuff;
+        const GameLogic::Buffs::BuffStripTime time = GameLogic::Buffs::ComputeShownBuffTime(
+            definition, times.GetRemainingMilliseconds(buff), times.GetFullMilliseconds(buff), countdownLimit);
+        if (time.barPercent.has_value())
+        {
+            entry.hasBar = true;
+            entry.barWidth = std::to_string(*time.barPercent) + "%";
+        }
+        if (time.countdownSeconds.has_value())
+        {
+            entry.countdown = std::to_string(*time.countdownSeconds);
+        }
+        m_BuildingEntries.push_back(std::move(entry));
     }
 
-    m_RmlView.MarkDirty("buffs");
+    // The strip changes only when a shown icon, bar percent or second does (coding rules, section 12).
+    auto& model = m_RmlView.GetModel();
+    if (m_BuildingEntries != model.buffs)
+    {
+        model.buffs.swap(m_BuildingEntries);
+        m_RmlView.MarkDirty("buffs");
+    }
     SyncTooltip();
 }
 
@@ -254,7 +298,32 @@ void CBuffStrip::SyncTooltip()
     // Native RenderTipTextList() hung the box from the icon's centre, 20 of its 28 units down.
     UI::RmlBridge::ElementTooltip::Placement placement;
     placement.anchorAt = 20.f / 28.f;
-    m_Tooltip.Show(BuildTooltip(static_cast<eBuffState>(m_ShownBuffs[slot])), placement);
+    const auto buff = static_cast<eBuffState>(m_ShownBuffs[slot]);
+    m_Tooltip.Show(BuildTooltip(buff, HoveredValueLines(buff)), placement);
+}
+
+const std::vector<GameLogic::Buffs::BuffTooltipLine>& CBuffStrip::HoveredValueLines(eBuffState buff)
+{
+    // The tooltip shows every frame; its value lines change only with the buff, the values the server sent, the
+    // texts' language or the hero's attributes an own value reads (coding rules, section 12).
+    const std::uint32_t sentVersion = GameLogic::Buffs::HeroServerBuffValues().Version();
+    const std::uint32_t textsVersion = g_BuffLineTexts.Version();
+    const GameLogic::Buffs::BuffCasterStats stats = GameLogic::Buffs::GetHeroCasterStats();
+    if (m_ValueLines.buff != static_cast<int>(buff) || m_ValueLines.sentVersion != sentVersion ||
+        m_ValueLines.textsVersion != textsVersion || m_ValueLines.stats != stats)
+    {
+        m_ValueLines.buff = static_cast<int>(buff);
+        m_ValueLines.sentVersion = sentVersion;
+        m_ValueLines.textsVersion = textsVersion;
+        m_ValueLines.stats = stats;
+        m_ValueLines.lines.clear();
+        if (const Data::Buffs::BuffDefinition* entry = g_BuffDatabase.Find(buff); entry != nullptr)
+        {
+            m_ValueLines.lines =
+                GameLogic::Buffs::BuildBuffValueLines(*entry, GameLogic::Buffs::HeroServerBuffValues(), stats);
+        }
+    }
+    return m_ValueLines.lines;
 }
 
 void CBuffStrip::OnBuffRightClick(int slot)
@@ -266,7 +335,7 @@ void CBuffStrip::OnBuffRightClick(int slot)
         return;
 
     wchar_t text[MAX_GLOBAL_TEXT_STRING];
-    mu_swprintf(text, I18N::Game::CancelSkillQuestion, SkillAttribute[skill].Name);
+    mu_swprintf(text, I18N::Game::CancelSkillQuestion, g_SkillDatabase.Get(skill).Name);
 
     UI::Dialogs::ConfirmRequest request;
     request.cancellable = true;

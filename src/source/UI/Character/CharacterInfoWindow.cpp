@@ -17,6 +17,9 @@
 #include "Network/Server/ServerListManager.h"
 #include "I18N/All.h"
 #include "GameLogic/Items/ItemCategories.h"
+#include "GameLogic/Buffs/BuffServerValues.h"
+#include "GameLogic/Buffs/BuffValues.h"
+#include "GameLogic/Buffs/PartyBuffs.h"
 #include "Core/Utilities/StringUtils.h"
 #include "UI/Scaling/UITransform.h"
 #include "Render/RmlUi/RmlUiRuntime.h"
@@ -26,8 +29,10 @@
 #include "UI/RmlBridge/RmlNativeTextSize.h"
 #include "UI/RmlBridge/RmlTheme.h"
 #include "UI/Character/CriticalDamageRateLine.h"
+#include "GameLogic/Pets/PetStats.h"
 #include "GameLogic/Combat/CriticalDamageBonus.h"
 #include "GameLogic/Combat/CriticalDamageRate.h"
+#include "GameLogic/Skills/MasterSkillLevels.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/ElementDocument.h>
@@ -40,13 +45,13 @@ namespace
 {
     float GetMasterSkillValue(ActionSkillType skill)
     {
-        return CharacterAttribute->MasterSkillInfo[skill].GetSkillValue();
+        return g_MasterSkillLevels.Get(skill).GetSkillValue();
     }
 
     float GetMasterSkillValue(ActionSkillType firstSkill, ActionSkillType secondSkill)
     {
-        const auto firstSkillInfo = CharacterAttribute->MasterSkillInfo[firstSkill];
-        const auto secondSkillInfo = CharacterAttribute->MasterSkillInfo[secondSkill];
+        const auto firstSkillInfo = g_MasterSkillLevels.Get(firstSkill);
+        const auto secondSkillInfo = g_MasterSkillLevels.Get(secondSkill);
 
         if (secondSkillInfo.GetSkillLevel() > firstSkillInfo.GetSkillLevel())
         {
@@ -64,16 +69,6 @@ namespace
     int GetMasterSkillValueAsInt(ActionSkillType firstSkill, ActionSkillType secondSkill)
     {
         return static_cast<int>(GetMasterSkillValue(firstSkill, secondSkill));
-    }
-
-    float ClampDefenseSuccessRateMultiplier(float multiplier)
-    {
-        if (multiplier < 1.0f)
-        {
-            return 1.0f;
-        }
-
-        return multiplier;
     }
 
     // Which of the three states RenderAttribute() coloured an attribute's value for. The states
@@ -157,6 +152,7 @@ void mu::ui::window::CCharacterInfoWindow::BindRmlModel(Rml::DataModelConstructo
     c.Bind("ene_value_source", &model.eneValueSource);
     c.Bind("cmd_value_text", &model.cmdValueText);
     c.Bind("cmd_value_source", &model.cmdValueSource);
+    c.Bind("cmd_hint", &model.cmdHint);
 
     auto statLine = c.RegisterStruct<StatLine>();
     statLine.RegisterMember("text", &StatLine::text);
@@ -197,6 +193,11 @@ void mu::ui::window::CCharacterInfoWindow::BindRmlModel(Rml::DataModelConstructo
                         });
     c.BindEventCallback("chainfo_line_leave", [this](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&)
                         { m_LineHint.Leave(event); });
+    SetStaticTexts(model);
+}
+
+void mu::ui::window::CCharacterInfoWindow::SetStaticTexts(CharacterInfoRmlModel& model)
+{
     model.strLabel = StringUtils::WideToNarrow(I18N::Game::STR);
     model.agiLabel = StringUtils::WideToNarrow(I18N::Game::AGI);
     model.vitLabel = StringUtils::WideToNarrow(I18N::Game::STA);
@@ -210,6 +211,22 @@ void mu::ui::window::CCharacterInfoWindow::BindRmlModel(Rml::DataModelConstructo
     model.questTooltip = StringUtils::WideToNarrow(strText);
     model.petTooltip = StringUtils::WideToNarrow(I18N::Game::Pet);
     model.masterLevelTooltip = StringUtils::WideToNarrow(I18N::Game::MasterSkillTreeA);
+}
+
+void mu::ui::window::CCharacterInfoWindow::SyncChangedTexts()
+{
+    if (!m_TextsChanged.TakeChanged())
+    {
+        return;
+    }
+    m_CriticalHitTexts.Invalidate();
+    m_CommandHintTexts.Invalidate();
+    SetStaticTexts(m_RmlView.GetModel());
+    for (const char* field : {"str_label", "agi_label", "vit_label", "ene_label", "cmd_label", "exit_tooltip",
+                              "quest_tooltip", "pet_tooltip", "masterlevel_tooltip"})
+    {
+        m_RmlView.MarkDirty(field);
+    }
 }
 
 void mu::ui::window::CCharacterInfoWindow::BuildRmlUi()
@@ -420,6 +437,7 @@ void mu::ui::window::CCharacterInfoWindow::SyncRmlModel()
     auto& model = m_RmlView.GetModel();
 
     UI::RmlBridge::SyncNativeTextSize(m_RmlView.Binder());
+    SyncChangedTexts();
 
     SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::canLevelUp, "can_level_up", CharacterAttribute->LevelUpPoint > 0);
     SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::showCharisma, "show_charisma",
@@ -429,13 +447,14 @@ void mu::ui::window::CCharacterInfoWindow::SyncRmlModel()
     BuildTableTexts();
     BuildAttributeLines();
     BuildCriticalHits();
+    ShowLineHint();
 }
 
 void mu::ui::window::CCharacterInfoWindow::BuildCriticalHits()
 {
-    const UI::Character::CriticalHitTexts::Parts parts{
-        GameLogic::Combat::GetHeroCriticalDamageRate(), GameLogic::Combat::GetHeroCriticalDamageBonus(),
-        GameLogic::Combat::GetHeroExcellentDamageBonus(), m_DamageRange, I18N::GetCurrentLocale()};
+    const UI::Character::CriticalHitTexts::Parts parts{GameLogic::Combat::GetHeroCriticalDamageRate(),
+                                                       GameLogic::Combat::GetHeroCriticalDamageBonus(),
+                                                       GameLogic::Combat::GetHeroExcellentDamageBonus(), m_DamageRange};
     m_CriticalHitTexts.Update(parts);
     const UI::Character::CriticalDamageRateLine& line = m_CriticalHitTexts.RateLine();
 
@@ -451,7 +470,47 @@ void mu::ui::window::CCharacterInfoWindow::BuildCriticalHits()
     {
         model.strLines.front().source = "buffed";
     }
+}
 
+void mu::ui::window::CCharacterInfoWindow::BuildCommandRow()
+{
+    const WORD wCharisma = CharacterAttribute->Charisma + CharacterAttribute->AddCharisma;
+    const char* charismaSource =
+        AttributeSource(g_isCharacterBuff((&Hero->Object), eBuff_SecretPotion5), CharacterAttribute->AddCharisma != 0);
+
+    wchar_t strCharisma[256];
+    mu_swprintf(strCharisma, L"%d", wCharisma);
+    SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::cmdValueText, "cmd_value_text",
+              StringUtils::WideToNarrow(strCharisma));
+    SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::cmdValueSource, "cmd_value_source",
+              Rml::String(charismaSource));
+    BuildCommandHint(wCharisma);
+}
+
+namespace
+{
+// A pet for the command hint: its item's pet stats, the equipped pet's level (0 without one) and the hero's strength.
+// A stat that takes a share of the whole minimum damage (the Dark Horse's maximum) counts them too.
+GameLogic::Character::DarkLordPet MakeHintPet(int itemType, int petType)
+{
+    GameLogic::Character::DarkLordPet pet;
+    pet.stats = GameLogic::Pets::GetItemPetStats(itemType);
+    const PET_INFO* equipped = Hero->GetEquipedPetInfo(petType);
+    pet.petLevel = equipped != nullptr && equipped->m_dwPetType != PET_TYPE_NONE ? equipped->m_wLevel : 0;
+    pet.strength = CharacterAttribute->Strength + CharacterAttribute->AddStrength;
+    return pet;
+}
+} // namespace
+
+void mu::ui::window::CCharacterInfoWindow::BuildCommandHint(int command)
+{
+    const GameLogic::Character::DarkLordPets pets{MakeHintPet(ITEM_DARK_RAVEN_ITEM, PET_TYPE_DARK_SPIRIT),
+                                                  MakeHintPet(ITEM_DARK_HORSE_ITEM, PET_TYPE_DARK_HORSE)};
+    m_CommandHintTexts.Update(GameLogic::Character::GetCommandEffects(CharacterAttribute->Level, command, pets));
+}
+
+void mu::ui::window::CCharacterInfoWindow::ShowLineHint()
+{
     switch (m_LineHint.Hovered())
     {
     case DamageHint:
@@ -459,6 +518,9 @@ void mu::ui::window::CCharacterInfoWindow::BuildCriticalHits()
         break;
     case CriticalDamageRateHint:
         m_LineHint.Show(m_CriticalHitTexts.RateHintLines());
+        break;
+    case CommandHint:
+        m_LineHint.Show(m_CommandHintTexts.Lines());
         break;
     default:
         m_LineHint.Hide();
@@ -637,7 +699,6 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     int add_attack_success_rate_pvm = 0;
     int add_attack_success_rate_pvp = 0;
-    float add_defense_success_rate_pvm = 0.0f;
     int add_defense_success_rate_pvp = 0;
     int add_attack_dmg_max = 0;
     int add_attack_dmg_min = 0;
@@ -647,7 +708,6 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     add_attack_success_rate_pvm = GetMasterSkillValueAsInt(AT_SKILL_AttackSuccRateInc, AT_SKILL_IncreaseAttackSuccessRate);
     add_attack_success_rate_pvp = GetMasterSkillValueAsInt(AT_SKILL_PvPAttackRate, AT_SKILL_IncreasePvPAttackRate);
-    add_defense_success_rate_pvm = GetMasterSkillValue(AT_SKILL_DefenseSuccessRateInc, AT_SKILL_IncreaseDefenseSuccessRate);
     add_defense_success_rate_pvp = GetMasterSkillValueAsInt(AT_SKILL_PvPDefenceRateInc, AT_SKILL_IncreasePvPDefenseRate);
     add_defense = GetMasterSkillValueAsInt(AT_SKILL_DefenseIncrease, AT_SKILL_IncreasesDefense);
     add_magic_damage_min = GetMasterSkillValueAsInt(AT_SKILL_MinimumWizardryInc);
@@ -690,11 +750,24 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     if (g_isCharacterBuff((&Hero->Object), eBuff_Berserker))
     {
-        int nTemp = CharacterAttribute->Strength + CharacterAttribute->AddStrength
-            + CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
-        float fTemp = int(CharacterAttribute->Energy / 30) / 100.f;
-        iAttackDamageMin += nTemp / 7 * fTemp;
-        iAttackDamageMax += nTemp / 4 * fTemp;
+        // The server's bonuses times its mana multiplier, as OpenMU chains them (buffs design B21, B24); the hero's
+        // own formula without them.
+        const std::optional<double> mana = GameLogic::Buffs::GetHeroSentTotal("berserkerManaMultiplier");
+        const std::optional<double> minBonus = GameLogic::Buffs::GetHeroSentTotal("berserkerMinPhysDmgBonus");
+        const std::optional<double> maxBonus = GameLogic::Buffs::GetHeroSentTotal("berserkerMaxPhysDmgBonus");
+        if (mana.has_value() && minBonus.has_value() && maxBonus.has_value())
+        {
+            iAttackDamageMin += GameLogic::Buffs::CutToWhole(*minBonus * *mana);
+            iAttackDamageMax += GameLogic::Buffs::CutToWhole(*maxBonus * *mana);
+        }
+        else
+        {
+            int nTemp = CharacterAttribute->Strength + CharacterAttribute->AddStrength + CharacterAttribute->Dexterity +
+                        CharacterAttribute->AddDexterity;
+            float fTemp = int(CharacterAttribute->Energy / 30) / 100.f;
+            iAttackDamageMin += nTemp / 7 * fTemp;
+            iAttackDamageMax += nTemp / 4 * fTemp;
+        }
     }
 
     int iMinIndex = 0, iMaxIndex = 0, iMagicalIndex = 0;
@@ -1084,13 +1157,20 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     wchar_t strBlocking[256];
 
-    const float defenseSuccessRateMultiplier = ClampDefenseSuccessRateMultiplier(add_defense_success_rate_pvm);
-    const int defenseSuccessRate = static_cast<int>(CharacterAttribute->SuccessfulBlocking * defenseSuccessRateMultiplier);
+    const int defenseSuccessRate = GameLogic::Buffs::GetHeroDefenseRatePvm();
 
     int nAdd_FulBlocking = 0;
-    if (g_isCharacterBuff((&Hero->Object), eBuff_Def_up_Ourforces))
+    // The server's value, which knows the caster, of every buff that raises it (Increase Block and its master skills'
+    // buffs, buffs design B24) is OpenMU's flat defense rate (it adds it to DefenseRatePvm); a master skill's part of
+    // it is a fraction of the defense rate (BuffAttributes.h rawPartTimes). Without it, the hero's own formula for the
+    // base buff raises the defense rate by a percent.
+    if (const std::optional<double> sent = GameLogic::Buffs::GetHeroSentTotal("increaseBlockBonus"); sent.has_value())
     {
-        int _AddStat = (10 + (float)(CharacterAttribute->Energy - 80) / 10);
+        nAdd_FulBlocking += GameLogic::Buffs::CutToWhole(*sent);
+    }
+    else if (GameLogic::Buffs::HasIncreaseBlock(&Hero->Object))
+    {
+        int _AddStat = static_cast<int>(10 + (float)(CharacterAttribute->Energy - 80) / 10);
         if (_AddStat > 100)
             _AddStat = 100;
 
@@ -1149,7 +1229,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
     {
         defenseSource = "buffed";
     }
-    if (g_isCharacterBuff((&Hero->Object), eBuff_Def_up_Ourforces))
+    if (GameLogic::Buffs::HasIncreaseBlock(&Hero->Object))
     {
         defenseSource = "boosted";
     }
@@ -1205,7 +1285,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
     {
         vitalitySource = "potion";
     }
-    else if (g_isCharacterBuff((&Hero->Object), eBuff_Hp_up_Ourforces))
+    else if (GameLogic::Buffs::HasIncreaseHealth(&Hero->Object))
     {
         CharacterMachine->CalculateAll();
         wVitality = CharacterAttribute->Vitality + CharacterAttribute->AddVitality;
@@ -1410,7 +1490,12 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         if (g_isCharacterBuff((&Hero->Object), eBuff_Berserker))
         {
             int nTemp = CharacterAttribute->Energy + CharacterAttribute->AddEnergy;
-            float fTemp = int(CharacterAttribute->Energy / 30) / 100.f;
+            // The server's multiplier: its mana multiplier plus Berserker Proficiency's part, as OpenMU adds them
+            // (buffs design B21, B24); the hero's own without it.
+            const std::optional<double> mana = GameLogic::Buffs::GetHeroSentTotal("berserkerManaMultiplier");
+            const double master = GameLogic::Buffs::GetHeroSentTotal("berserkerProficiencyMultiplier").value_or(0.0);
+            float fTemp =
+                mana.has_value() ? static_cast<float>(*mana + master) : int(CharacterAttribute->Energy / 30) / 100.f;
             iMagicDamageMin += nTemp / 9 * fTemp;
             iMagicDamageMax += nTemp / 4 * fTemp;
         }
@@ -1457,7 +1542,12 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         if (g_isCharacterBuff((&Hero->Object), eBuff_Berserker))
         {
             int nTemp = CharacterAttribute->Energy + CharacterAttribute->AddEnergy;
-            float fTemp = int(CharacterAttribute->Energy / 30) / 100.f;
+            // The server's multiplier: its mana multiplier plus Berserker Strengthener's part, as OpenMU adds them
+            // (buffs design B21, B24); the hero's own without it.
+            const std::optional<double> mana = GameLogic::Buffs::GetHeroSentTotal("berserkerManaMultiplier");
+            const double master = GameLogic::Buffs::GetHeroSentTotal("berserkerCurseMultiplier").value_or(0.0);
+            float fTemp =
+                mana.has_value() ? static_cast<float>(*mana + master) : int(CharacterAttribute->Energy / 30) / 100.f;
             iCurseDamageMin += nTemp / 9 * fTemp;
             iCurseDamageMax += nTemp / 4 * fTemp;
         }
@@ -1562,17 +1652,6 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     if (iBaseClass == CLASS_DARK_LORD)
     {
-        WORD wCharisma;
-
-        wCharisma = CharacterAttribute->Charisma + CharacterAttribute->AddCharisma;
-
-        const char* charismaSource = AttributeSource(g_isCharacterBuff((&Hero->Object), eBuff_SecretPotion5),
-                                                     CharacterAttribute->AddCharisma != 0);
-
-        wchar_t strCharisma[256];
-        mu_swprintf(strCharisma, L"%d", wCharisma);
-        SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::cmdValueText, "cmd_value_text",
-                  StringUtils::WideToNarrow(strCharisma));
-        SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::cmdValueSource, "cmd_value_source", Rml::String(charismaSource));
+        BuildCommandRow();
     }
 }

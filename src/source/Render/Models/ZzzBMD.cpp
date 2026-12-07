@@ -61,7 +61,6 @@
 #include "Render/Lighting/SunShadow.h"
 #include "Render/Lighting/LightShadowCasters.h"
 #include "Render/Lighting/WorldDynamicLights.h"
-#include "Render/Look/LookProfileSetting.h"
 
 using mu::PackABGR;
 
@@ -2280,6 +2279,7 @@ void BMD::DrawMesh(const Render::ModelDrawing::MeshDraw& draw) const
             gltfModel ? CurrentWeightedSkinPalette(*gltfModel, draw.skin)
                       : SkinPalette{{&draw.skin.bones[0][0][0], static_cast<std::size_t>(MAX_BONES) * 12u},
                                     draw.skin.boneVersion};
+        const bool skinOrHair = texture->IsSkin || texture->IsHair;
         mu::SkinningParameters skinning{
             .boneMatrices = palette.matrices,
             .paletteVersion = palette.version,
@@ -2297,7 +2297,12 @@ void BMD::DrawMesh(const Render::ModelDrawing::MeshDraw& draw) const
             .textureCoordinates = textureCoordinates,
             .translate = draw.skin.translate,
             .lightEnabled = usesCpuLighting,
-            .specularStrength = texture->IsSkin || texture->IsHair ? 0.0f : SpecularStrength,
+            .surface = {.model = std::string_view(Name, strnlen(Name, sizeof(Name))),
+                        .mesh = meshIndex,
+                        .skinOrHair = skinOrHair,
+                        .specularStrength = skinOrHair ? 0.0f : SpecularStrength,
+                        .roughness = skinOrHair ? std::nullopt : Roughness,
+                        .metallic = skinOrHair ? std::nullopt : Metallic},
         };
         // A model file's normal map (Enhanced lighting only), for draws on the mesh's own coordinates.
         if (gltfModel && useMeshTextureCoordinates)
@@ -2769,7 +2774,7 @@ float BodyShadowAxisAngle()
         return 0.f;
     }
     constexpr float RadiansPerDegree = 3.14159265358979f / 180.f;
-    return (Render::Look::Value(Data::Maps::LookValue::GroundShadowAngle) + 180.f) * RadiansPerDegree;
+    return (Render::Lighting::FrameShadowValues().shadowAngle + 180.f) * RadiansPerDegree;
 }
 
 // The frame's light on a shadow: its fall under the sun, how dark the flat shadow is, what the point lights cast.
@@ -2787,15 +2792,14 @@ void TakeShadowLight(Render::ModelDrawing::ShadowDraw& draw)
         draw.axisAngle = cast.axisAngle;
         draw.shearX = draw.shearHeight * cast.fallPerHeight;
     }
-    const float flatSunShadow = sun ? Render::Look::Value(Data::Maps::LookValue::FlatSunShadow) : 1.f;
+    const float flatSunShadow = sun ? Render::Lighting::FrameShadowValues().flatSunShadow : 1.f;
     draw.flatStrength = Render::Lighting::FlatShadowStrength(flatSunShadow, Render::Lighting::SunShadowShare());
     // The ground's strongest point lights cast one more shadow each, away from the light.
     const Render::Lighting::WorldDynamicLights& worldLights = Render::Lighting::FrameWorldDynamicLights();
     if (Render::Lighting::DynamicLightsActive() && worldLights.IsPinned())
     {
         static_assert(std::extent_v<decltype(draw.lightCasts)> == Render::Lighting::kMaxLightShadowCasters);
-        const auto maxCasters =
-            static_cast<std::size_t>(Render::Look::Value(Data::Maps::LookValue::GroundShadowLights));
+        const std::size_t maxCasters = Render::Lighting::FrameShadowValues().shadowLights;
         const Render::Lighting::LightShadowCasters casters = Render::Lighting::SelectLightShadowCasters(
             worldLights.Selection().uniform, {draw.bodyOrigin[0], draw.bodyOrigin[1], draw.bodyOrigin[2]}, maxCasters);
         constexpr float HalfTurn = 3.14159265358979f;
@@ -3950,6 +3954,13 @@ bool BMD::Open2(const wchar_t* DirName, const wchar_t* ModelFileName, bool bReAl
         memcpy(m.Vertices, data + ptr, m.NumVertices * sizeof(Vertex_t));  ptr += m.NumVertices * sizeof(Vertex_t);
         memcpy(m.Normals, data + ptr, m.NumNormals * sizeof(Normal_t));   ptr += m.NumNormals * sizeof(Normal_t);
         memcpy(m.TexCoords, data + ptr, m.NumTexCoords * sizeof(TexCoord_t)); ptr += m.NumTexCoords * sizeof(TexCoord_t);
+
+        // A few shipped models give some vertices bone -8888; every per-bone table is indexed by it.
+        const auto onBone = [this](short node) { return node >= 0 && node < NumBones ? node : short{0}; };
+        for (int j = 0; j < m.NumVertices; ++j)
+            m.Vertices[j].Node = onBone(m.Vertices[j].Node);
+        for (int j = 0; j < m.NumNormals; ++j)
+            m.Normals[j].Node = onBone(m.Normals[j].Node);
 
         for (int j = 0; j < m.NumTriangles; ++j)
         {

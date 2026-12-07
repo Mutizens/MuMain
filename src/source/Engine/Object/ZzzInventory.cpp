@@ -14,6 +14,8 @@
 #include "Render/Textures/ZzzTexture.h"
 #include "Engine/Object/ZzzInterface.h"
 #include "Engine/Object/ZzzInventory.h"
+#include "Engine/Object/AdditionalOptionComparison.h"
+#include "Engine/Object/CompareItemResult.h"
 #include "Engine/Object/ItemOptionLines.h"
 #include "Engine/Object/ItemTooltipText.h"
 #include "Engine/Object/ItemTooltipValues.h"
@@ -39,6 +41,7 @@
 #include "GameLogic/Events/Cinematic/CDirection.h"
 #include "GameLogic/Items/ChangeRingManager.h"
 #include "GameLogic/Items/ItemCategories.h"
+#include "GameLogic/Items/PendingItemUses.h"
 #include "GameLogic/Items/ItemOptions.h"
 #include "GameLogic/Items/ItemStats.h"
 #include "GameLogic/Items/TransformationRing.h"
@@ -63,6 +66,7 @@
 #include "UI/Dialogs/CustomMessageBox.h"
 #include "UI/Inventory/InventoryCtrl.h"
 #include "UI/Tooltip/LegacyTextListTooltip.h"
+#include "Engine/Object/ItemTooltipLayers.h"
 #include "UI/Scaling/UITransform.h"
 #include "UI/Inventory/MyShopInventory.h" // ShowPersonalShopItemValueDialog
 #include "GameLogic/Events/w_CursedTemple.h"
@@ -419,21 +423,24 @@ void RenderTipTextList(const int sx, const int sy, int TextNum, int Tab, int iSo
     DisableAlphaBlend();
 }
 
-void SendRequestUse(int Index, int Target, bool addPoints)
+bool SendRequestUse(int Index, int Target, bool addPoints)
 {
     if (!IsCanUseItem())
     {
         g_pSystemLogBox->AddText(I18N::Game::YouCannotUseYourItemsWhileUsingTheVaultOrWhileTrading, mu::ui::window::TYPE_ERROR_MESSAGE);
-        return;
+        return false;
     }
     if (EnableUse > 0)
     {
-        return;
+        return false;
     }
 
     EnableUse = 10;
+    // The protocol's target 0 means none: a use on another item is on an inventory item, never on an equipment slot.
+    GameLogic::Items::HeroPendingItemUses().Add(Index, Target != 0 ? std::optional<int>(Target) : std::nullopt);
     SocketClient->ToGameServer()->SendConsumeItemRequest(Index, Target, addPoints ? FruitUsage::AddPoints : FruitUsage::RemovePoints);
     g_ConsoleDebug->Write(MCD_SEND, L"0x26 [SendRequestUse(%d)]", Index);
+    return true;
 }
 
 bool SendRequestEquipmentItem(STORAGE_TYPE iSrcType, int iSrcIndex, ITEM* pItem, STORAGE_TYPE iDstType, int iDstIndex)
@@ -1799,15 +1806,37 @@ enum class ItemTooltipBuild
     Lines,       // TextList, TextListColor and TextBold hold its TextNum lines
 };
 
+// Writes what the layers say about the item (ItemTooltipLayers.h).
+static void WriteItemLayerLines(const ITEM& item)
+{
+    int rowsLeft = MaxItemLayerRows;
+    for (const ItemTooltipLine& line : Engine::Items::LayerTooltipLines(item))
+    {
+        if (rowsLeft-- == 0 || TextNum >= static_cast<int>(std::size(TextList)))
+        {
+            break;
+        }
+        // An empty row would end the tooltip: it is a blank line too.
+        if (line.text.empty() || line.text == L"\n")
+        {
+            mu_swprintf(TextList[TextNum], L"\n");
+            SkipNum++;
+        }
+        else
+        {
+            mu_swprintf(TextList[TextNum], L"%.*ls", static_cast<int>(std::size(TextList[0]) - 1), line.text.c_str());
+        }
+        TextListColor[TextNum] = line.color;
+        TextBold[TextNum] = line.bold;
+        TextNum++;
+    }
+}
+
 // Writes the lines of an item's tooltip into TextList, TextListColor and TextBold (TextNum, SkipNum), without drawing
 // them; RenderItemInfo draws them.
 static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inventype, bool bItemTextListBoxUse)
 {
     if (ip->Type == -1)
-        return ItemTooltipBuild::Nothing;
-
-    // A timed item whose end time hasn't come yet shows no tooltip.
-    if (ip->bPeriodItem && !ip->bExpiredPeriod && ip->lExpireTime == 0)
         return ItemTooltipBuild::Nothing;
 
     TextNum = 0;
@@ -2397,6 +2426,7 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
 
     // The expiry lines.
     writeLayoutLines(Data::Items::TooltipSection::AfterOptions);
+    WriteItemLayerLines(*ip);
 
     if (!bItemTextListBoxUse)
     {
@@ -2979,6 +3009,46 @@ void SetItemColor(int index, ITEM* Inv, int color)
     }
 }
 
+namespace
+{
+int FindAdditionalOptionSlot(const ITEM& item)
+{
+    for (int slot = 0; slot < item.SpecialNum; ++slot)
+    {
+        switch (item.Special[slot])
+        {
+        case AT_IMPROVE_DAMAGE:
+        case AT_IMPROVE_MAGIC:
+        case AT_IMPROVE_CURSE:
+        case AT_IMPROVE_BLOCKING:
+        case AT_IMPROVE_DEFENSE:
+        case AT_LIFE_REGENERATION:
+        case AT_IMPROVE_MAX_MANA:
+        case AT_IMPROVE_MAX_AG:
+            return slot;
+        }
+    }
+
+    return item.SpecialNum;
+}
+
+int CompareItemAdditionalOptions(const ITEM& first, const ITEM& second)
+{
+    const int firstSlot = FindAdditionalOptionSlot(first);
+    const int secondSlot = FindAdditionalOptionSlot(second);
+    const bool firstHasOption = firstSlot < first.SpecialNum;
+    const bool secondHasOption = secondSlot < second.SpecialNum;
+
+    // Different options use different scales, so the copies cannot be ranked; they are not the same either.
+    if (firstHasOption && secondHasOption && first.Special[firstSlot] != second.Special[secondSlot])
+        return Engine::Items::CompareResult::OtherOptionKind;
+
+    const int firstValue = firstHasOption ? first.SpecialValue[firstSlot] : 0;
+    const int secondValue = secondHasOption ? second.SpecialValue[secondSlot] : 0;
+    return Engine::Items::CompareAdditionalOption(firstHasOption, firstValue, secondHasOption, secondValue);
+}
+} // namespace
+
 int CompareItem(ITEM item1, ITEM item2)
 {
     int equal = 0;
@@ -3040,45 +3110,7 @@ int CompareItem(ITEM item1, ITEM item2)
                 }
                 else
                 {
-                    int     Num = std::max<int>(item1.SpecialNum, item2.SpecialNum);
-                    int     addOption1 = 0;
-                    int     addOptionV1 = 0;
-                    int     addOption2 = 0;
-                    int     addOptionV2 = 0;
-                    for (int i = 0; i < Num; ++i)
-                    {
-                        switch (item1.Special[i])
-                        {
-                        case AT_IMPROVE_DAMAGE:
-                        case AT_IMPROVE_MAGIC:
-                        case AT_IMPROVE_CURSE:
-                        case AT_IMPROVE_BLOCKING:
-                        case AT_IMPROVE_DEFENSE:
-                            addOption1 = 1;
-                            addOptionV1 = item1.SpecialValue[i];
-                            break;
-                        }
-                        switch (item2.Special[i])
-                        {
-                        case AT_IMPROVE_DAMAGE:
-                        case AT_IMPROVE_MAGIC:
-                        case AT_IMPROVE_CURSE:
-                        case AT_IMPROVE_BLOCKING:
-                        case AT_IMPROVE_DEFENSE:
-                            addOption2 = 1;
-                            addOptionV2 = item2.SpecialValue[i];
-                            break;
-                        }
-                    }
-
-                    if (addOption1 < addOption2 || addOptionV1 < addOptionV2)
-                    {
-                        equal = -1;
-                    }
-                    else if (addOption1 != addOption2 && addOptionV1 != addOptionV2)
-                    {
-                        equal = 1;
-                    }
+                    equal = CompareItemAdditionalOptions(item1, item2);
                 }
             }
             if (equal == 0)
@@ -3256,6 +3288,9 @@ static void RenderItem3DAt(float sx, float sy, float Width, float Height, int Ty
 {
     // Item previews are screen-space: keep Classic texture sampling.
     const mu::ScopedScreenSpaceSampling screenSpaceSampling;
+    // The slot in window pixels, as ScreenToWorldRay maps it.
+    const mu::ScopedUiModel uiModel(sx * g_fScreenRate_x + g_fScreenOffset_x, sy * g_fScreenRate_y + g_fScreenOffset_y,
+                                    Width * g_fScreenRate_x, Height * g_fScreenRate_y);
 
     const bool Success = UI::Items::ShouldAnimatePreview(hovered, g_pPickedItem != nullptr, PickUp);
 

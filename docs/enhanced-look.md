@@ -17,6 +17,8 @@ it yourself").
 | Light mood | darker baked map light, so the light sources stand out | [light-mood.md](light-mood.md) |
 | Post-processing | bloom around light effects and per-map colour grading | [post-processing.md](post-processing.md) |
 | Anti-aliasing | multisampled edges (4 samples, or what `Antialiasing` asks for), alpha-to-coverage for cut-out foliage and fences | — |
+| Edge smoothing (optional) | FXAA over the processed scene, before the interface: smooths what multisampling misses (shimmer on highlights, rim light, fine texture); off unless the player ticks it | [post-processing.md](post-processing.md#edge-smoothing) |
+| Render scale and sharpening (optional) | The 3D scene drawn at 50 to 100 percent of the window's size and upscaled to it (FSR 1), and sharpened; the interface stays at the window's size. 100 percent and no sharpening unless the player chooses | [post-processing.md](post-processing.md#render-scale-and-sharpening) |
 
 ## Choosing the look
 
@@ -32,6 +34,9 @@ it yourself").
   |---|---|---|
   | `Look` | `Enhanced` or `Classic` | `Classic` |
   | `Antialiasing` | samples of the Enhanced look: `0` (off), `2`, `4` or `8` | `4` |
+  | `EdgeSmoothing` | `1` adds edge smoothing (FXAA) to the Enhanced look, with or without multisampling | `0` |
+  | `RenderScale` | the Enhanced look's 3D scene in percent of the window's size, `50` to `100`, upscaled to it | `100` |
+  | `Sharpness` | sharpening of the Enhanced look's 3D scene, `0` (none) to `100` | `0` |
   | `Anisotropy` | maximum anisotropic filtering, clamped to the GPU | `8` |
   | `EnhancedLighting`, `DynamicLights`, `Sunlight`, `LightMood`, `PostProcessing` | `0` switches that feature of Enhanced off; Classic ignores them | `1` |
 
@@ -40,8 +45,12 @@ it yourself").
   anti-aliasing whatever `Antialiasing` says; Enhanced uses its count, lowered
   to what the GPU supports. The options window's Anti-aliasing row, or
   `$msaa off|2|4|8` in the chat box, changes and saves the count (on a slow GPU,
-  Off keeps Enhanced without anti-aliasing). The Anisotropic filtering row sets
-  `Anisotropy`.
+  Off keeps Enhanced without anti-aliasing). The Edge smoothing (FXAA) row, or
+  `$fxaa on|off`, changes and saves `EdgeSmoothing`; Classic renders without it.
+  The Render scale and Sharpness rows, or `$renderscale <50-100>` and
+  `$sharpness <0-100>`, change and save `RenderScale` and `Sharpness`; Classic
+  renders at the window's size without sharpening.
+  The Anisotropic filtering row sets `Anisotropy`.
   The anisotropy level applies to every texture with mip levels: world
   textures in Enhanced, and upscaled textures (an optional asset pack) in both
   looks, because they are always drawn smaller than they are stored.
@@ -55,7 +64,7 @@ Under each of the five rows below "Enhanced graphics" (Enhanced lighting,
 Dynamic lights, Sunlight, Darker map light, Bloom and colour grading), the options
 window has that feature's own sliders. Clicking a row's name or its arrow opens
 or closes them; only the checkbox switches the feature. All five start closed,
-and the specialist sliders of a group wait under its own "More settings".
+and the specialist sliders of a group wait under its own "Advanced": the sliders that change the look itself rather than how strong an effect is (see "What the player's controls are").
 
 Each slider shows its name, its current value with its unit, its smallest and
 largest value, whether it uses the shipped settings ("Defaults"), is your own
@@ -69,39 +78,39 @@ window.
 
 | Group | Slider | Value | Range | Step | Default | Where |
 |---|---|---|---|---|---|---|
-| Enhanced lighting | Directional light | `lighting.diffuse.scale` | 0–2 | 0.05 | 1 | common |
-| Enhanced lighting | Rim intensity | `lighting.rim.strength` | 0–1 | 0.05 | 0.4 | common |
-| Enhanced lighting | Metallic shine | `lighting.specular.scale` | 0–2 | 0.05 | 0.8 | common |
-| Enhanced lighting | Ambient fill | `lighting.diffuse.ambient` | 0–1 | 0.05 | 0.3 | More settings |
-| Enhanced lighting | Minimum light | `lighting.diffuse.floor` | 0–1 | 0.05 | 0.15 | More settings |
-| Enhanced lighting | Highlight knee | `lighting.highlightKnee` | 0.5–0.9 | 0.01 | 0.8 | More settings |
-| Enhanced lighting | Rim concentration | `lighting.rim.power` | 1–8 | 0.1 | 3 | More settings |
-| Enhanced lighting | Shine concentration | `lighting.specular.power` | 4–128 | 1 | 32 | More settings |
+| Enhanced lighting | Directional light | `lighting.diffuse.scale` | 0–2 | 0.05 | 1 | Advanced |
+| Enhanced lighting | Rim intensity | `lighting.rim.strength` | 0–1 | 0.05 | 0.4 | Advanced |
+| Enhanced lighting | Metallic shine | `lighting.specular.scale` | 0–2 | 0.05 | 0.8 | Advanced |
+| Enhanced lighting | Ambient fill | `lighting.diffuse.ambient` | 0–1 | 0.05 | 0.3 | Advanced |
+| Enhanced lighting | Minimum light | `lighting.diffuse.floor` | 0–1 | 0.05 | 0.15 | Advanced |
+| Enhanced lighting | Highlight knee | `lighting.highlightKnee` | 0.5–0.9 | 0.01 | 0.8 | Advanced |
+| Enhanced lighting | Rim concentration | `lighting.rim.power` | 1–8 | 0.1 | 3 | Advanced |
+| Enhanced lighting | Shine concentration | `lighting.specular.power` | 4–128 | 1 | 32 | Advanced |
 | Dynamic lights | Skill intensity | `dynamic.effectGain` | 0–4× | 0.1× | 0.5× | common |
-| Dynamic lights | Skill radius | `dynamic.effectRange` | 0.5–4× | 0.1× | 2× | common |
+| Dynamic lights | Skill radius | `dynamic.effectRange` | 0.5–4× | 0.1× | 2× | Advanced |
 | Dynamic lights | Skill fade | `dynamic.effectFade` | 0–2 s | 0.05 s | 0.5 s | common |
-| Dynamic lights | Overlapping-light cap | `dynamic.effectCap` | 0–8 | 0.1 | 2.5 | common |
+| Dynamic lights | Overlapping-light cap | `dynamic.effectCap` | 0–8 | 0.1 | 2.5 | Advanced |
 | Dynamic lights | Shadow darkness | `dynamic.shadowOpacity` | 0–100 % | 5 % | 60 % | common |
 | Dynamic lights | Light shadows | `dynamic.shadowLights` | 0–4 | 1 | 1 (indoors 2) | common |
-| Dynamic lights | Light wrap | `dynamic.wrap` | 0–0.5 | 0.05 | 0.3 | More settings |
-| Dynamic lights | Map-light smoothing | `dynamic.mapSmoothing` | 0–2 s | 0.05 s | 0.5 s | More settings |
-| Dynamic lights | Maximum skill radius | `dynamic.effectRangeMax` | 0–16 cells | 1 cell | 8 cells | More settings |
+| Dynamic lights | Light wrap | `dynamic.wrap` | 0–0.5 | 0.05 | 0.3 | Advanced |
+| Dynamic lights | Map-light smoothing | `dynamic.mapSmoothing` | 0–2 s | 0.05 s | 0.5 s | Advanced |
+| Dynamic lights | Maximum skill radius | `dynamic.effectRangeMax` | 0–16 cells | 1 cell | 8 cells | Advanced |
 | Sunlight | Sun shadows | `sun.shadow` | 0–100 % | 5 % | 100 % | common |
-| Sunlight | Sun shadow softness | `sun.softness` | 0–2 | 0.1 | 1 | More settings |
-| Sunlight | Sun shadow resolution | `sun.resolution` | 1024–4096 | 1024 | 2048 | More settings |
-| Sunlight | Flat sun shadow | `dynamic.flatSunShadow` | 0–100 % | 5 % | 100 % (0 indoors) | More settings |
+| Sunlight | Sun shadow softness | `sun.softness` | 0–2 | 0.1 | 1 | Advanced |
+| Sunlight | Sun shadow resolution | `sun.resolution` | 1024–4096 | 1024 | 2048 | common |
+| Sunlight | Flat sun shadow | `dynamic.flatSunShadow` | 0–100 % | 5 % | 100 % (0 indoors) | Advanced |
 | Sunlight | Cloud shadows | `clouds.strength` | 0–100 % | 5 % | 35 % | common |
-| Sunlight | Cloud size | `clouds.scale` | 500–10000 | 250 | 3000 | More settings |
-| Sunlight | Cloud speed | `clouds.speed` | 0–300 | 5 | 40 | More settings |
-| Sunlight | Cloud cover | `clouds.cover` | 0–100 % | 5 % | 45 % | More settings |
-| Sunlight | Sky-blue shade | `sky.fill` | 0–100 % | 5 % | 50 % | common |
-| Sunlight | Rim light follows the sun | `lighting.rim.sunFollow` | 0–100 % | 5 % | 100 % | More settings |
+| Sunlight | Cloud size | `clouds.scale` | 500–10000 | 250 | 3000 | Advanced |
+| Sunlight | Cloud speed | `clouds.speed` | 0–300 | 5 | 40 | Advanced |
+| Sunlight | Cloud cover | `clouds.cover` | 0–100 % | 5 % | 45 % | Advanced |
+| Sunlight | Sky-blue shade | `sky.fill` | 0–100 % | 5 % | 50 % | Advanced |
+| Sunlight | Rim light follows the sun | `lighting.rim.sunFollow` | 0–100 % | 5 % | 100 % | Advanced |
 | Darker map light | Mood strength | `mood.strengthPercent` | 0–100 % | 1 % | 100 % | common |
 | Bloom and colour grading | Bloom intensity | `bloom.strength` | 0–2 | 0.05 | 1 (Icarus 0.3) | common |
-| Bloom and colour grading | Bloom spread | `bloom.levelFalloff` | 0.25–1 | 0.05 | 0.6 | common |
+| Bloom and colour grading | Bloom spread | `bloom.levelFalloff` | 0.25–1 | 0.05 | 0.6 | Advanced |
 | Bloom and colour grading | Colour grading strength | `grading.strength` | 0–100 % | 1 % | 100 % | common |
 | Bloom and colour grading | Contact shadows | `ao.strength` | 0–2 | 0.05 | 0.8 | common |
-| Bloom and colour grading | Contact shadow reach | `ao.radius` | 10–300 | 5 | 60 | common |
+| Bloom and colour grading | Contact shadow reach | `ao.radius` | 10–300 | 5 | 60 | Advanced |
 
 The defaults are the shipped look profile's (and each map's own, where it has
 one); they are defaults, not a promise that every combination of extremes looks
@@ -409,7 +418,7 @@ just because they are look values:
 |---|---|---|
 | Quality | `sun.resolution`, `dynamic.shadowLights` | what the renderer may spend |
 | Preference | `bloom.strength`, `grading.strength`, `ao.strength`, `dynamic.effectGain`, `dynamic.effectFade`, `dynamic.shadowOpacity`, `sun.shadow`, `clouds.strength`, mood strength | how strong an effect looks to them: a bounded adjustment |
-| Art direction | `lighting.*`, `dynamic.wrap`, `dynamic.mapSmoothing`, `dynamic.effectRange`, `dynamic.effectRangeMax`, `dynamic.effectCap`, `bloom.levelFalloff`, `ao.radius`, `sun.softness`, `dynamic.flatSunShadow`, `clouds.scale`, `clouds.speed`, `clouds.cover`, `sky.fill` | the look itself; these sliders leave the Options window when the style choices of #990's Stage 7 (warmth, contrast, night darkness) arrive (step GL2.2 of the graphics look design), and their saved values are then ignored |
+| Art direction | `lighting.*`, `dynamic.wrap`, `dynamic.mapSmoothing`, `dynamic.effectRange`, `dynamic.effectRangeMax`, `dynamic.effectCap`, `bloom.levelFalloff`, `ao.radius`, `sun.softness`, `dynamic.flatSunShadow`, `clouds.scale`, `clouds.speed`, `clouds.cover`, `sky.fill` | the look itself; these sliders wait under each group's "Advanced", closed by default, so the Options window shows players the quality and preference sliders and the style choices (brightness, warmth, contrast) first |
 
 A new value is a player control only as Quality or Preference. Art direction
 stays in `Data/Render/Look.json`, and diagnostics are developer commands.

@@ -11,6 +11,7 @@
 #include "Scenes/CharacterScene.h"     // StartGame
 #include "Engine/Object/ZzzCharacter.h"// CharactersClient
 #include "UI/Windows/LoginWin.h"       // g_LoginWin
+#include "UI/Windows/LoginSceneUpdates.h"
 #include "MUHelper/MuHelper.h"         // MUHelper::g_MuHelper
 #include "UI/Chat/ChatMessages.h"
 #include "I18N/All.h"
@@ -104,6 +105,8 @@ void ReconnectManager::RequestBegin()
         return;
     }
 
+    m_resuming = false;
+
     // Capture the MU Helper state now (at the moment of disconnect), before
     // anything in the reconnect can touch it, so it can be restored afterwards.
     m_muHelperWasActive = MUHelper::g_MuHelper.IsActive();
@@ -117,6 +120,22 @@ void ReconnectManager::RequestBegin()
     // Connect straight away instead of waiting out the first interval, so a brief
     // blip recovers quickly.
     m_phaseStartTime = WorldTime - PROBE_INTERVAL_MS;
+}
+
+bool ReconnectManager::ResumeSession()
+{
+    if (m_active || m_beginPending || !m_hasSession || SceneFlag != LOG_IN_SCENE)
+    {
+        return false;
+    }
+
+    m_muHelperWasActive = false;
+    m_resuming = true;
+    m_active = true;
+    // Retrying is the phase after a teardown, which the logout did; the first attempt goes now.
+    EnterPhase(Phase::Retrying);
+    m_phaseStartTime = WorldTime - RETRY_INTERVAL_MS;
+    return true;
 }
 
 void ReconnectManager::Begin()
@@ -150,6 +169,41 @@ void ReconnectManager::Begin()
     }
 
     EnterPhase(Phase::Connecting);
+}
+
+void ReconnectManager::OnConnectionLostDuringMapLoad()
+{
+    // Unlike a loss in a loaded world, nothing can stay on screen while probing: the world is half built.
+    const bool restore = !m_active && m_hasSession;
+    if (restore)
+    {
+        m_muHelperWasActive = MUHelper::g_MuHelper.IsActive();
+    }
+    g_ErrorReport.Write(L"> Connection lost while loading a map - back to the login scene. ");
+    g_ErrorReport.WriteCurrentTime();
+    m_beginPending = false;
+    ResetClientToLoginScene();
+    if (restore || m_active)
+    {
+        // Retrying is the phase after a teardown; the first attempt goes now.
+        m_active = true;
+        EnterPhase(Phase::Retrying);
+        m_phaseStartTime = WorldTime - RETRY_INTERVAL_MS;
+    }
+}
+
+void ReconnectManager::OnMapFilesFailed()
+{
+    g_ErrorReport.Write(L"> A map's files couldn't be delivered - back to the login scene. ");
+    g_ErrorReport.WriteCurrentTime();
+    m_active = false;
+    m_beginPending = false;
+    m_cancelRequested = false;
+    m_abortAfterTeardown = false;
+    m_phase = Phase::Idle;
+    m_standby.reset();
+    ResetClientToLoginScene();
+    UI::LoginScene::ShowMessageOnReturn(MESSAGE_MAP_FILES_FAILED);
 }
 
 void ReconnectManager::RequestCancel()
@@ -345,7 +399,11 @@ void ReconnectManager::UpdateJoining()
         }
 
         // The dialog can be up for a fraction of a second; this line stays in the chat to say what happened.
-        UI::Chat::PostSystem(I18N::Game::ReconnectedAfterConnectionLost, mu::ui::window::TYPE_SYSTEM_MESSAGE);
+        if (!m_resuming)
+        {
+            UI::Chat::PostSystem(I18N::Game::ReconnectedAfterConnectionLost, mu::ui::window::TYPE_SYSTEM_MESSAGE);
+        }
+        m_resuming = false;
         m_active = false;
         m_phase = Phase::Idle;
         return;
@@ -405,6 +463,7 @@ void ReconnectManager::Abort()
     m_abortAfterTeardown = false;
     m_phase = Phase::Idle;
     m_standby.reset();
+    m_resuming = false;
 
     // Begin() already released the in-game data, so this only needs to land on a
     // usable login screen and reconnect to the server for a manual login. It

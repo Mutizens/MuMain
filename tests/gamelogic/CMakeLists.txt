@@ -149,6 +149,24 @@ mu_add_test(
     LINK_LIBS MuClient
 )
 
+# Which skill a Summoner curse cast draws its hand lights for (#1099).
+mu_add_test(
+    NAME test_summoner_cast_effects
+    SOURCES
+        test_summoner_cast_effects.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
+
+mu_add_test(
+    NAME test_expired_rental_equipment
+    SOURCES
+        test_expired_rental_equipment.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+)
+
 mu_add_test(
     NAME test_ancient_set_options
     SOURCES
@@ -200,4 +218,43 @@ mu_add_test(
     NAME test_skill_hotkey_configuration
     SOURCES
         test_skill_hotkey_configuration.cpp
+)
+
+mu_add_test(
+    NAME test_command_effects
+    SOURCES
+        test_command_effects.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Character/CommandEffects.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Social/GuildSize.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Data/GameData/ItemData/ItemPetStats.cpp
+)
+
+mu_add_test(
+    NAME test_chat_box_configuration
+    SOURCES
+        test_chat_box_configuration.cpp
+)
+
+mu_add_test(
+    NAME test_key_configuration_gate
+    SOURCES
+        test_key_configuration_gate.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/KeyConfiguration/KeyConfigurationGate.cpp
+)
+
+mu_add_test(
+    NAME test_master_skill_base
+    SOURCES
+        test_master_skill_base.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+)
+
+mu_add_test(
+    NAME test_buff_strip_time
+    SOURCES
+        test_buff_strip_time.cpp
+    LINK_LIBS
+        MuClient
 )

@@ -140,6 +140,7 @@ void CMuItemBasicsUI::Render(bool* open)
             RenderPrices(*item);
             RenderOptions(*item);
             RenderResistances(*item);
+            RenderPetStats(*item);
             ImGui::PopID();
         }
         m_draft.End();
@@ -183,6 +184,7 @@ void CMuItemBasicsUI::RenderShape(ItemDefinition& item, int itemType)
         ImGui::TextDisabled("%s", I18N::Editor::TheItemIsWornOrInAnItemWindowItsSizeAndSlotStayAsTheyAre);
     }
     Fields::Check(m_draft, I18N::Metadata::TwoHand, item.twoHanded);
+    Fields::Byte(m_draft, I18N::Editor::MaximumSockets, item.maximumSockets);
     Fields::Enum(m_draft, I18N::Editor::WingTier, item.wingTier, {{Data::Items::WingTier::None, I18N::Editor::None}});
     // "By the group" picks the kind the group gives, which then follows the
     // group, slot and classes again (CItemDataHandler::SetItem); none is a
@@ -324,6 +326,42 @@ void CMuItemBasicsUI::RenderResistances(ItemDefinition& item)
             ImGui::SameLine();
         }
     }
+}
+
+void CMuItemBasicsUI::RenderPetStats(ItemDefinition& item)
+{
+    if (!item.tags.Has(Data::Items::ItemTag::DarkLordPet) && item.petStats.IsEmpty())
+    {
+        return;
+    }
+    if (!ImGui::CollapsingHeader(I18N::Editor::PetStats))
+    {
+        return;
+    }
+    ImGui::TextWrapped("%s", I18N::Editor::ThePetWindowAndTheCommandHintCountEachStatAs);
+    RenderPetStatFormula(I18N::Metadata::MinDamage, item.petStats.minimumDamage, false);
+    RenderPetStatFormula(I18N::Metadata::MaxDamage, item.petStats.maximumDamage, true);
+    RenderPetStatFormula(I18N::Metadata::AttackSpeed, item.petStats.attackSpeed, true);
+    RenderPetStatFormula(I18N::Editor::AttackSuccessRate, item.petStats.attackSuccess, true);
+}
+
+void CMuItemBasicsUI::RenderPetStatFormula(const char* label, Data::Items::PetStatFormula& formula, bool shareOfMinimum)
+{
+    ImGui::PushID(label);
+    ImGui::SeparatorText(label);
+    Fields::Int(m_draft, I18N::Editor::BaseValue, formula.add);
+    Fields::Int(m_draft, I18N::Editor::PerPetLevel, formula.perPetLevel);
+    ImGui::SameLine();
+    Fields::Int(m_draft, I18N::Editor::PetLevelDivisor, formula.petLevelDivisor);
+    Fields::Int(m_draft, I18N::Editor::StrengthDivisor, formula.strengthDivisor);
+    ImGui::SameLine();
+    Fields::Int(m_draft, I18N::Editor::CommandDivisor, formula.commandDivisor);
+    // The minimum damage cannot take a share of itself (the item checks report it).
+    if (shareOfMinimum || formula.minimumPercent != 0)
+    {
+        Fields::Int(m_draft, I18N::Editor::ShareOfTheMinimumDamage, formula.minimumPercent);
+    }
+    ImGui::PopID();
 }
 
 #endif // _EDITOR

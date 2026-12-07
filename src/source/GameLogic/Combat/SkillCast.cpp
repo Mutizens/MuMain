@@ -20,6 +20,7 @@
 #include "Engine/Object/ZzzInterface.h"
 #include "GameLogic/Combat/ClassAttack.h"
 #include "GameLogic/Combat/CombatTarget.h"
+#include "GameLogic/Combat/SummonerCastAction.h"
 #include "GameLogic/Combat/SkillExecution.h"
 #include "Core/Input/ImeInput.h"
 #include "Engine/Object/ZzzInventory.h"
@@ -64,7 +65,7 @@ extern int g_iFollowCharacter;
 
 namespace GameLogic::Combat
 {
-bool CastWarriorSkill(CHARACTER* c, OBJECT* o, ITEM* p, ActionSkillType iSkill)
+bool CastWarriorSkill(CHARACTER* c, OBJECT* o, const ITEM* p, ActionSkillType iSkill)
 {
     if (c == NULL)	return false;
     if (o == NULL)	return false;
@@ -111,7 +112,7 @@ bool CastWarriorSkill(CHARACTER* c, OBJECT* o, ITEM* p, ActionSkillType iSkill)
     return (Success);
 }
 
-bool SkillWarrior(CHARACTER* c, ITEM* p)
+bool SkillWarrior(CHARACTER* c, const ITEM* p)
 {
     OBJECT* o = &c->Object;
     if (o->Type == MODEL_PLAYER)
@@ -713,43 +714,16 @@ void UseSkillSummon(CHARACTER* pCha, OBJECT* pObj)
     break;
     case AT_SKILL_ALICE_BERSERKER:
     case AT_SKILL_ALICE_BERSERKER_STR:
+    case AT_SKILL_BerserkerProficiency:
         LetHeroStop();
-        switch (pCha->Helper.Type)
-        {
-        case MODEL_HORN_OF_UNIRIA:
-            SetAction(pObj, PLAYER_SKILL_SLEEP_UNI);
-            break;
-        case MODEL_HORN_OF_DINORANT:
-            SetAction(pObj, PLAYER_SKILL_SLEEP_DINO);
-            break;
-        case MODEL_HORN_OF_FENRIR:
-            SetAction(pObj, PLAYER_SKILL_SLEEP_FENRIR);
-            break;
-        default:
-            SetAction(pObj, PLAYER_SKILL_SLEEP);
-            break;
-        }
+        GameLogic::Combat::PlaySummonerCastAction(pCha, iSkill);
         SendRequestMagic(iSkill, HeroKey);
         break;
     case AT_SKILL_ALICE_WEAKNESS:
     case AT_SKILL_ALICE_ENERVATION:
         LetHeroStop();
         SendRequestMagicContinue(iSkill, pCha->PositionX, pCha->PositionY, (BYTE)(pObj->Angle[2] / 360.f * 256.f), 0, 0, 0xffff, 0);
-        switch (pCha->Helper.Type)
-        {
-        case MODEL_HORN_OF_UNIRIA:
-            SetAction(pObj, PLAYER_SKILL_SLEEP_UNI);
-            break;
-        case MODEL_HORN_OF_DINORANT:
-            SetAction(pObj, PLAYER_SKILL_SLEEP_DINO);
-            break;
-        case MODEL_HORN_OF_FENRIR:
-            SetAction(pObj, PLAYER_SKILL_SLEEP_FENRIR);
-            break;
-        default:
-            SetAction(pObj, PLAYER_SKILL_SLEEP);
-            break;
-        }
+        GameLogic::Combat::PlaySummonerCastAction(pCha, iSkill);
         break;
     }
 
@@ -911,7 +885,16 @@ void UseSkillRagefighter(CHARACTER* pCha, OBJECT* pObj)
     break;
     case AT_SKILL_DRAGON_ROAR:
     case AT_SKILL_DRAGON_ROAR_STR:
+    case AT_SKILL_PHOENIX_SHOT:
     {
+        // Phoenix Shot is cast at its target: the caster turns to it first, as for Killing Blow (Dragon Roar
+        // strikes all around and keeps the caster's facing).
+        if (iSkill == AT_SKILL_PHOENIX_SHOT && g_MovementSkill.m_iTarget >= 0 &&
+            g_MovementSkill.m_iTarget < MAX_CHARACTERS_CLIENT)
+        {
+            VectorCopy(CharactersClient[g_MovementSkill.m_iTarget].Object.Position, pCha->TargetPosition);
+            pObj->Angle[2] = CreateAngle2D(pObj->Position, pCha->TargetPosition);
+        }
         BYTE angle = (BYTE)((((pObj->Angle[2] + 180.f) / 360.f) * 255.f));
         WORD TKey = 0xffff;
         if (g_MovementSkill.m_iTarget >= 0 && g_MovementSkill.m_iTarget < MAX_CHARACTERS_CLIENT)
@@ -1155,7 +1138,7 @@ bool UseSkillRagePosition(CHARACTER* pCha)
     return false;
 }
 
-bool SkillElf(CHARACTER* c, ITEM* p)
+bool SkillElf(CHARACTER* c, const ITEM* p)
 {
     OBJECT* o = &c->Object;
     bool Success = false;

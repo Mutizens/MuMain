@@ -10,12 +10,20 @@
 #include "Data/DataHandler/EffectData/EffectTypeStorage.h"
 #include "Data/DataHandler/ItemData/ItemJsonStorage.h"
 #include "Data/DataHandler/MapData/MapObjectSoundStorage.h"
+#include "Data/DataHandler/MapData/WarpStorage.h"
 #include "Data/DataHandler/ModelData/ModelFileDataHandler.h"
+#include "Data/DataHandler/SkillData/MasterSkillStorage.h"
+#include "Data/DataHandler/SkillData/SkillStorage.h"
 #include "Data/GameData/ItemData/ItemDatabase.h"
 #include "Data/GameData/ItemData/ItemOptionValidation.h"
 #include "Data/GameData/MapData/LightMood.h"
 #include "Data/GameData/MapData/LookProfile.h"
 #include "Data/GameData/MapData/MapObjectSoundDatabase.h"
+#include "Data/GameData/MapData/WarpDatabase.h"
+#include "Data/GameData/SkillData/MasterSkillsJson.h"
+#include "Data/GameData/BuffData/BuffDatabase.h"
+#include "Data/GameData/SkillData/SkillDatabase.h"
+#include "Data/GameData/SkillData/SkillReferences.h"
 #include "Data/GameData/ServerListData/ServerListJson.h"
 #include "I18N/All.h"
 #include "Render/Look/LookFileSystem.h"
@@ -23,6 +31,7 @@
 #include "imgui.h"
 
 #include <iterator>
+#include <set>
 #include <utility>
 
 namespace MuEditor::DataChecks
@@ -76,7 +85,7 @@ std::unique_ptr<DataCheckArea> CreateServerListCheckArea()
 std::unique_ptr<DataCheckArea> CreateEffectCheckArea()
 {
     return std::make_unique<FileCheckArea>(
-        &I18N::Editor::Effects,
+        &I18N::Editor::EffectTypes,
         [] { return Data::Effects::LoadEffectTypeFiles(Data::Effects::GetEffectDataDirectory()).issues; },
         &ToolWindows::effectBrowser, WindowIds::EffectBrowser);
 }
@@ -100,9 +109,53 @@ std::unique_ptr<DataCheckArea> CreateBuffCheckArea()
                 Data::Buffs::ValidateBuffItemsInGame(loaded.buffs, Data::Buffs::GetBuffsFile().generic_string(),
                                                      loaded.issues);
             }
+            // The master skills' buff parts against those buffs, and the skill tooltip's buff texts (buffs design
+            // B9, B18), as the game reads them at start.
+            Data::Skills::MasterSkillsLoadResult masters =
+                Data::Skills::LoadMasterSkillsFile(Data::Skills::GetMasterSkillsFile());
+            // Like the game, which reads the master skills only after Buffs.json loaded.
+            if (!Data::Items::HasFatal(loaded.issues) && !Data::Items::HasFatal(masters.issues))
+            {
+                Data::Skills::ValidateMasterSkillBuffs(
+                    masters.skills, {}, loaded.buffs, [](int skill) { return Data::Skills::FindSkillDataBuff(skill); },
+                    Data::Skills::GetMasterSkillsFile().generic_string(), masters.issues);
+            }
+            Data::Buffs::BuffTextsLoadResult texts = Data::Buffs::LoadBuffTextsFile(Data::Buffs::GetBuffTextsFile());
+            for (auto* more : {&masters.issues, &texts.issues})
+            {
+                loaded.issues.insert(loaded.issues.end(), std::make_move_iterator(more->begin()),
+                                     std::make_move_iterator(more->end()));
+            }
             return loaded.issues;
         },
         nullptr, nullptr);
+}
+
+std::unique_ptr<DataCheckArea> CreateSkillCheckArea()
+{
+    return std::make_unique<FileCheckArea>(
+        &I18N::Editor::Skills,
+        []
+        {
+            // The file as the game reads it, and what names a skill checked against its skills: the master skills,
+            // the items as the item tools have them and the buffs.
+            Data::Skills::SkillsLoadResult loaded = Data::Skills::LoadSkillsFile(Data::Skills::GetSkillsFile());
+            std::set<int> numbers;
+            for (const Data::Skills::SkillDefinition& skill : loaded.skills)
+            {
+                numbers.insert(skill.number);
+            }
+            const Data::Skills::SkillExists isSkill = [&numbers](int skill) { return numbers.count(skill) == 1; };
+            const Data::Skills::MasterSkillsLoadResult masters =
+                Data::Skills::LoadMasterSkillsFile(Data::Skills::GetMasterSkillsFile());
+            Data::Skills::ValidateMasterSkillNumbers(
+                masters.skills, isSkill, Data::Skills::GetMasterSkillsFile().generic_string(), loaded.issues);
+            Data::Skills::ValidateItemSkills(g_ItemDatabase.GetAllSlots(), isSkill, loaded.issues);
+            Data::Skills::ValidateBuffCancelSkills(g_BuffDatabase.GetAll(), isSkill,
+                                                   Data::Buffs::GetBuffsFile().generic_string(), loaded.issues);
+            return loaded.issues;
+        },
+        &ToolWindows::skillEditor, WindowIds::SkillEditor);
 }
 
 std::unique_ptr<DataCheckArea> CreateMapSoundCheckArea()
@@ -118,6 +171,22 @@ std::unique_ptr<DataCheckArea> CreateMapSoundCheckArea()
             return issues;
         },
         &ToolWindows::mapEditor, WindowIds::MapEditor);
+}
+
+std::unique_ptr<DataCheckArea> CreateWarpCheckArea()
+{
+    return std::make_unique<FileCheckArea>(
+        &I18N::Editor::WarpList,
+        []
+        {
+            // The list as the game and the Warp List have it, read back as the file would be.
+            std::vector<ItemDataIssue> issues;
+            const std::string source = Data::Maps::GetWarpsFile().generic_string();
+            Data::Maps::MakeWarpsFileText(Data::Maps::GetWarpsFile(), g_WarpDatabase.GetList(), issues);
+            Data::Maps::ValidateWarpItemsInGame(g_WarpDatabase.GetList(), source, issues);
+            return issues;
+        },
+        &ToolWindows::warpList, WindowIds::WarpList);
 }
 
 std::unique_ptr<DataCheckArea> CreateLookCheckArea()

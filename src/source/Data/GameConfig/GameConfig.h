@@ -5,6 +5,7 @@
 #include <vector>
 #include "Core/Platform/WinCompat.h"
 #include "Data/GameConfig/GameConfigValidation.h"
+#include "Render/PostProcessing/PlayerStyle.h"
 
 class GameConfig
 {
@@ -24,10 +25,13 @@ public:
     // Window
     int  GetWindowWidth()  const { return m_windowWidth; }
     int  GetWindowHeight() const { return m_windowHeight; }
-    bool GetWindowMode()   const { return m_windowMode; }
+    WindowMode GetWindowMode() const
+    {
+        return m_windowMode;
+    }
 
     void SetWindowSize(int width, int height);
-    void SetWindowMode(bool windowed);
+    void SetWindowMode(WindowMode mode);
 
     // Audio — volume 0 = off, >0 = on. No separate Enabled flag.
     int  GetSoundVolume()  const { return m_soundVolume; }
@@ -62,6 +66,11 @@ public:
     // Connection
     std::wstring GetServerIP() const { return m_serverIP; }
     int GetServerPort() const { return m_serverPort; }
+    // The WebSocket relay every connection goes through, or empty for plain TCP.
+    std::wstring GetRelay() const
+    {
+        return m_relay;
+    }
 
     void SetServerIP(const std::wstring& ip);
     void SetServerPort(int port);
@@ -95,6 +104,13 @@ public:
     // until something writes the setting back.
     int GetUIScalePercent() const { return m_uiScalePercent; }
     void SetUIScalePercent(int percent);
+
+    // Under how many seconds left a buff icon shows its seconds; 0 shows none ([UI] BuffCountdownSeconds).
+    int GetBuffCountdownSeconds() const
+    {
+        return m_buffCountdownSeconds;
+    }
+    void SetBuffCountdownSeconds(int seconds);
 
     // Chat commands - the favourites and the named templates of the command
     // window. They belong to the installation, not to a character.
@@ -136,6 +152,26 @@ public:
         return m_antialiasing;
     }
     void SetAntialiasing(int samples);
+    // Edge smoothing (FXAA) of the Enhanced look.
+    bool GetEdgeSmoothing() const
+    {
+        return m_edgeSmoothing;
+    }
+    void SetEdgeSmoothing(bool enabled)
+    {
+        m_edgeSmoothing = enabled;
+    }
+    // The render scale (50 to 100 percent) and sharpness (0 to 100) of the Enhanced look.
+    int GetRenderScale() const
+    {
+        return m_renderScale;
+    }
+    void SetRenderScale(int percent);
+    int GetSharpness() const
+    {
+        return m_sharpness;
+    }
+    void SetSharpness(int percent);
     bool GetEnhancedLighting() const { return m_enhancedLighting; }
     void SetEnhancedLighting(bool enabled) { m_enhancedLighting = enabled; }
     bool GetDynamicLights() const { return m_dynamicLights; }
@@ -152,6 +188,28 @@ public:
     void SetLightMood(bool enabled) { m_lightMood = enabled; }
     bool GetPostProcessing() const { return m_postProcessing; }
     void SetPostProcessing(bool enabled) { m_postProcessing = enabled; }
+    bool GetBloom() const
+    {
+        return m_bloom;
+    }
+    void SetBloom(bool enabled)
+    {
+        m_bloom = enabled;
+    }
+    bool GetAmbientOcclusion() const
+    {
+        return m_ambientOcclusion;
+    }
+    void SetAmbientOcclusion(bool enabled)
+    {
+        m_ambientOcclusion = enabled;
+    }
+    // The player's style choices, each clamped to Render::PostProcessing's style steps.
+    Render::PostProcessing::PlayerStyle GetStyle() const
+    {
+        return m_style;
+    }
+    void SetStyle(const Render::PostProcessing::PlayerStyle& style);
     bool GetEnhancedMovement() const
     {
         return m_enhancedMovement;
@@ -221,11 +279,14 @@ private:
     // defaults.
     void SeedFromExecutableFolder(const std::filesystem::path& legacyConfig) const;
 
+    void LoadRenderSettings();
+    void SaveRenderSettings();
+
     std::filesystem::path m_configPath;
 
     int  m_windowWidth;
     int  m_windowHeight;
-    bool m_windowMode;
+    WindowMode m_windowMode;
 
     int  m_soundVolume;
     int  m_musicVolume;
@@ -241,12 +302,14 @@ private:
 
     std::wstring m_serverIP;
     int m_serverPort;
+    std::wstring m_relay;
 
     std::wstring m_uiLocale;
     bool m_translateItemNames;
     std::wstring m_fontSelection;
     std::wstring m_rmlTheme;
     int m_uiScalePercent;
+    int m_buffCountdownSeconds = 0;
     bool m_enableAnimationTaskPool;
 
     int m_zoom;
@@ -255,11 +318,17 @@ private:
     LookPreset m_look;
     int m_anisotropy;
     int m_antialiasing;
+    bool m_edgeSmoothing;
+    int m_renderScale;
+    int m_sharpness;
     bool m_enhancedLighting;
     bool m_dynamicLights;
     bool m_sunlight;
     bool m_lightMood;
     bool m_postProcessing;
+    bool m_bloom;
+    bool m_ambientOcclusion;
+    Render::PostProcessing::PlayerStyle m_style;
     bool m_enhancedMovement;
     std::wstring m_renderBackend;
     bool m_disableEffects;
@@ -272,6 +341,9 @@ private:
     std::wstring m_texturePack;
     bool m_useS6PlayerModels;
 
+    // Every write to config.ini: one entry (a null value removes the key, a null key the section).
+    void WriteEntry(const wchar_t* section, const wchar_t* key, const wchar_t* value);
+
     int ReadInt(const wchar_t* section, const wchar_t* key, int defaultValue) const;
     void WriteInt(const wchar_t* section, const wchar_t* key, int value);
 
@@ -282,6 +354,9 @@ private:
     void WriteStringList(const wchar_t* section, const wchar_t* keyPrefix, const std::vector<std::wstring>& values);
     std::wstring ReadString(const wchar_t* section, const wchar_t* key, const std::wstring& defaultValue);
     void WriteString(const wchar_t* section, const wchar_t* key, const std::wstring& value);
+
+    // [Window] Mode, or the Windowed key of an older client's config.ini when Mode is missing.
+    WindowMode ReadWindowMode();
 
     void RemoveObsoleteKey(const wchar_t* section, const wchar_t* key);
     void RemoveObsoleteSection(const wchar_t* section);

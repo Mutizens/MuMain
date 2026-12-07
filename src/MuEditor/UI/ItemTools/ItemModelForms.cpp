@@ -25,6 +25,7 @@
 #include "Render/Items/ItemRenderStyles.h"
 #include "imgui.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <iterator>
 #include <map>
@@ -119,6 +120,30 @@ void OptionalInt(ModelDraft& draft, const char* label, std::optional<int>& value
     {
         Fields::Int(draft, label, *value);
         MeshFields::PointAtMesh(*value);
+    }
+    else
+    {
+        ImGui::TextDisabled("%s", label);
+    }
+    ImGui::PopID();
+}
+
+// A value from 0 to 1 that may be left out: a checkbox, and the value when it is there.
+void OptionalUnit(ModelDraft& draft, const char* label, std::optional<double>& value, double initial)
+{
+    ImGui::PushID(label);
+    bool present = value.has_value();
+    if (ImGui::Checkbox("##Present", &present))
+    {
+        value = present ? std::optional<double>(initial) : std::nullopt;
+        draft.AfterChange(true, label);
+    }
+    ImGui::SameLine();
+    if (value)
+    {
+        Fields::Double(draft, label, *value, "%.2f");
+        // Outside 0 to 1 the file would not load.
+        *value = std::clamp(*value, 0.0, 1.0);
     }
     else
     {
@@ -321,6 +346,8 @@ void RenderGround(ModelDraft& draft, ItemModelDefinition& model)
     }
     Fields::Check(draft, I18N::Editor::WornAsCloth, model.cloth);
     Fields::Double(draft, I18N::Editor::Specular, model.material.specular, "%.2f");
+    OptionalUnit(draft, I18N::Editor::Roughness, model.material.roughness, 0.5);
+    OptionalUnit(draft, I18N::Editor::Metallic, model.material.metallic, 1.0);
 }
 
 // The shine below +3 the glow names: one of the shine list (design L30), or none.
@@ -461,22 +488,22 @@ void RenderLooks(ModelDraft& draft, ItemModelDefinition& model, ItemLookUseCount
                    model.renderStyleValues);
     }
     LookCombo(
-        draft, I18N::Editor::ItemEffect, model.itemEffect, Render::Items::ItemEffects::GetNames(),
-        [&](std::string_view name) { return counts.ItemEffect(name); }, &Render::Items::ItemEffects::ExistsInCode);
+        draft, I18N::Editor::Effect, model.effect, Render::Items::ItemEffects::GetNames(),
+        [&](std::string_view name) { return counts.Effect(name); }, [](std::string_view) { return false; });
     ImGui::SameLine();
     ImGui::PushID("ItemEffect");
-    ImGui::BeginDisabled(model.itemEffect.empty() || !Render::Items::ItemEffects::Exists(model.itemEffect));
+    ImGui::BeginDisabled(model.effect.empty() || !Render::Items::ItemEffects::Exists(model.effect));
     if (ImGui::SmallButton(I18N::Editor::OpenInStyleEditor))
     {
-        g_MuStyleEditorUI.ShowItemEffect(model.itemEffect);
+        g_MuStyleEditorUI.ShowEffect(model.effect);
     }
     ImGui::EndDisabled();
     ImGui::PopID();
-    if (!model.itemEffect.empty())
+    if (!model.effect.empty())
     {
-        RenderUsers("##EffectUsers", counts.ItemEffect(model.itemEffect), &FindItemEffectUsers, model.itemEffect);
-        LookValues(draft, "EffectValues", Data::Looks::g_LookStore.FindItemEffect(model.itemEffect),
-                   model.itemEffectValues);
+        RenderUsers("##EffectUsers", counts.Effect(model.effect), &FindEffectUsers, model.effect);
+        LookValues(draft, "EffectValues", Data::Looks::g_LookStore.FindEffect(model.effect),
+                   model.effectValues);
     }
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", I18N::Editor::ItemLooksNote);
