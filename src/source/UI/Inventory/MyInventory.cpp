@@ -1450,8 +1450,8 @@ void CMyInventory::SyncSlotStates()
                 state = "durability-30";
             else if (pEquipmentItemSlot->Durability <= (iMaxDurability * 0.5f))
                 state = "durability-50";
-            else if (IsEquipable(i, pEquipmentItemSlot) == false)
-                state = "unequipable";
+            // A worn item is not marked unequipable when the stats or the level drop below its requirements later
+            // (a reset): it keeps working, the requirements are only checked when it is equipped.
         }
 
         Rml::String value = state;

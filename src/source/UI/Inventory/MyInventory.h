@@ -121,8 +121,8 @@ namespace mu::ui::window
             bool setOptionHovered = false;
             bool socketOptionHovered = false;
 
-            // Per EQUIPMENT_* slot: "no-art", or its tint ("broken", "durability-20/30/50",
-            // "unequipable"), and "refused" while the item on the cursor cannot go in.
+            // Per EQUIPMENT_* slot: "no-art", or its tint ("broken", "durability-20/30/50"), and "refused" while
+            // the item on the cursor cannot go in.
             std::vector<Rml::String> slotStates = std::vector<Rml::String>(MAX_EQUIPMENT_INDEX);
             UI::Items::ItemGridCells gridCells;
         };
