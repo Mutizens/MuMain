@@ -67,6 +67,33 @@ TEST_CASE("Key names go both ways and ignore case")
     CHECK(Core::Input::KeyFromName(L"") == 0);
 }
 
+TEST_CASE("The punctuation keys can be bound, by name and by symbol")
+{
+    constexpr int KeySemicolon = 0xBA; // VK_OEM_1
+    constexpr int KeyComma = 0xBC;     // VK_OEM_COMMA
+    constexpr int KeyMinus = 0xBD;     // VK_OEM_MINUS
+    constexpr int KeyIntlRo = 0xC1;    // VK_ABNT_C1
+    constexpr int KeyBackslash = 0xDC; // VK_OEM_5
+
+    CHECK(Core::Input::IsBindableKey(KeySemicolon));
+    CHECK(Core::Input::IsBindableKey(KeyIntlRo));
+    CHECK(Core::Input::KeyName(KeySemicolon) == L"Semicolon");
+    CHECK(Core::Input::KeySymbol(KeySemicolon) == L";");
+    CHECK(Core::Input::KeySymbol(KeyBackslash) == L"\\");
+    CHECK(Core::Input::KeySymbol('Q') == L"Q");
+    CHECK(Core::Input::KeySymbol(KeyHome).empty());
+    CHECK(Core::Input::KeyFromName(L"comma") == KeyComma);
+
+    // The comma that splits a config value never clashes with the Comma key's name.
+    CHECK(Core::Input::FormatKeys({KeyComma, KeyMinus}) == L"Comma,Minus");
+    CHECK(Core::Input::ParseKeys(L"Comma,Minus") == ActionKeys{KeyComma, KeyMinus});
+
+    // Still out: the digits under ! @ # and the keys that close windows and open the chat.
+    CHECK_FALSE(Core::Input::IsBindableKey('1'));
+    CHECK_FALSE(Core::Input::IsBindableKey(0x1B));
+    CHECK_FALSE(Core::Input::IsBindableKey(0x0D));
+}
+
 TEST_CASE("A config value is one or two known keys, or none at all")
 {
     CHECK(Core::Input::FormatKeys({'I', 'V'}) == L"I,V");

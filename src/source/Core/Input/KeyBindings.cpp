@@ -2,6 +2,7 @@
 
 #include "Core/Input/KeyBindings.h"
 
+#include "Core/Input/KeyState.h"
 #include "Core/Platform/UserFolder.h"
 #include "Core/Platform/WinCompat.h"
 #include "Core/Platform/WinIni.h" // private-profile (.ini) API
@@ -9,6 +10,9 @@
 #include "UI/Core/WindowCommon.h"
 
 #include <array>
+#include <cwctype>
+
+#include <SDL3/SDL.h>
 
 namespace Core::Input
 {
@@ -56,6 +60,22 @@ void Save(KeyAction action)
     Core::Platform::UserFilesChanged();
 }
 } // namespace
+
+std::wstring KeyLabel(int virtualKey)
+{
+    const std::wstring_view symbol = KeySymbol(virtualKey);
+    if (symbol.empty())
+        return std::wstring(KeyName(virtualKey));
+
+    const SDL_Scancode scancode = VkToScancode(virtualKey);
+    const SDL_Keycode keycode =
+        scancode == SDL_SCANCODE_UNKNOWN ? SDLK_UNKNOWN : SDL_GetKeyFromScancode(scancode, SDL_KMOD_NONE, false);
+    // A printable key: what this layout prints (a C cedilla on a Brazilian keyboard where a US one has ;).
+    const bool printable = keycode > 0x20 && keycode <= 0xFFFF && (keycode < 0x7F || keycode >= 0xA0);
+    if (printable)
+        return std::wstring(1, static_cast<wchar_t>(std::towupper(static_cast<wint_t>(keycode))));
+    return std::wstring(symbol);
+}
 
 const KeyBindingTable& KeyBindings()
 {

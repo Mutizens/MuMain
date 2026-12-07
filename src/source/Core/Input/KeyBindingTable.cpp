@@ -22,6 +22,21 @@ constexpr int KeyDown = 0x28;
 constexpr int KeyInsert = 0x2D;
 constexpr int KeyDelete = 0x2E;
 constexpr int KeyF1 = 0x70;
+// The punctuation keys (VK_OEM_*), named by where they sit on a US keyboard; the same physical key
+// prints another symbol on other layouts (the Keys tab asks the platform for it, KeyLabel).
+constexpr int KeySemicolon = 0xBA;     // VK_OEM_1
+constexpr int KeyEquals = 0xBB;        // VK_OEM_PLUS
+constexpr int KeyComma = 0xBC;         // VK_OEM_COMMA
+constexpr int KeyMinus = 0xBD;         // VK_OEM_MINUS
+constexpr int KeyPeriod = 0xBE;        // VK_OEM_PERIOD
+constexpr int KeySlash = 0xBF;         // VK_OEM_2
+constexpr int KeyGrave = 0xC0;         // VK_OEM_3
+constexpr int KeyIntlRo = 0xC1;        // VK_ABNT_C1, the extra key by the right Shift (Brazilian ABNT2)
+constexpr int KeyLeftBracket = 0xDB;   // VK_OEM_4
+constexpr int KeyBackslash = 0xDC;     // VK_OEM_5
+constexpr int KeyRightBracket = 0xDD;  // VK_OEM_6
+constexpr int KeyApostrophe = 0xDE;    // VK_OEM_7
+constexpr int KeyIntlBackslash = 0xE2; // VK_OEM_102, the extra key by the left Shift (ISO, ABNT2)
 
 // clang-format off
 constexpr std::array<KeyActionInfo, KeyActionCount> s_Actions{{
@@ -52,23 +67,39 @@ struct NamedKey
 {
     int key;
     std::wstring_view name;
+    std::wstring_view symbol; // what the key prints on a US keyboard; empty for a key that prints nothing
 };
 
 // The keys past letters and F-keys, in the order BindableKeys() lists them.
-constexpr std::array<NamedKey, 12> s_NamedKeys{{
-    {KeyTab, L"Tab"},
-    {KeySpace, L"Space"},
-    {KeyInsert, L"Insert"},
-    {KeyDelete, L"Delete"},
-    {KeyHome, L"Home"},
-    {KeyEnd, L"End"},
-    {KeyPageUp, L"PageUp"},
-    {KeyPageDown, L"PageDown"},
-    {KeyUp, L"Up"},
-    {KeyDown, L"Down"},
-    {KeyLeft, L"Left"},
-    {KeyRight, L"Right"},
+// clang-format off
+constexpr std::array<NamedKey, 25> s_NamedKeys{{
+    {KeyTab, L"Tab", {}},
+    {KeySpace, L"Space", {}},
+    {KeyInsert, L"Insert", {}},
+    {KeyDelete, L"Delete", {}},
+    {KeyHome, L"Home", {}},
+    {KeyEnd, L"End", {}},
+    {KeyPageUp, L"PageUp", {}},
+    {KeyPageDown, L"PageDown", {}},
+    {KeyUp, L"Up", {}},
+    {KeyDown, L"Down", {}},
+    {KeyLeft, L"Left", {}},
+    {KeyRight, L"Right", {}},
+    {KeyMinus, L"Minus", L"-"},
+    {KeyEquals, L"Equals", L"="},
+    {KeyLeftBracket, L"LeftBracket", L"["},
+    {KeyRightBracket, L"RightBracket", L"]"},
+    {KeyBackslash, L"Backslash", L"\\"},
+    {KeySemicolon, L"Semicolon", L";"},
+    {KeyApostrophe, L"Apostrophe", L"'"},
+    {KeyGrave, L"Grave", L"`"},
+    {KeyComma, L"Comma", L","},
+    {KeyPeriod, L"Period", L"."},
+    {KeySlash, L"Slash", L"/"},
+    {KeyIntlBackslash, L"IntlBackslash", L"\\"},
+    {KeyIntlRo, L"IntlRo", L"/"},
 }};
+// clang-format on
 
 constexpr std::array<std::wstring_view, 12> s_FunctionKeyNames{
     L"F1", L"F2", L"F3", L"F4", L"F5", L"F6", L"F7", L"F8", L"F9", L"F10", L"F11", L"F12"};
@@ -142,6 +173,18 @@ std::wstring_view KeyName(int virtualKey)
     {
         if (named.key == virtualKey)
             return named.name;
+    }
+    return {};
+}
+
+std::wstring_view KeySymbol(int virtualKey)
+{
+    if (virtualKey >= 'A' && virtualKey <= 'Z')
+        return s_LetterKeyNames[static_cast<std::size_t>(virtualKey - 'A')];
+    for (const NamedKey& named : s_NamedKeys)
+    {
+        if (named.key == virtualKey)
+            return named.symbol;
     }
     return {};
 }

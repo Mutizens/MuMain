@@ -22,6 +22,11 @@ void BindKey(KeyAction action, int virtualKey);
 void ResetKeyBinding(KeyAction action);
 void ResetAllKeyBindings();
 
+// The key as the Keys tab shows it: what it prints on the player's keyboard for a letter or
+// punctuation key once the platform knows the layout (on the web, after the key was pressed once;
+// else the US symbol), the name for the others ("F1", "Home").
+std::wstring KeyLabel(int virtualKey);
+
 // Whether a key of the action went down this frame, as IsPress() reads keys.
 bool IsActionPressed(KeyAction action);
 

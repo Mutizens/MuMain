@@ -57,7 +57,7 @@ std::wstring KeysText(const Core::Input::ActionKeys& keys)
             continue;
         if (!text.empty())
             text += L" / ";
-        text += Core::Input::KeyName(key);
+        text += Core::Input::KeyLabel(key);
     }
     return text.empty() ? std::wstring(I18N::Game::KeyBindingNone) : text;
 }

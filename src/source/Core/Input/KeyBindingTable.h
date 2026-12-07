@@ -58,15 +58,18 @@ std::span<const KeyActionInfo> KeyActionInfos();
 const KeyActionInfo& InfoOf(KeyAction action);
 
 // The keys a player can bind, in the order a key capture tries them: letters, F1 to F12, then Tab,
-// Space, Insert, Delete, Home, End, Page Up, Page Down and the arrows. Escape and Enter stay out
+// Space, Insert, Delete, Home, End, Page Up, Page Down, the arrows and the punctuation keys
+// (- = [ ] \ ; ' ` , . / and the two extra keys of ISO and Brazilian keyboards). Escape and Enter stay out
 // (they close windows and open the chat), the digits too (the skill hotkeys), and so do keys the
 // input layer cannot read.
 std::span<const int> BindableKeys();
 bool IsBindableKey(int virtualKey);
 
-// The key's name as config.ini and the Keys tab write it ("I", "F1", "Home", "PageUp"),
+// The key's name as config.ini writes it ("I", "F1", "Home", "PageUp", "Semicolon"),
 // empty for a key that cannot be bound.
 std::wstring_view KeyName(int virtualKey);
+// What a letter or punctuation key prints on a US keyboard ("A", ";"); empty for the others.
+std::wstring_view KeySymbol(int virtualKey);
 // The key a name stands for, in any case; 0 for an unknown name.
 int KeyFromName(std::wstring_view name);
 
