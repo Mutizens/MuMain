@@ -95,8 +95,9 @@ tooltip shows its buff's first value as `{addOptionValue1}`, the second as
   from the hero's own level. She gives the buff up to level 220. The character
   window (`GameLogic/Buffs/BuffShownBonuses.h`) sums both over all the hero's
   owner buffs, so a later buff with them counts too. OpenMU adds
-  `greaterDamageBonus` to every hit, so the window adds it to the physical,
-  wizardry and curse ranges. `defenseFinal` is OpenMU's final defense, which
+  `greaterDamageBonus` to every hit after the damage formula, so the window
+  adds it to the physical, wizardry and curse ranges after the pets' and
+  Berserker's percentages, and a book's bracket doesn't scale it. `defenseFinal` is OpenMU's final defense, which
   is half the base defense the window shows, so the window adds twice the
   value, and after the Elite Skeleton ring's and the full set's percentages,
   which OpenMU doesn't apply to it. A hero of level 200 sees 111 more damage
