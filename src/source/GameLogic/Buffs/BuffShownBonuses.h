@@ -20,6 +20,18 @@ struct ShownBuffBonuses
     int defense = 0;
 };
 
+// A damage line of the character window: its range, and the bracket a book adds (its percentage of the maximum).
+struct ShownDamageLine
+{
+    int min = 0;
+    int max = 0;
+    int bracket = 0;
+};
+
+// Adds the buffs' damage to a range that already has its percentages (Berserker, pets) in. The damage is flat, so
+// nothing scales it: the bracket is `bracketPercent` of the maximum from before the bonus.
+ShownDamageLine AddShownDamageBonus(int min, int max, float bracketPercent, const ShownBuffBonuses& bonuses);
+
 // The bonuses of the owner buffs in `buffs` (a character's m_BuffMap) with the hero's attributes.
 ShownBuffBonuses GetShownBuffBonuses(const Buff& buffs);
 

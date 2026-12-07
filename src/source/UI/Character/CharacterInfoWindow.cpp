@@ -734,10 +734,9 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         }
     }
     // The hero's owner buffs raise every damage range by greaterDamageBonus and the defense by defenseFinal (today
-    // the Elf Soldier's buff).
+    // the Elf Soldier's buff). The damage is flat and added after every percentage (Berserker, pets), as OpenMU adds
+    // GreaterDamageBonus after the damage type's formula.
     const GameLogic::Buffs::ShownBuffBonuses buffBonuses = GameLogic::Buffs::GetHeroShownBuffBonuses();
-    iAttackDamageMin += buffBonuses.damage;
-    iAttackDamageMax += buffBonuses.damage;
 
     if (g_isCharacterBuff((&Hero->Object), eBuff_Berserker))
     {
@@ -945,6 +944,9 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
             iAttackDamageMax += int(float(iAttackDamageMax) * 0.3f);
         }
     }
+
+    iAttackDamageMin += buffBonuses.damage;
+    iAttackDamageMax += buffBonuses.damage;
 
     if (iAttackRating > 0)
     {
@@ -1438,8 +1440,6 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
         iMagicDamageMin += maxIMagicDamageMin;
         iMagicDamageMax += maxIMagicDamageMax;
-        iMagicDamageMin += buffBonuses.damage;
-        iMagicDamageMax += buffBonuses.damage;
 
         pItemHelper = &CharacterMachine->Equipment[EQUIPMENT_HELPER];
         if (pItemHelper)
@@ -1486,6 +1486,10 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
             iMagicDamageMin += nTemp / 9 * fTemp;
             iMagicDamageMax += nTemp / 4 * fTemp;
         }
+
+        // Flat, after the pets' and Berserker's percentages; the staff's bracket doesn't scale it either.
+        iMagicDamageMin += buffBonuses.damage;
+        iMagicDamageMax += buffBonuses.damage;
 
         if (GameLogic::Items::IsStaffOrBookType(pWeaponRight->Type) ||
             GameLogic::Items::IsMagicSwordType(pWeaponRight->Type))
@@ -1567,8 +1571,6 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
         iCurseDamageMin += maxICurseDamageMin;
         iCurseDamageMax += maxICurseDamageMax;
-        iCurseDamageMin += buffBonuses.damage;
-        iCurseDamageMax += buffBonuses.damage;
 
         pItemHelper = &CharacterMachine->Equipment[EQUIPMENT_HELPER];
         if (pItemHelper)
@@ -1591,9 +1593,11 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
             }
         }
 
-        if (GameLogic::Items::IsSummonerBook(pWeaponLeft))
+        const bool hasBook = GameLogic::Items::IsSummonerBook(pWeaponLeft);
+        float fCursePercent = 0.f;
+        if (hasBook)
         {
-            float fCursePercent = (float)(pWeaponLeft->MagicPower) / 100;
+            fCursePercent = (float)(pWeaponLeft->MagicPower) / 100;
 
             ITEM_ATTRIBUTE* p = &ItemAttribute[pWeaponLeft->Type];
             float fPercent = ::CalcDurabilityPercent(pWeaponLeft->Durability,
@@ -1601,14 +1605,18 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
                 pWeaponLeft->AncientDiscriminator);
 
             fCursePercent -= fCursePercent * fPercent;
-            mu_swprintf(strEnergy, I18N::Game::CurseSpellDDD,
-                iCurseDamageMin, iCurseDamageMax,
-                (int)((iCurseDamageMax)*fCursePercent));
+        }
+
+        // The buffs' damage comes after the pets' percentages, and the book's bracket doesn't scale it.
+        const GameLogic::Buffs::ShownDamageLine curseLine =
+            GameLogic::Buffs::AddShownDamageBonus(iCurseDamageMin, iCurseDamageMax, fCursePercent, buffBonuses);
+        if (hasBook)
+        {
+            mu_swprintf(strEnergy, I18N::Game::CurseSpellDDD, curseLine.min, curseLine.max, curseLine.bracket);
         }
         else
         {
-            mu_swprintf(strEnergy, I18N::Game::CurseSpellDD1694,
-                iCurseDamageMin, iCurseDamageMax);
+            mu_swprintf(strEnergy, I18N::Game::CurseSpellDD1694, curseLine.min, curseLine.max);
         }
 
         model.eneLines.push_back({ StringUtils::WideToNarrow(strEnergy), "base" });

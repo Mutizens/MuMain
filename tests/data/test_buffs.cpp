@@ -879,6 +879,25 @@ TEST_CASE("Buffs: the Elf Soldier's buff raises the shown damage and defense wit
     CHECK(GameLogic::Buffs::GetHeroShownBuffBonuses().defense == 180);
 }
 
+// The buff's damage is flat (OpenMU's GreaterDamageBonus comes after the damage type's formula), so a curse book's
+// bracket, a percentage of the maximum, doesn't scale it (#1115).
+TEST_CASE("Buffs: a book's bracket doesn't scale the Elf Soldier's damage [data][buffs]")
+{
+    GameLogic::Buffs::ShownBuffBonuses bonuses;
+    bonuses.damage = 111;
+
+    const GameLogic::Buffs::ShownDamageLine withBook = GameLogic::Buffs::AddShownDamageBonus(100, 200, 0.6f, bonuses);
+    CHECK(withBook.min == 211);
+    CHECK(withBook.max == 311);
+    CHECK(withBook.bracket == 120);
+
+    const GameLogic::Buffs::ShownDamageLine withoutBuff =
+        GameLogic::Buffs::AddShownDamageBonus(100, 200, 0.6f, GameLogic::Buffs::ShownBuffBonuses{});
+    CHECK(withoutBuff.min == 100);
+    CHECK(withoutBuff.max == 200);
+    CHECK(withoutBuff.bracket == 120);
+}
+
 TEST_CASE("Buffs: every version of Increase Health and Increase Block is found by its family [data][buffs]")
 {
     const std::filesystem::path file = std::filesystem::path(MU_TEST_DATA_DIR) / "Buffs" / "Buffs.json";
