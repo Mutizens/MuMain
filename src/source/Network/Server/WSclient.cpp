@@ -1,11 +1,13 @@
 #include "stdafx.h"
 #include "Core/Platform/Quit.h"
 #include "Core/Utilities/Random.h"
+#include "GameLogic/Buffs/PartyBuffs.h"
 #include "App/Control/ControlTaps.h"
 #include "Audio/SoundPlaces.h"
 #include "Core/Utilities/Log/MuLogger.h"
 #include "UI/Chat/Chat.h"
 #include "UI/Chat/ChatMessages.h"
+#include "UI/Chat/IncomingFilters.h"
 #include "UI/Combat/SiegeUpdates.h"
 #include "UI/Events/DoppelgangerUpdates.h"
 #include "UI/Events/EmpireGuardianUpdates.h"
@@ -19,8 +21,10 @@
 #include "UI/MuHelper/MuHelperUpdates.h"
 #include "UI/Windows/LoginSceneUpdates.h"
 #include "UI/Core/WindowAccess.h"
+#include "UI/Core/NpcWindowHandlers.h"
 #include "UI/Social/SocialUpdates.h"
 #include <memory>
+#include <cmath>
 #include <vector>
 #include "Guild/GuildCache.h"
 #include "Guild/GuildTypes.h"
@@ -28,6 +32,7 @@
 #include "Engine/Object/ZzzInfomation.h"
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzCharacter.h"
+#include "GameLogic/Monsters/MonsterPacks.h"
 #include "Engine/Object/ZzzInterface.h"
 #include "UI/Chat/Whisper.h"
 #include "Core/Input/ImeInput.h"
@@ -67,6 +72,7 @@
 #include "GameLogic/Pets/w_PetProcess.h"
 #include "Network/Server/CSMapServer.h"
 #include "Network/Server/IllusionTempleResult.h"
+#include "Network/Server/MasterSkillList.h"
 #include "Network/Server/TransformViewportEntry.h"
 #include "GameLogic/NPCs/npcGateSwitch.h"
 #include "GameLogic/Items/CComGem.h"
@@ -96,6 +102,8 @@
 #include "GameLogic/Events/w_CursedTemple.h"
 #include "GameLogic/Skills/SummonSystem.h"
 #include "GameLogic/Skills/SkillManager.h"
+#include "GameLogic/Skills/MasterSkillLevels.h"
+#include "Data/GameData/SkillData/SkillDatabase.h"
 
 #include "Character/CharacterManager.h"
 
@@ -1149,6 +1157,7 @@ void ResetClientToLoginScene()
     App::Control::Events::RecordDisconnected("the game session was torn down");
     // Before ReleaseMainData: a map load's steps hold world state that it releases.
     World::MapLoad::Cancel();
+    GameLogic::Monsters::Packs::Cancel();
     // A long load showed the loading screen, which only an entered world closes.
     HideLoadingSceneOverlay();
 
@@ -1644,8 +1653,8 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
     {
         if (Data->ListType == 0x00)
         {
-            ZeroMemory(CharacterAttribute->Skill, MAX_SKILLS * sizeof(WORD));
-            ZeroMemory(CharacterAttribute->SkillLevel, MAX_SKILLS * sizeof(BYTE));
+            ZeroMemory(CharacterAttribute->Skill, sizeof(CharacterAttribute->Skill));
+            ZeroMemory(CharacterAttribute->SkillLevel, sizeof(CharacterAttribute->SkillLevel));
         }
         for (int i = 0; i < Data->Value; i++)
         {
@@ -1674,7 +1683,7 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
         if (SkillType != 0)
         {
             CharacterAttribute->SkillNumber++;
-            BYTE SkillUseType = SkillAttribute[SkillType].SkillUseType;
+            BYTE SkillUseType = g_SkillDatabase.Get(SkillType).SkillUseType;
             if (SkillUseType == SKILL_USE_TYPE_MASTER)
             {
                 CharacterAttribute->SkillMasterNumber++;
@@ -1689,7 +1698,7 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
         Hero->CurrentSkill = 0;
     auto Skill = AT_SKILL_UNDEFINED;
 
-    for (int i = 0; i < MAX_SKILLS; i++)
+    for (int i = 0; i < MAX_SKILL_SLOTS; i++)
     {
         Skill = CharacterAttribute->Skill[Hero->CurrentSkill];
         if (Skill >= AT_SKILL_STUN && Skill <= AT_SKILL_REMOVAL_BUFF)
@@ -1698,7 +1707,7 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
             break;
     }
 
-    for (int i = 0; i < MAX_SKILLS; i++)
+    for (int i = 0; i < MAX_SKILL_SLOTS; i++)
     {
         Skill = CharacterAttribute->Skill[i];
         if (AT_SKILL_POWER_SLASH_STR == Skill || AT_SKILL_TRIPLE_SHOT_STR == Skill ||
@@ -1721,18 +1730,26 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x11 [ReceiveMagicList]");
 }
 
-void Receive_Master_SetSkillList(const PMSG_MASTER_SKILL_LIST_SEND* lpMsg)
+static_assert(sizeof(PMSG_MASTER_SKILL_LIST_SEND) == Network::Packets::MasterSkillListHeaderSize);
+static_assert(sizeof(PMSG_MASTER_SKILL_LIST) == Network::Packets::MasterSkillListRow::Size);
+
+void Receive_Master_SetSkillList(std::span<const BYTE> ReceiveBuffer)
 {
-    memset(CharacterAttribute->MasterSkillInfo, 0, sizeof(CharacterAttribute->MasterSkillInfo));
+    const auto rows = Network::Packets::ParseMasterSkillList(ReceiveBuffer);
+    if (!rows)
+    {
+        LogSafeCastSizeMismatch("PMSG_MASTER_SKILL_LIST_SEND", ReceiveBuffer.size(),
+                                Network::Packets::MasterSkillListHeaderSize);
+        return;
+    }
+
+    g_MasterSkillLevels.Clear();
 
     std::vector<UI::Hud::MasterSkill> skills;
-    skills.reserve(lpMsg->count);
-    for (DWORD n = 0; n < lpMsg->count; n++)
+    skills.reserve(rows->size());
+    for (const auto& row : *rows)
     {
-        const auto* lpInfo = reinterpret_cast<const PMSG_MASTER_SKILL_LIST*>(reinterpret_cast<const BYTE*>(lpMsg) +
-                                                                             sizeof(PMSG_MASTER_SKILL_LIST_SEND) +
-                                                                             (sizeof(PMSG_MASTER_SKILL_LIST) * n));
-        skills.push_back({ lpInfo->SkillIndex, lpInfo->SkillLevel, lpInfo->MainValue, lpInfo->NextValue });
+        skills.push_back({row.index, row.level, row.value, row.nextValue});
     }
     UI::Hud::ReplaceMasterSkills(Hero->Class, skills);
 
@@ -2105,6 +2122,11 @@ void ReceiveChatWhisper(const BYTE* ReceiveBuffer)
     CMultiLanguage::ConvertFromUtf8(Text, Data->ChatText, messageSize);
     Text[messageSize] = L'\0';
 
+    if (!UI::Chat::FilterIncoming(UI::Chat::IncomingKind::Whisper, ID, Text))
+    {
+        return;
+    }
+
     UI::Chat::Whisper::Register(10, ID);
 
     if (UI::Options::IsWhisperSoundOn())
@@ -2161,6 +2183,21 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
     auto Data = (LPPRECEIVE_NOTICE)ReceiveBuffer;
     wchar_t Text[256]{};
     CMultiLanguage::ConvertFromUtf8(Text, Data->Notice);
+    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x0D [ReceiveNotice(%ls)]", Text);
+
+    // A system line also answers a refused item use. A filter hides the line, not that answer.
+    if (Data->Result == 1 && CHARACTER_SCENE != SceneFlag)
+    {
+        EnableUse = 0;
+    }
+
+    const UI::Chat::IncomingKind kind = Data->Result == 1   ? UI::Chat::IncomingKind::System
+                                        : Data->Result == 2 ? UI::Chat::IncomingKind::Guild
+                                                            : UI::Chat::IncomingKind::Banner;
+    if (!UI::Chat::FilterIncoming(kind, L"", Text))
+    {
+        return;
+    }
 
     if (Data->Result == 0)
     {
@@ -2171,7 +2208,6 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
         if (CHARACTER_SCENE != SceneFlag)
         {
             UI::Chat::PostSystem(Text, mu::ui::window::TYPE_SYSTEM_MESSAGE);
-            EnableUse = 0;
         }
         else
         {
@@ -2193,8 +2229,6 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
                                     Data->Color);
         }
     }
-
-    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x0D [ReceiveNotice(%ls)]", Text);
 }
 
 void ReceiveMoveCharacter(std::span<const BYTE> ReceiveBuffer)
@@ -2902,6 +2936,35 @@ void ReceiveCreatePlayerViewportExtended(std::span<const BYTE> ReceiveBuffer)
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x12 [ReceiveCreatePlayerViewportExtended]");
 }
 
+namespace
+{
+// A summon or a transformed player whose monster files are still on the way stands in; when they arrive, its own
+// packet entry makes it again, where the stand-in is by then and without the appear effect. Buffs and equipment
+// changes received while it waited are not replayed.
+template <typename Entry, typename Handler>
+void RespawnFromEntry(int key, const BYTE* packet, std::size_t offset, std::size_t length, Handler handle)
+{
+    std::vector<BYTE> single(packet, packet + sizeof(PWHEADER_DEFAULT_WORD));
+    single.insert(single.end(), packet + offset, packet + offset + length);
+    reinterpret_cast<PWHEADER_DEFAULT_WORD*>(single.data())->Value = 1;
+
+    GameLogic::Monsters::Packs::SetRespawn(
+        key,
+        [single, handle](const CHARACTER& standIn) mutable
+        {
+            auto& entry = *reinterpret_cast<Entry*>(single.data() + sizeof(PWHEADER_DEFAULT_WORD));
+            entry.KeyH &= 0x7F;
+            entry.PositionX = static_cast<BYTE>(standIn.PositionX);
+            entry.PositionY = static_cast<BYTE>(standIn.PositionY);
+            entry.TargetX = static_cast<BYTE>(standIn.TargetX);
+            entry.TargetY = static_cast<BYTE>(standIn.TargetY);
+            const int direction = (static_cast<int>(std::lround(standIn.Object.Angle[2] / 45.f)) + 1) & 0x0F;
+            entry.Path = static_cast<BYTE>((direction << 4) | (entry.Path & 0x0F));
+            handle(single);
+        });
+}
+} // namespace
+
 void ReceiveCreateTransformViewport(std::span<const BYTE> ReceiveBuffer)
 {
     auto Data = safe_cast<PWHEADER_DEFAULT_WORD>(ReceiveBuffer);
@@ -3027,6 +3090,9 @@ void ReceiveCreateTransformViewport(std::span<const BYTE> ReceiveBuffer)
             memset(c->ID, 0, sizeof c->ID);
             CMultiLanguage::ConvertFromUtf8(c->ID, Data2->ID, MAX_USERNAME_SIZE);
 
+            RespawnFromEntry<PCREATE_TRANSFORM_EXTENDED>(Key, ReceiveBuffer.data(), Offset, *EntryLength,
+                                                         [](const std::vector<BYTE>& packet)
+                                                         { ReceiveCreateTransformViewport(packet); });
         }
 
         Offset += *EntryLength;
@@ -3192,7 +3258,11 @@ void ReceiveCreateSummonViewport(const BYTE* ReceiveBuffer)
             c->Movement = true;
         }
 
-        Offset += (sizeof(PCREATE_SUMMON) - (sizeof(BYTE) * (MAX_BUFF_SLOT_INDEX - Data2->s_BuffCount)));
+        const std::size_t entryLength =
+            sizeof(PCREATE_SUMMON) - (sizeof(BYTE) * (MAX_BUFF_SLOT_INDEX - Data2->s_BuffCount));
+        RespawnFromEntry<PCREATE_SUMMON>(Key, ReceiveBuffer, Offset, entryLength, [](const std::vector<BYTE>& packet)
+                                         { ReceiveCreateSummonViewport(packet.data()); });
+        Offset += static_cast<int>(entryLength);
     }
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x1F [ReceiveCreateSummonViewport(%d)]", Data->Value);
@@ -4130,13 +4200,12 @@ void ReceiveMagicFinish(const BYTE* ReceiveBuffer)
     case AT_SKILL_ATT_UP_OURFORCES:
         UnRegisterBuff(eBuff_Att_up_Ourforces, o);
         break;
+    // Only the base skills: their master versions never add the base buff (ReceiveMagic), and the server ends the
+    // master buffs (153, 154, 155) itself.
     case AT_SKILL_HP_UP_OURFORCES:
-    case AT_SKILL_HP_UP_OURFORCES_STR:
         UnRegisterBuff(eBuff_Hp_up_Ourforces, o);
         break;
     case AT_SKILL_DEF_UP_OURFORCES:
-    case AT_SKILL_DEF_UP_OURFORCES_STR:
-    case AT_SKILL_DEF_UP_OURFORCES_MASTERY:
         UnRegisterBuff(eBuff_Def_up_Ourforces, o);
         break;
     case AT_SKILL_ALICE_THORNS:
@@ -4149,6 +4218,7 @@ void ReceiveMagicFinish(const BYTE* ReceiveBuffer)
         break;
     case AT_SKILL_ALICE_BERSERKER:
     case AT_SKILL_ALICE_BERSERKER_STR:
+    case AT_SKILL_BerserkerProficiency:
         UnRegisterBuff(eBuff_Berserker, o);
         break;
     default:
@@ -4981,7 +5051,12 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             CreateEffect(BITMAP_LIGHT, to->Position, to->Angle, to->Light, 1, to);
         }
 
-        g_CharacterRegisterBuff(to, eBuff_Life);
+        // The proficiency is a buff of its own (EFFECT_GREATER_LIFE_ENHANCED), which the server adds and removes. A
+        // Swell Life registered here would never be removed: it stayed on screen and the MU Helper never cast again.
+        if (MagicNumber != AT_SKILL_SWELL_LIFE_PROFICIENCY)
+        {
+            g_CharacterRegisterBuff(to, eBuff_Life);
+        }
 
         SetAction(so, PLAYER_SKILL_VITALITY);
         sc->AttackTime = 1;
@@ -5112,6 +5187,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         break;
     case AT_SKILL_ALICE_BERSERKER:
     case AT_SKILL_ALICE_BERSERKER_STR:
+    case AT_SKILL_BerserkerProficiency:
         sc->AttackTime = 1; // todo: what is this?
 
         SetAttackSpeed();
@@ -5128,7 +5204,12 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         SetAttackSpeed();
         SetAction(so, PLAYER_SKILL_SWELL_OF_MP);
 
-        g_CharacterRegisterBuff(to, eBuff_SwellOfMagicPower);
+        // The strengthener and the mastery are buffs of their own (EFFECT_MAGIC_CIRCLE_IMPROVED and _ENHANCED), which
+        // the server adds and removes; registered here, this one would never be removed.
+        if (MagicNumber == AT_SKILL_EXPANSION_OF_WIZARDRY)
+        {
+            g_CharacterRegisterBuff(to, eBuff_SwellOfMagicPower);
+        }
 
         vec3_t vLight;
         Vector(0.3f, 0.2f, 0.9f, vLight);
@@ -5260,18 +5341,18 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             CreateEffect(BITMAP_LIGHT_RED, _pObj->Position, _pObj->Angle, _pObj->Light, 1, _pObj, -1, 0, 0, 0, 1.5f);
         }
 
+        // The master skills' versions add no buff here: their buff is one of their own, which the server sends
+        // (Increase Health strengthened 155, Increase Block 153 and 154). The base buff next to it showed a second
+        // icon for one cast until the next map change.
         switch (MagicNumber)
         {
         case AT_SKILL_ATT_UP_OURFORCES:
             g_CharacterRegisterBuff(_pObj, eBuff_Att_up_Ourforces);
             break;
         case AT_SKILL_HP_UP_OURFORCES:
-        case AT_SKILL_HP_UP_OURFORCES_STR:
             g_CharacterRegisterBuff(_pObj, eBuff_Hp_up_Ourforces);
             break;
         case AT_SKILL_DEF_UP_OURFORCES:
-        case AT_SKILL_DEF_UP_OURFORCES_STR:
-        case AT_SKILL_DEF_UP_OURFORCES_MASTERY:
             g_CharacterRegisterBuff(_pObj, eBuff_Def_up_Ourforces);
             break;
         }
@@ -6545,6 +6626,13 @@ BOOL ReceiveTalk(const BYTE* ReceiveBuffer, BOOL bEncrypted)
     auto Data = (LPPHEADER_DEFAULT)ReceiveBuffer;
 
     UI::Windows::HideAll();
+
+    if (UI::NpcWindowHandlers::Handle(Data->Value))
+    {
+        PlayBuffer(SOUND_CLICK01);
+        PlayBuffer(SOUND_INTERFACE01);
+        return (TRUE);
+    }
 
     switch (Data->Value)
     {
@@ -8401,7 +8489,7 @@ void Receive_Master_LevelGetSkill(const BYTE* ReceiveBuffer)
 
         bool isSkillUpdated = false;
 
-        for (int i = 0; i < MAX_SKILLS; ++i)
+        for (int i = 0; i < MAX_SKILL_SLOTS; ++i)
         {
             if (CharacterAttribute->Skill[i] == Data->SkillNumber)
             {
@@ -10170,6 +10258,24 @@ void ReceiveChatRoomInviteResult(const BYTE* ReceiveBuffer)
     };
 }
 
+// Selects the skill on the first bound key from 1 to 5 (#1166). The skill at index 0 of the server's list,
+// which stays selected otherwise, may sit on keys 6 to 0 and flip the HUD to that row on every login.
+static void SelectFirstRowSkill()
+{
+    namespace Hotkeys = GameLogic::Skills::HotkeyConfiguration;
+    std::array<int, Hotkeys::HotkeyCount> skillIndexOfHotkey{};
+    for (int hotkey = 0; hotkey < Hotkeys::HotkeyCount; ++hotkey)
+    {
+        skillIndexOfHotkey[hotkey] = UI::Hud::GetSkillHotkey(hotkey);
+    }
+
+    const int skillIndex = Hotkeys::InitialSkillIndex(skillIndexOfHotkey);
+    if (skillIndex != Hotkeys::NoSkillIndex)
+    {
+        Hero->CurrentSkill = static_cast<BYTE>(skillIndex);
+    }
+}
+
 void ReceiveOption(const BYTE* ReceiveBuffer)
 {
     auto Data = (LPPRECEIVE_OPTION)ReceiveBuffer;
@@ -10187,7 +10293,7 @@ void ReceiveOption(const BYTE* ReceiveBuffer)
         // the next learned skill.
         if (Hotkeys::IsAssigned(static_cast<uint16_t>(iHotKey)))
         {
-            for (int j = 0; j < MAX_SKILLS; ++j)
+            for (int j = 0; j < MAX_SKILL_SLOTS; ++j)
             {
                 if (iHotKey == CharacterAttribute->Skill[j])
                 {
@@ -10197,6 +10303,7 @@ void ReceiveOption(const BYTE* ReceiveBuffer)
             }
         }
     }
+    SelectFirstRowSkill();
 
     UI::Options::ApplySaved((Data->GameOption & AUTOATTACK_ON) == AUTOATTACK_ON,
                             (Data->GameOption & WHISPER_SOUND_ON) == WHISPER_SOUND_ON,
@@ -13662,7 +13769,7 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             Receive_Master_LevelGetSkill(ReceiveBuffer);
             break;
         case 0x53:
-            Receive_Master_SetSkillList(reinterpret_cast<const PMSG_MASTER_SKILL_LIST_SEND*>(ReceiveBuffer));
+            Receive_Master_SetSkillList(std::span<const BYTE>(ReceiveBuffer, static_cast<std::size_t>(Size)));
             break;
         }
         break;
@@ -15406,9 +15513,23 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
     }
 }
 
+// The light of a version of Increase Health or Increase Block (Buffs.json families) is its base buff's.
+static eBuffState PartyBuffLight(eBuffState buff)
+{
+    if (GameLogic::Buffs::IsIncreaseHealth(buff))
+    {
+        return eBuff_Hp_up_Ourforces;
+    }
+    if (GameLogic::Buffs::IsIncreaseBlock(buff))
+    {
+        return eBuff_Def_up_Ourforces;
+    }
+    return buff;
+}
+
 void InsertBuffPhysicalEffect(eBuffState buff, OBJECT* o)
 {
-    switch (buff)
+    switch (PartyBuffLight(buff))
     {
     case eBuff_CursedTempleProdection:
     {
@@ -15615,7 +15736,7 @@ void InsertBuffPhysicalEffect(eBuffState buff, OBJECT* o)
 
 void ClearBuffPhysicalEffect(eBuffState buff, OBJECT* o)
 {
-    switch (buff)
+    switch (PartyBuffLight(buff))
     {
     case eBuff_CursedTempleProdection:
     {

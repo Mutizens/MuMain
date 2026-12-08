@@ -11,16 +11,16 @@ namespace Render::PostProcessing
 // false when it was turned on but the renderer cannot post-process; frames then
 // stay unprocessed.
 bool SetPostProcessingEnabled(bool enabled);
-// True while frames are post-processed (requested and available).
+// True while this frame is post-processed (requested and available when it started).
 [[nodiscard]] bool PostProcessingActive();
 
 // Hands the look profile's bloom and grading values of the active world to the
 // renderer. Call once per frame, before the scene's end.
 void SubmitPostProcessingLook();
 
-// `$post view scene|source|bloom`: for diagnosis, shows the bloom source (the
-// additive draws alone) or the blurred bloom in place of the scene. Not saved;
-// false for an unknown view name.
+// `$post view scene|source|bloom|occlusion`: for diagnosis, shows the bloom source
+// (the additive draws alone), the blurred bloom or the ambient occlusion in place
+// of the scene. Not saved; false for an unknown view name.
 bool SetPostProcessingView(std::wstring_view name);
 
 } // namespace Render::PostProcessing

@@ -2,6 +2,7 @@
 
 #include "Core/Utilities/Log/MuLogger.h"
 #include "Render/PostProcessing/EdgeSmoothing.h"
+#include "Render/Renderer/GpuDeviceFeatures.h"
 
 #include <cstddef>
 
@@ -44,6 +45,7 @@ SDL_GPUGraphicsPipeline* BuildPipeline(SDL_GPUDevice* device, SDL_GPUShader* ver
     info.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
     info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+    info.rasterizer_state.enable_depth_clip = Render::GpuDeviceClipsDepth();
     info.multisample_state.sample_count = target.sampleCount;
     info.target_info.color_target_descriptions = &colorTarget;
     info.target_info.num_color_targets = 1;
@@ -217,6 +219,25 @@ SDL_GPUTexture* SdlGpuFinalPasses::EnsureCompositeImage(FrameSize sceneSize)
     return image ? image->texture : nullptr;
 }
 
+bool SdlGpuFinalPasses::PrepareImages(const FinalPassPlan& plan, FrameSize sceneSize, FrameSize windowSize)
+{
+    const PassList list = PlannedPasses(plan);
+    const Image* source = EnsureImage(CompositeImage, sceneSize);
+    for (std::size_t index = 0u; source && index + 1u < list.count; ++index)
+    {
+        const Pass pass = list.passes[index];
+        const Step step{pass, source, pass == Pass::Upscale ? windowSize : source->size};
+        source = EnsureImage(OutputImageOf(step, sceneSize), step.outputSize);
+    }
+    return source != nullptr;
+}
+
+std::size_t SdlGpuFinalPasses::OutputImageOf(const Step& step, FrameSize sceneSize) const
+{
+    // At the scene's size, the composite's image is read first.
+    return step.outputSize == sceneSize && step.source != &m_images[SceneImage] ? SceneImage : WindowImage;
+}
+
 bool SdlGpuFinalPasses::RunAllButLast(SDL_GPUCommandBuffer* commandBuffer, const FinalPassPlan& plan,
                                       FrameSize sceneSize, FrameSize windowSize, int sharpnessPercent)
 {
@@ -251,9 +272,7 @@ bool SdlGpuFinalPasses::RunAllButLast(SDL_GPUCommandBuffer* commandBuffer, const
 const SdlGpuFinalPasses::Image* SdlGpuFinalPasses::RunIntoImage(SDL_GPUCommandBuffer* commandBuffer, const Step& step,
                                                                 FrameSize sceneSize)
 {
-    // Never the image the pass reads: at the scene's size, the composite's is read first.
-    const bool sceneSized = step.outputSize == sceneSize && step.source != &m_images[SceneImage];
-    const Image* output = EnsureImage(sceneSized ? SceneImage : WindowImage, step.outputSize);
+    const Image* output = EnsureImage(OutputImageOf(step, sceneSize), step.outputSize);
     if (!output || output == step.source)
     {
         return nullptr;

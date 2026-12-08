@@ -66,6 +66,7 @@
 #include "UI/Dialogs/CustomMessageBox.h"
 #include "UI/Inventory/InventoryCtrl.h"
 #include "UI/Tooltip/LegacyTextListTooltip.h"
+#include "Engine/Object/ItemTooltipLayers.h"
 #include "UI/Scaling/UITransform.h"
 #include "UI/Inventory/MyShopInventory.h" // ShowPersonalShopItemValueDialog
 #include "GameLogic/Events/w_CursedTemple.h"
@@ -1805,6 +1806,32 @@ enum class ItemTooltipBuild
     Lines,       // TextList, TextListColor and TextBold hold its TextNum lines
 };
 
+// Writes what the layers say about the item (ItemTooltipLayers.h).
+static void WriteItemLayerLines(const ITEM& item)
+{
+    int rowsLeft = MaxItemLayerRows;
+    for (const ItemTooltipLine& line : Engine::Items::LayerTooltipLines(item))
+    {
+        if (rowsLeft-- == 0 || TextNum >= static_cast<int>(std::size(TextList)))
+        {
+            break;
+        }
+        // An empty row would end the tooltip: it is a blank line too.
+        if (line.text.empty() || line.text == L"\n")
+        {
+            mu_swprintf(TextList[TextNum], L"\n");
+            SkipNum++;
+        }
+        else
+        {
+            mu_swprintf(TextList[TextNum], L"%.*ls", static_cast<int>(std::size(TextList[0]) - 1), line.text.c_str());
+        }
+        TextListColor[TextNum] = line.color;
+        TextBold[TextNum] = line.bold;
+        TextNum++;
+    }
+}
+
 // Writes the lines of an item's tooltip into TextList, TextListColor and TextBold (TextNum, SkipNum), without drawing
 // them; RenderItemInfo draws them.
 static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inventype, bool bItemTextListBoxUse)
@@ -2399,6 +2426,7 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
 
     // The expiry lines.
     writeLayoutLines(Data::Items::TooltipSection::AfterOptions);
+    WriteItemLayerLines(*ip);
 
     if (!bItemTextListBoxUse)
     {
@@ -3260,6 +3288,9 @@ static void RenderItem3DAt(float sx, float sy, float Width, float Height, int Ty
 {
     // Item previews are screen-space: keep Classic texture sampling.
     const mu::ScopedScreenSpaceSampling screenSpaceSampling;
+    // The slot in window pixels, as ScreenToWorldRay maps it.
+    const mu::ScopedUiModel uiModel(sx * g_fScreenRate_x + g_fScreenOffset_x, sy * g_fScreenRate_y + g_fScreenOffset_y,
+                                    Width * g_fScreenRate_x, Height * g_fScreenRate_y);
 
     const bool Success = UI::Items::ShouldAnimatePreview(hovered, g_pPickedItem != nullptr, PickUp);
 
