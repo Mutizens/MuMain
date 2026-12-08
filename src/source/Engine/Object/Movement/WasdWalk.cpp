@@ -176,8 +176,8 @@ bool UpdateWasdWalk(CHARACTER* c, OBJECT* o)
                                  (g_pNewUISystem && g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_CHATINPUTBOX));
 
     // Shift + W/A/S/D runs the letter's hotkey (master tree, item slot, ...) instead of walking.
-    const bool modifierHeld = Core::Input::IsKeyDown(VK_CONTROL) || Core::Input::IsKeyDown(VK_MENU) ||
-                              Core::Input::IsKeyDown(VK_SHIFT);
+    const bool modifierHeld =
+        Core::Input::IsKeyDown(VK_CONTROL) || Core::Input::IsKeyDown(VK_MENU) || Core::Input::IsKeyDown(VK_SHIFT);
 
     if (textInputActive || modifierHeld)
     {
