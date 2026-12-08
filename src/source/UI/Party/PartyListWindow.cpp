@@ -282,7 +282,7 @@ void CPartyListWindow::SyncCards()
             const float noteWidth = static_cast<float>(g_pRenderText->MeasureText(note, lstrlen(note)).cx);
             card.note = StringUtils::WideToNarrow(note);
             card.noteTextPx = UI::RmlBridge::NativeTextPxInBox(UI::Scaling::FontRole::Normal, noteWidth,
-                                                              static_cast<float>(NoteBoxWidth));
+                                                               static_cast<float>(NoteBoxWidth));
         }
 
         cards.push_back(std::move(card));
