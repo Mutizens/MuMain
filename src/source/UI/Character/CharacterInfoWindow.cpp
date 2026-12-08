@@ -1164,12 +1164,12 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
     int shieldDefenseRateBonus = 0;
     if (GameLogic::Items::IsShieldType(CharacterMachine->Equipment[EQUIPMENT_WEAPON_LEFT].Type))
     {
-        shieldDefenseBonus = GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerGrandMaster)
-            + GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerHighElf)
-            + GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerLordEmperor);
-        shieldDefenseRateBonus = GetMasterSkillValueAsInt(AT_SKILL_ShieldMasteryGrandMaster)
-            + GetMasterSkillValueAsInt(AT_SKILL_ShieldMasteryHighElf)
-            + GetMasterSkillValueAsInt(AT_SKILL_ShieldMastery);
+        shieldDefenseBonus = GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerGrandMaster) +
+                             GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerHighElf) +
+                             GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerLordEmperor);
+        shieldDefenseRateBonus = GetMasterSkillValueAsInt(AT_SKILL_ShieldMasteryGrandMaster) +
+                                 GetMasterSkillValueAsInt(AT_SKILL_ShieldMasteryHighElf) +
+                                 GetMasterSkillValueAsInt(AT_SKILL_ShieldMastery);
     }
 
     const int shownDefense = halfBaseDefense + iChangeRingAddDefense + shieldDefenseBonus;
@@ -1204,13 +1204,13 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         {
             if (nAdd_FulBlocking)
             {
-                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense,
-                    defenseSuccessRate, (defenseSuccessRate) / 10 + nAdd_FulBlocking);
+                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense, defenseSuccessRate,
+                            (defenseSuccessRate) / 10 + nAdd_FulBlocking);
             }
             else
             {
-                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense,
-                    defenseSuccessRate, (defenseSuccessRate) / 10);
+                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense, defenseSuccessRate,
+                            (defenseSuccessRate) / 10);
             }
         }
         else
@@ -1224,7 +1224,8 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         {
             if (nAdd_FulBlocking)
             {
-                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense, defenseSuccessRate, nAdd_FulBlocking);
+                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense, defenseSuccessRate,
+                            nAdd_FulBlocking);
             }
             else
             {
@@ -1256,7 +1257,8 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     // Both speeds, as the server sends them: the attack speed paces the weapon's attacks and skills, the magic speed
     // the spells. One line, so the block keeps its three lines.
-    mu_swprintf(strBlocking, I18N::Game::AttackMagicSpeedDD, CharacterAttribute->AttackSpeed, CharacterAttribute->MagicSpeed);
+    mu_swprintf(strBlocking, I18N::Game::AttackMagicSpeedDD, CharacterAttribute->AttackSpeed,
+                CharacterAttribute->MagicSpeed);
 
     const char* attackSpeedSource = "base";
     if (g_isCharacterBuff((&Hero->Object), eBuff_Hellowin1))
