@@ -101,12 +101,12 @@ constexpr std::array<NamedKey, 25> s_NamedKeys{{
 }};
 // clang-format on
 
-constexpr std::array<std::wstring_view, 12> s_FunctionKeyNames{
-    L"F1", L"F2", L"F3", L"F4", L"F5", L"F6", L"F7", L"F8", L"F9", L"F10", L"F11", L"F12"};
+constexpr std::array<std::wstring_view, 12> s_FunctionKeyNames{L"F1", L"F2", L"F3", L"F4",  L"F5",  L"F6",
+                                                               L"F7", L"F8", L"F9", L"F10", L"F11", L"F12"};
 
-constexpr std::array<std::wstring_view, 26> s_LetterKeyNames{
-    L"A", L"B", L"C", L"D", L"E", L"F", L"G", L"H", L"I", L"J", L"K", L"L", L"M",
-    L"N", L"O", L"P", L"Q", L"R", L"S", L"T", L"U", L"V", L"W", L"X", L"Y", L"Z"};
+constexpr std::array<std::wstring_view, 26> s_LetterKeyNames{L"A", L"B", L"C", L"D", L"E", L"F", L"G", L"H", L"I",
+                                                             L"J", L"K", L"L", L"M", L"N", L"O", L"P", L"Q", L"R",
+                                                             L"S", L"T", L"U", L"V", L"W", L"X", L"Y", L"Z"};
 
 std::vector<int> MakeBindableKeys()
 {
@@ -122,9 +122,8 @@ std::vector<int> MakeBindableKeys()
 
 bool SameName(std::wstring_view a, std::wstring_view b)
 {
-    return a.size() == b.size() &&
-           std::equal(a.begin(), a.end(), b.begin(),
-                      [](wchar_t x, wchar_t y) { return std::towupper(x) == std::towupper(y); });
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](wchar_t x, wchar_t y)
+                                              { return std::towupper(x) == std::towupper(y); });
 }
 
 std::wstring_view Trimmed(std::wstring_view text)

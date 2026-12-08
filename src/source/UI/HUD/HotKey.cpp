@@ -141,7 +141,8 @@ bool mu::ui::window::CHotKey::UpdateKeyEvent()
         return false;
     }
 
-    if (Core::Input::IsActionPressed(Core::Input::KeyAction::MiniMap) == false && g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MINI_MAP) == true)
+    if (Core::Input::IsActionPressed(Core::Input::KeyAction::MiniMap) == false &&
+        g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MINI_MAP) == true)
     {
         return false;
     }
@@ -253,7 +254,8 @@ bool mu::ui::window::CHotKey::UpdateKeyEvent()
         PlayBuffer(SOUND_CLICK01);
         return false;
     }
-    else if (gMapManager.InChaosCastle() == false && Core::Input::IsActionPressed(Core::Input::KeyAction::CommandWindow))
+    else if (gMapManager.InChaosCastle() == false &&
+             Core::Input::IsActionPressed(Core::Input::KeyAction::CommandWindow))
     {
         ToggleCommandWindow();
         return false;

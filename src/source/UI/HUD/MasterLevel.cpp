@@ -393,7 +393,9 @@ bool mu::ui::window::CMasterLevel::UpdateMouseEvent()
 
 bool mu::ui::window::CMasterLevel::UpdateKeyEvent()
 {
-    if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MASTER_LEVEL) == false || mu::ui::window::IsPress(VK_ESCAPE) == false && Core::Input::IsActionPressed(Core::Input::KeyAction::MasterSkillTree) == false)
+    if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MASTER_LEVEL) == false ||
+        mu::ui::window::IsPress(VK_ESCAPE) == false &&
+            Core::Input::IsActionPressed(Core::Input::KeyAction::MasterSkillTree) == false)
     {
         return true;
     }

@@ -22,27 +22,48 @@ const wchar_t* ActionLabel(KeyAction action)
 {
     switch (action)
     {
-    case KeyAction::Inventory: return I18N::Game::KeyActionInventory;
-    case KeyAction::Character: return I18N::Game::KeyActionCharacter;
-    case KeyAction::Quest: return I18N::Game::KeyActionQuest;
-    case KeyAction::Party: return I18N::Game::KeyActionParty;
-    case KeyAction::Guild: return I18N::Game::KeyActionGuild;
-    case KeyAction::MasterSkillTree: return I18N::Game::KeyActionMasterSkillTree;
-    case KeyAction::WindowMenu: return I18N::Game::KeyActionWindowMenu;
-    case KeyAction::CommandWindow: return I18N::Game::KeyActionCommandWindow;
-    case KeyAction::Friends: return I18N::Game::KeyActionFriends;
-    case KeyAction::Help: return I18N::Game::KeyActionHelp;
-    case KeyAction::ChatCommands: return I18N::Game::KeyActionChatCommands;
-    case KeyAction::MoveMap: return I18N::Game::KeyActionMoveMap;
-    case KeyAction::MiniMap: return I18N::Game::KeyActionMiniMap;
-    case KeyAction::GensRanking: return I18N::Game::KeyActionGensRanking;
-    case KeyAction::MuHelperToggle: return I18N::Game::KeyActionMUHelperToggle;
-    case KeyAction::MuHelperWindow: return I18N::Game::KeyActionMUHelperWindow;
-    case KeyAction::ItemHotKey1: return I18N::Game::KeyActionItemHotkey1;
-    case KeyAction::ItemHotKey2: return I18N::Game::KeyActionItemHotkey2;
-    case KeyAction::ItemHotKey3: return I18N::Game::KeyActionItemHotkey3;
-    case KeyAction::ItemHotKey4: return I18N::Game::KeyActionItemHotkey4;
-    case KeyAction::Count: break;
+    case KeyAction::Inventory:
+        return I18N::Game::KeyActionInventory;
+    case KeyAction::Character:
+        return I18N::Game::KeyActionCharacter;
+    case KeyAction::Quest:
+        return I18N::Game::KeyActionQuest;
+    case KeyAction::Party:
+        return I18N::Game::KeyActionParty;
+    case KeyAction::Guild:
+        return I18N::Game::KeyActionGuild;
+    case KeyAction::MasterSkillTree:
+        return I18N::Game::KeyActionMasterSkillTree;
+    case KeyAction::WindowMenu:
+        return I18N::Game::KeyActionWindowMenu;
+    case KeyAction::CommandWindow:
+        return I18N::Game::KeyActionCommandWindow;
+    case KeyAction::Friends:
+        return I18N::Game::KeyActionFriends;
+    case KeyAction::Help:
+        return I18N::Game::KeyActionHelp;
+    case KeyAction::ChatCommands:
+        return I18N::Game::KeyActionChatCommands;
+    case KeyAction::MoveMap:
+        return I18N::Game::KeyActionMoveMap;
+    case KeyAction::MiniMap:
+        return I18N::Game::KeyActionMiniMap;
+    case KeyAction::GensRanking:
+        return I18N::Game::KeyActionGensRanking;
+    case KeyAction::MuHelperToggle:
+        return I18N::Game::KeyActionMUHelperToggle;
+    case KeyAction::MuHelperWindow:
+        return I18N::Game::KeyActionMUHelperWindow;
+    case KeyAction::ItemHotKey1:
+        return I18N::Game::KeyActionItemHotkey1;
+    case KeyAction::ItemHotKey2:
+        return I18N::Game::KeyActionItemHotkey2;
+    case KeyAction::ItemHotKey3:
+        return I18N::Game::KeyActionItemHotkey3;
+    case KeyAction::ItemHotKey4:
+        return I18N::Game::KeyActionItemHotkey4;
+    case KeyAction::Count:
+        break;
     }
     return L"";
 }
