@@ -195,7 +195,7 @@ std::vector<ActionSkillType> PickerBuffSkills()
 void UseBuffSkill(ActionSkillType skill, bool supportParty)
 {
     auto config = MUHelper::g_MuHelper.GetConfig();
-    config.aiBuff = {skill, 0, 0};
+    config.aiBuff = {static_cast<uint32_t>(skill), 0, 0};
     config.bSupportParty = supportParty;
     MUHelper::g_MuHelper.Load(config);
 }
