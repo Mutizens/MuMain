@@ -6,6 +6,11 @@
 
 #include <bitset>
 
+// The extra key by the right Shift (Brazilian ABNT2). Windows declares it in kbd.h, which windows.h leaves out.
+#ifndef VK_ABNT_C1
+#define VK_ABNT_C1 0xC1
+#endif
+
 namespace Core::Input
 {
 namespace
