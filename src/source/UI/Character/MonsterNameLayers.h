@@ -7,7 +7,8 @@ class CHARACTER;
 namespace UI::Character
 {
 // Returns the text to show instead of the monster's name, or null to leave it to the next layer. The text must stay
-// valid after the call (a literal, or a string the layer keeps). Called every frame the name shows, so it must be cheap.
+// valid after the call (a literal, or a string the layer keeps). Called every frame the name shows, so it must be
+// cheap.
 using MonsterNameLayer = const wchar_t* (*)(const CHARACTER& monster);
 
 // Layers are asked in the order they were added; the first text wins. Returns the number to remove it with.
