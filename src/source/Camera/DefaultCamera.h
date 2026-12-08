@@ -99,7 +99,7 @@ private:
     void UpdateCustomCameraDistance();
     void UpdateCameraDistance();
     void SetCameraFOV();
-    void ApplyFollowCameraLayers();  // A layer may take the view (FollowCameraLayers.h)
+    void ApplyFollowCameraLayers(); // A layer may take the view (FollowCameraLayers.h)
     void UpdateFrustum();  // Phase 1: Rebuild frustum from current state
     bool NeedsFrustumUpdate() const;  // Phase 5: Check if frustum needs rebuild
 

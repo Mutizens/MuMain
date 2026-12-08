@@ -748,7 +748,8 @@ void DefaultCamera::ApplyFollowCameraLayers()
 
     // A farther plane moves the culling and the fog out with it, as the zoom ladder does.
     const CameraConfig& before = m_ConfigBeforeLayer;
-    const float scale = before.farPlane > 0.f && view.FarPlane > before.farPlane ? view.FarPlane / before.farPlane : 1.f;
+    const float scale =
+        before.farPlane > 0.f && view.FarPlane > before.farPlane ? view.FarPlane / before.farPlane : 1.f;
     m_Config.farPlane = before.farPlane * scale;
     m_Config.objectCullRange = before.objectCullRange * scale;
     m_Config.terrainCullRange = before.terrainCullRange * scale;
