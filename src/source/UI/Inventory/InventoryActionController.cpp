@@ -487,8 +487,8 @@ void ConfirmExpensiveItemDrop(int tx, int ty)
     cfg.cancelLabel = I18N::Game::Cancel;
     cfg.item3D = item;
     cfg.lines = {
-        { I18N::Game::AnExpensiveItem, true },
-        { question, true },
+        {I18N::Game::AnExpensiveItem, true},
+        {question, true},
     };
     // The question is about this held item; it goes away if the item is no longer the one held.
     cfg.isValid = [itemType, sourceIndex]
@@ -507,10 +507,7 @@ void ConfirmExpensiveItemDrop(int tx, int ty)
         SocketClient->ToGameServer()->SendDropItemRequest(tx, ty, sourceIndex);
         SendDropItem = sourceIndex;
     };
-    cfg.onCancel = []
-    {
-        CInventoryCtrl::BackupPickedItem();
-    };
+    cfg.onCancel = [] { CInventoryCtrl::BackupPickedItem(); };
     g_pGenericConfirmDialog->Show(std::move(cfg));
 }
 

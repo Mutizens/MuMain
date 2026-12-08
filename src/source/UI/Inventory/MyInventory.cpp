@@ -697,8 +697,8 @@ bool CMyInventory::UpdateMouseEvent()
             const int iSourceIndex = pPickedItem->GetSourceLinealPos();
             const int tx = (int)(CollisionPosition[0] / TERRAIN_SCALE);
             const int ty = (int)(CollisionPosition[1] / TERRAIN_SCALE);
-            const bool isFromInventory = pPickedItem->GetOwnerInventory() == m_pNewInventoryCtrl
-                || g_pMyInventoryExt->GetOwnerOf(pPickedItem) != nullptr;
+            const bool isFromInventory = pPickedItem->GetOwnerInventory() == m_pNewInventoryCtrl ||
+                                         g_pMyInventoryExt->GetOwnerOf(pPickedItem) != nullptr;
             const bool isFromEquipment = pItemObj && pItemObj->ex_src_type == ITEM_EX_SRC_EQUIPMENT;
             if ((isFromInventory || isFromEquipment) && pItemObj && GameLogic::Items::IsHighValueItem(pItemObj))
             {
