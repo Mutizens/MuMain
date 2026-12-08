@@ -192,6 +192,8 @@ mu_add_test(
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS MuClient
 )
+# The shipped skills and buffs, which say the buff each skill the helper buffs with casts.
+target_compile_definitions(test_helper_actions PRIVATE MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data")
 
 mu_add_test(
     NAME test_character_realism
