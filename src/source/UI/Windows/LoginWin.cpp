@@ -60,6 +60,11 @@ float LoginUIScaleRatio()
     {
         return static_cast<int>(std::lround(value * ratio));
     }
+
+    // The original's login box, which legacy's #panel still is: kept for a theme whose #panel has
+    // no size of its own.
+    constexpr int kOriginalPanelWidth = 329;
+    constexpr int kOriginalPanelHeight = 245;
 }
 
 extern int g_iChatInputType;
@@ -89,9 +94,8 @@ void CLoginWin::Create()
         m_Password[0] = L'\0';
     }
 
-    // Tracks login.rcss's #panel width/height (329 x 245 original pixels) by the same ratio rather than a fixed
-    // 329x245, so UpdateMouseEvent()'s hit-test rect (m_Size) doesn't go stale against RmlUi's
-    // auto-fitting visuals.
+    // The document isn't built yet on the first entry, so this is the original's box until
+    // CSceneUICoordinator::RepositionLoginWindows() measures the theme's panel.
     RefreshLayout();
     m_ptPos.x = m_ptPos.y = 0;
 
@@ -157,22 +161,40 @@ void CLoginWin::BindRmlModel(Rml::DataModelConstructor& c, LoginRmlModel& model)
 
 void CLoginWin::OnRmlReloaded()
 {
-    // The panel's size follows the theme's units (LoginUIScaleRatio()); keep it where
+    // The new theme may size its panel differently; keep it where
     // CSceneUICoordinator::CreateLoginScene() places it: centred, 2/3 down the free height.
     const SIZE previousSize = m_Size;
-    const float uiScale = LoginUIScaleRatio();
-    m_Size.cx = ScaledOffset(329, uiScale);
-    m_Size.cy = ScaledOffset(245, uiScale);
+    RefreshLayout();
     SetPosition(m_ptPos.x + (previousSize.cx - m_Size.cx) / 2, m_ptPos.y + (previousSize.cy - m_Size.cy) * 2 / 3);
 }
 
 void CLoginWin::RefreshLayout()
 {
-    constexpr int panelWidth = 329;
-    constexpr int panelHeight = 245;
+    if (LaidOutPanelSize(m_Size))
+        return;
+
     const float uiScale = LoginUIScaleRatio();
-    m_Size.cx = ScaledOffset(panelWidth, uiScale);
-    m_Size.cy = ScaledOffset(panelHeight, uiScale);
+    m_Size.cx = ScaledOffset(kOriginalPanelWidth, uiScale);
+    m_Size.cy = ScaledOffset(kOriginalPanelHeight, uiScale);
+}
+
+bool CLoginWin::LaidOutPanelSize(SIZE& size)
+{
+    Rml::ElementDocument* document = m_RmlView.Document();
+    Rml::Element* panel = document != nullptr ? document->GetElementById("panel") : nullptr;
+    if (panel == nullptr)
+        return false;
+
+    // Called when the login windows are placed (scene entry, resize, theme reload), before the
+    // frame's own layout pass has seen the change.
+    document->UpdateDocument();
+    const Rml::Vector2f laidOut = panel->GetBox().GetSize(Rml::BoxArea::Border);
+    if (laidOut.x <= 0.f || laidOut.y <= 0.f)
+        return false;
+
+    size.cx = static_cast<decltype(size.cx)>(std::lround(laidOut.x));
+    size.cy = static_cast<decltype(size.cy)>(std::lround(laidOut.y));
+    return true;
 }
 
 void CLoginWin::SetPosition(int x, int y)
