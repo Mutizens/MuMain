@@ -25,15 +25,13 @@ body {
    recessed well without leaking light inward -- brightening the decorator's top stop doesn't
    work since decorator paints #panel's entire box, not just this ring. The contrast instead comes
    from the inset box-shadow band, which is confined to a fixed 3dp spread (alpha 190/255). */
-/* The window is 70% of the 329x245dp box CLoginWin reserves and centres (LoginWin.cpp's
-   SetSize(), the theme's dp ratio): at full size it took a third of a 1080p screen. Its margins
-   centre it in that box; every length below is the full design's times 0.7, 1dp lines kept, no text under 7dp. */
+/* The window is 70% of its full design, which took a third of a 1080p screen. CLoginWin centres
+   #panel on its own size; every length below is the full design's times 0.7, 1dp lines kept, no
+   text under 7dp. */
 #panel {
     position: absolute;
     width: 230.3dp;
     height: 171.5dp;
-    margin-left: 49.35dp;
-    margin-top: 36.75dp;
 
     font-family: "token(font-body)";
     font-size: 8.4dp;
