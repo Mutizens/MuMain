@@ -1,12 +1,13 @@
 #include "stdafx.h"
 #include "UI/HUD/ItemHotKey.h"
 #include <algorithm>
-#include <array>
+#include <vector>
 #include "I18N/All.h"
 
 #include "UI/Options/OptionWindow.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Widgets/UIBaseDef.h"
+#include "UI/Inventory/CarriedItems.h"
 #include "UI/Inventory/InventoryContents.h"
 #include "Audio/DSPlaySound.h"
 #include "Engine/Object/ZzzInfomation.h"
@@ -157,32 +158,34 @@ mu::ui::window::HotKeyItemTypes ItemTypesInUseOrder(Data::Items::ItemTag tag)
     return mu::ui::window::HotKeyItemTypes(g_ItemDatabase.GetItemTypesWithTagInUseOrder(tag));
 }
 
-using CarriedItemGrids = std::array<mu::ui::window::CInventoryCtrl*, 1 + MAX_INVENTORY_EXT_COUNT>;
-
-// The grids a hotkey takes items from, in search order: the main grid, then the unlocked extensions.
-CarriedItemGrids GetCarriedItemGrids()
+// How many of `itemType` the grids hold, as a hotkey slot shows it: items of the slot's level, or healing potions of
+// any level; an item that stacks counts its durability, the others (Ale, Town Portal Scroll, Remedy of Love) one each.
+int CountCarriedItems(const std::vector<mu::ui::window::CInventoryCtrl*>& grids, int itemType, int itemLevel)
 {
-    CarriedItemGrids grids{g_pMyInventory->GetInventoryCtrl()};
-    for (int i = 0; i < CharacterAttribute->InventoryExtensions && i < MAX_INVENTORY_EXT_COUNT; ++i)
+    int count = 0;
+    for (mu::ui::window::CInventoryCtrl* grid : grids)
     {
-        grids[1 + i] =
-            g_pMyInventoryExt->TryGetExtensionByInventoryIndex(MAX_MY_INVENTORY_INDEX + i * MAX_INVENTORY_EXT_ONE);
-    }
-    return grids;
-}
-
-// The slot of the first of these grids which holds such an item, or -1. Level -1 takes any level.
-int FindCarriedItemReverseIndex(const CarriedItemGrids& grids, int itemType, int itemLevel)
-{
-    for (auto* grid : grids)
-    {
-        const int index = grid != nullptr ? grid->FindItemReverseIndex(itemType, itemLevel) : -1;
-        if (index != -1)
+        const int numberOfItems = grid != nullptr ? static_cast<int>(grid->GetNumberOfItems()) : 0;
+        for (int j = 0; j < numberOfItems; ++j)
         {
-            return index;
+            const ITEM* pItem = grid->GetItem(j);
+            if (pItem == nullptr || pItem->Type != itemType ||
+                (pItem->Level != itemLevel && !GameLogic::Items::IsHealingPotion(pItem)))
+            {
+                continue;
+            }
+
+            if (pItem->Type == ITEM_ALE || pItem->Type == ITEM_TOWN_PORTAL_SCROLL || pItem->Type == ITEM_REMEDY_OF_LOVE)
+            {
+                ++count;
+            }
+            else
+            {
+                count += pItem->Durability;
+            }
         }
     }
-    return -1;
+    return count;
 }
 } // namespace
 
@@ -234,42 +237,17 @@ int mu::ui::window::CItemHotKey::GetHotKeyItemIndex(int iType, bool bItemCount)
     int iItemCount = 0;
     ITEM* pItem = NULL;
 
-    const CarriedItemGrids grids = GetCarriedItemGrids();
+    const std::vector<CInventoryCtrl*> grids = UI::Inventory::GetCarriedGrids();
     for (const int i : GetHotKeyItemTypes(iType, m_iHotKeyItemType[iType], m_iHotKeyItemLevel[iType]))
     {
         if (bItemCount)
         {
-            for (auto* grid : grids)
-            {
-                const int iNumberofItems = grid != nullptr ? grid->GetNumberOfItems() : 0;
-                for (int j = 0; j < iNumberofItems; ++j)
-                {
-                    pItem = grid->GetItem(j);
-                    if (pItem == NULL)
-                    {
-                        continue;
-                    }
-
-                    if ((pItem->Type == i && pItem->Level == m_iHotKeyItemLevel[iType]) ||
-                        (pItem->Type == i && GameLogic::Items::IsHealingPotion(pItem)))
-                    {
-                        if (pItem->Type == ITEM_ALE || pItem->Type == ITEM_TOWN_PORTAL_SCROLL ||
-                            pItem->Type == ITEM_REMEDY_OF_LOVE)
-                        {
-                            iItemCount++;
-                        }
-                        else
-                        {
-                            iItemCount += pItem->Durability;
-                        }
-                    }
-                }
-            }
+            iItemCount += CountCarriedItems(grids, i, m_iHotKeyItemLevel[iType]);
         }
         else
         {
             const int iLevel = GameLogic::Items::IsHealingPotionType(i) ? -1 : m_iHotKeyItemLevel[iType];
-            const int iIndex = FindCarriedItemReverseIndex(grids, i, iLevel);
+            const int iIndex = UI::Inventory::FindCarriedItemReverseIndex(static_cast<short>(i), iLevel);
 
             if (-1 != iIndex)
             {
