@@ -694,13 +694,13 @@
 	<!-- Keys (UI/Options/OptionWindowKeys.cpp): a click on a key waits for the new one. -->
 	<div class="option-tab-panel" data-class-hidden="active_tab != 5">
 		<div class="option-keys-hint">{{keys_hint}}</div>
-		<div class="option-row option-key-row" data-for="row : key_rows" data-class-conflict="row.note != ''">
+		<div class="option-row option-key-row" data-for="shortcut : key_rows" data-class-conflict="shortcut.note != ''">
 			<div class="option-key-name">
-				<span class="option-row-label">{{row.label}}</span>
-				<span class="option-key-note" data-class-hidden="row.note == ''">{{row.note}}</span>
+				<span class="option-row-label">{{shortcut.label}}</span>
+				<span class="option-key-note" data-class-hidden="shortcut.note == ''">{{shortcut.note}}</span>
 			</div>
-			<div class="option-tuning-reset option-key-default" data-style-visibility="row.custom ? 'visible' : 'hidden'" data-event-click="option_reset_key(row.action)">{{key_default_label}}</div>
-			<div class="option-dropdown-value option-key-value" data-class-capturing="row.capturing" data-event-click="option_capture_key(row.action)">{{row.key_text}}</div>
+			<div class="option-tuning-reset option-key-default" data-style-visibility="shortcut.custom ? 'visible' : 'hidden'" data-event-click="option_reset_key(shortcut.action)">{{key_default_label}}</div>
+			<div class="option-dropdown-value option-key-value" data-class-capturing="shortcut.capturing" data-event-click="option_capture_key(shortcut.action)">{{shortcut.key_text}}</div>
 		</div>
 		<div class="option-tuning-actions option-tuning-all">
 			<div class="option-tuning-reset" data-event-click="option_reset_all_keys">{{keys_reset_all_label}}</div>
