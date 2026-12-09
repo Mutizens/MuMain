@@ -50,9 +50,8 @@ public:
     {
         return m_Size.cx;
     }
-    // Takes the size of the theme's #panel, so CSceneUICoordinator centres and UpdateMouseEvent()
-    // hit-tests the dialog the theme draws. A theme whose #panel has no size of its own (classic
-    // places its box itself) keeps the original's 329x245 box.
+    // Takes the dialog's size from the theme (UI::Login::DialogSize()), so CSceneUICoordinator
+    // centres and UpdateMouseEvent() hit-tests the dialog the theme draws.
     void RefreshLayout();
     int GetHeight() const
     {
@@ -143,9 +142,6 @@ private:
     void ApplyCredentialLimits();
     // Shared by FocusUsername()/FocusPassword().
     void FocusCredentialField(const char* elementId, bool selectAll);
-    // The laid-out border box of #panel, in window pixels. False while there is no document or
-    // the panel has no area.
-    bool LaidOutPanelSize(SIZE& size);
 };
 
 extern CLoginWin g_LoginWin;

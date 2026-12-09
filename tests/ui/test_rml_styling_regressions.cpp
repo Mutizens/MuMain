@@ -6,9 +6,12 @@
 #include "UI/HUD/MoveCommandRmlModel.h"
 #include "UI/RmlBridge/RmlElementBox.h"
 #include "UI/RmlBridge/RmlModelBinder.h"
+#include "UI/RmlBridge/RmlNativeText.h"
 #include "UI/RmlBridge/RmlPanelGeometry.h"
 #include "UI/RmlBridge/RmlRowWheel.h"
+#include "UI/RmlBridge/RmlTheme.h"
 #include "UI/Scaling/UITransform.h"
+#include "UI/Windows/LoginDialogSize.h"
 #include "../../src/ThirdParty/RmlUi/Source/Core/DecoratorTiled.h"
 #include <RmlUi/Core/FontEngineInterface.h>
 #include <RmlUi/Core/Mesh.h>
@@ -16,6 +19,7 @@
 #include <RmlUi/Core/TextShapingContext.h>
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -1087,60 +1091,90 @@ TEST_CASE("a style that reads a custom property follows a later change of that p
     fixture.Refresh();
 }
 
-TEST_CASE("each theme's login #panel is the box CLoginWin centres and hit-tests [ui][styling]")
+namespace
 {
-    // CLoginWin::RefreshLayout() takes #panel's laid-out border box, and the original's 329x245 box
-    // while the panel has no area. A margin would put the drawn dialog off the box it centres.
-    constexpr float originalWidth = 329.f;
-    constexpr float originalHeight = 245.f;
-    constexpr float modernWidth = 230.3f;
-    constexpr float modernHeight = 171.5f;
+// Runs a test from the client's folder with the active theme it sets, and puts both back afterwards.
+class ClientFolderTheme
+{
+public:
+    explicit ClientFolderTheme(const std::filesystem::path& clientFolder)
+        : m_WorkingDirectory(std::filesystem::current_path()), m_Theme(UI::RmlBridge::GetActiveThemeName())
+    {
+        std::filesystem::current_path(clientFolder);
+    }
+
+    ~ClientFolderTheme()
+    {
+        UI::RmlBridge::SetActiveThemeName(m_Theme);
+        std::filesystem::current_path(m_WorkingDirectory);
+    }
+
+private:
+    std::filesystem::path m_WorkingDirectory;
+    std::string m_Theme;
+};
+} // namespace
+
+TEST_CASE("every theme's login dialog is centred and hit-tested on the box it draws [ui][styling]")
+{
+    // CLoginWin centres and hit-tests UI::Login::DialogSize(): #panel's border box, or the original's
+    // box while #panel has no area (a theme that places its box itself, as classic does). Each theme
+    // folder is checked, so a new theme is covered without listing it here.
+    const std::filesystem::path rmlRoot = MU_RMLUI_DIR;
     UI::Tests::RmlLayoutFixture fixture;
+    // Theme capabilities (theme.ini) are read relative to the client's folder, as in the game.
+    // Declared after the fixture, so the theme is put back while RmlUi is still running.
+    const ClientFolderTheme restore(rmlRoot.parent_path().parent_path().parent_path());
     for (const Rml::Vector2i viewport : {Rml::Vector2i{1280, 720}, Rml::Vector2i{1920, 1080}})
     {
         CAPTURE(viewport.x);
         fixture.Configure(viewport, 100);
-        for (const std::string theme : {"legacy", "classic", "modern"})
+        for (const auto& folder : std::filesystem::directory_iterator(rmlRoot / "themes"))
         {
+            if (!folder.is_directory())
+                continue;
+            const std::string theme = folder.path().filename().string();
             CAPTURE(theme);
+            UI::RmlBridge::SetActiveThemeName(theme);
             Rml::ElementDocument* login = fixture.Load(theme, "login");
-            // The root size the game gives a "scene-window-scale" document in a theme with native
-            // text sizes (RmlNativeText.h): 1rem is one original pixel.
-            const float sceneScale = UI::Scaling::SceneWindowScale(viewport.x, viewport.y);
-            if (theme != "modern")
-                login->SetProperty(Rml::PropertyId::FontSize, Rml::Property(sceneScale, Rml::Unit::PX));
+            // The root size the game gives this document (RmlNativeText.h), and the ratio it passes.
+            // Laid out here, so the panel read below does not depend on DialogSize() doing it.
+            UI::RmlBridge::ApplyNativeTextSize(login);
             fixture.Refresh();
+            const float ratio = UI::RmlBridge::SceneWindowRatio(viewport.x, viewport.y);
+            const long originalWidth = std::lround(UI::Login::OriginalDialogWidth * ratio);
+            const long originalHeight = std::lround(UI::Login::OriginalDialogHeight * ratio);
 
+            const SIZE size = UI::Login::DialogSize(login, ratio);
             Rml::Element* panel = login->GetElementById("panel");
             REQUIRE(panel != nullptr);
             const Rml::Box& box = panel->GetBox();
-            const Rml::Vector2f size = box.GetSize(Rml::BoxArea::Border);
-            CHECK(box.GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Left) == 0.f);
-            CHECK(box.GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Top) == 0.f);
-            if (theme == "legacy")
+            const Rml::Vector2f drawn = box.GetSize(Rml::BoxArea::Border);
+            if (drawn.x > 0.f && drawn.y > 0.f)
             {
-                // The size C++ gave legacy before it measured the panel: legacy stays where it was.
-                CHECK(std::lround(size.x) == std::lround(originalWidth * sceneScale));
-                CHECK(std::lround(size.y) == std::lround(originalHeight * sceneScale));
-            }
-            else if (theme == "classic")
-            {
-                // Classic places its own box, so CLoginWin keeps the original's.
-                CHECK(size.x == 0.f);
-                CHECK(size.y == 0.f);
+                CHECK(size.cx == std::lround(drawn.x));
+                CHECK(size.cy == std::lround(drawn.y));
+                // A margin would draw the dialog off the box C++ centres and hit-tests.
+                CHECK(box.GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Left) == 0.f);
+                CHECK(box.GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Top) == 0.f);
             }
             else
             {
-                // Its frame's border is part of the dialog the player sees.
-                const float dp = fixture.context->GetDensityIndependentPixelRatio();
-                const float borderX = box.GetEdge(Rml::BoxArea::Border, Rml::BoxEdge::Left) +
-                                      box.GetEdge(Rml::BoxArea::Border, Rml::BoxEdge::Right);
-                const float borderY = box.GetEdge(Rml::BoxArea::Border, Rml::BoxEdge::Top) +
-                                      box.GetEdge(Rml::BoxArea::Border, Rml::BoxEdge::Bottom);
-                CHECK(size.x == doctest::Approx(modernWidth * dp + borderX).epsilon(0.01));
-                CHECK(size.y == doctest::Approx(modernHeight * dp + borderY).epsilon(0.01));
+                CHECK(size.cx == originalWidth);
+                CHECK(size.cy == originalHeight);
+            }
+            if (theme == "legacy")
+            {
+                // Legacy's dialog is the original's box: it stays where it always was.
+                CHECK(size.cx == originalWidth);
+                CHECK(size.cy == originalHeight);
             }
             login->Close();
+            fixture.Refresh();
         }
     }
+    // No document yet (the first entry to the login scene): the original's box.
+    const SIZE noDocument = UI::Login::DialogSize(nullptr, 2.f);
+    CHECK(noDocument.cx == 2 * UI::Login::OriginalDialogWidth);
+    CHECK(noDocument.cy == 2 * UI::Login::OriginalDialogHeight);
 }

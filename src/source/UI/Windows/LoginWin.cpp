@@ -9,6 +9,7 @@
 #include "UI/Windows/CreditWin.h"
 #include "UI/Windows/SysMenuWin.h"
 #include "UI/Windows/MsgWin.h"
+#include "UI/Windows/LoginDialogSize.h"
 #include "Core/Globals/_enum.h"
 #include "Render/Models/ZzzBMD.h"
 #include "Engine/Object/ZzzInfomation.h"
@@ -41,7 +42,6 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Elements/ElementFormControlInput.h>
 #include <RmlUi/Core/Event.h>
-#include <cmath>
 
 extern unsigned int WindowWidth, WindowHeight;
 
@@ -55,16 +55,6 @@ float LoginUIScaleRatio()
 {
     return UI::RmlBridge::SceneWindowRatio(static_cast<int>(WindowWidth), static_cast<int>(WindowHeight));
 }
-
-    int ScaledOffset(int value, float ratio)
-    {
-        return static_cast<int>(std::lround(value * ratio));
-    }
-
-    // The original's login box, which legacy's #panel still is: kept for a theme whose #panel has
-    // no size of its own.
-    constexpr int kOriginalPanelWidth = 329;
-    constexpr int kOriginalPanelHeight = 245;
 }
 
 extern int g_iChatInputType;
@@ -170,31 +160,7 @@ void CLoginWin::OnRmlReloaded()
 
 void CLoginWin::RefreshLayout()
 {
-    if (LaidOutPanelSize(m_Size))
-        return;
-
-    const float uiScale = LoginUIScaleRatio();
-    m_Size.cx = ScaledOffset(kOriginalPanelWidth, uiScale);
-    m_Size.cy = ScaledOffset(kOriginalPanelHeight, uiScale);
-}
-
-bool CLoginWin::LaidOutPanelSize(SIZE& size)
-{
-    Rml::ElementDocument* document = m_RmlView.Document();
-    Rml::Element* panel = document != nullptr ? document->GetElementById("panel") : nullptr;
-    if (panel == nullptr)
-        return false;
-
-    // Called when the login windows are placed (scene entry, resize, theme reload), before the
-    // frame's own layout pass has seen the change.
-    document->UpdateDocument();
-    const Rml::Vector2f laidOut = panel->GetBox().GetSize(Rml::BoxArea::Border);
-    if (laidOut.x <= 0.f || laidOut.y <= 0.f)
-        return false;
-
-    size.cx = static_cast<decltype(size.cx)>(std::lround(laidOut.x));
-    size.cy = static_cast<decltype(size.cy)>(std::lround(laidOut.y));
-    return true;
+    m_Size = UI::Login::DialogSize(m_RmlView.Document(), LoginUIScaleRatio());
 }
 
 void CLoginWin::SetPosition(int x, int y)
