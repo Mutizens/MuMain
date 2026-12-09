@@ -188,6 +188,10 @@ namespace MUHelper
         {
             g_ConsoleDebug->Write(MCD_NORMAL, L"[MU Helper] Entered safezone. Stopping.");
             TriggerStop();
+
+            // As in Toggle(): do not wait for the server's answer, which does
+            // not come when the server has no helper running for this session.
+            Stop();
             return;
         }
 
