@@ -22,6 +22,17 @@ body { --item-cell: 20px; }
 .item-cell.tint-durability-100 { background-color: rgba(255, 0, 0, 102); }
 .item-cell.tint-untradeable { background-color: rgba(255, 51, 26, 102); }
 .item-cell-art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; border: 1px token(border-inner); }
+/* The faint iron is about as dark as the hairline, so neighbouring item cells would run together:
+   a cell holding an item gets a dark edge and is sunk (shade top-left, a little light bottom-right). */
+.item-cell.tint-normal .item-cell-art,
+.item-cell.tint-durability-50 .item-cell-art,
+.item-cell.tint-durability-70 .item-cell-art,
+.item-cell.tint-durability-80 .item-cell-art,
+.item-cell.tint-durability-100 .item-cell-art,
+.item-cell.tint-untradeable .item-cell-art {
+	border-color: rgba(0, 0, 0, 230);
+	box-shadow: inset 2px 2px 2px rgba(0, 0, 0, 200), inset -1px -1px 1px rgba(255, 236, 190, 40);
+}
 .item-cell-drop { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* Where the carried item would land: gold rather than legacy's blue; blocked red and valid green
    keep their meaning. */
