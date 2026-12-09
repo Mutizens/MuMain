@@ -14,6 +14,7 @@
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInterface.h"
+#include "Engine/Object/WasdMovement.h"
 #include "Engine/Object/ZzzInventory.h"
 
 #include "GameLogic/Items/CSItemOption.h"
@@ -72,7 +73,7 @@ bool mu::ui::window::CItemHotKey::UpdateKeyEvent()
     {
         iIndex = GetHotKeyItemIndex(HOTKEY_Q);
     }
-    else if (mu::ui::window::IsPress('W') == true)
+    else if (Engine::Characters::WasdLetterHotkeyAllowedNow() && mu::ui::window::IsPress('W') == true)
     {
         iIndex = GetHotKeyItemIndex(HOTKEY_W);
     }
