@@ -264,3 +264,8 @@ mu_add_test(
     LINK_LIBS
         MuClient
 )
+
+mu_add_test(
+    NAME triple_shot_fan_tests
+    SOURCES test_triple_shot_fan.cpp
+)
