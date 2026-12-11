@@ -275,3 +275,8 @@ mu_add_test(
     LINK_LIBS
         MuClient
 )
+
+mu_add_test(
+    NAME friend_request_tests
+    SOURCES test_friend_request.cpp
+)
