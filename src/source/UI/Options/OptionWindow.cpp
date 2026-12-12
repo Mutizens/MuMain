@@ -598,6 +598,7 @@ void mu::ui::window::COptionWindow::BindRmlModel(Rml::DataModelConstructor& c, O
     c.Bind("tuning_save_message", &model.tuningSaveMessage);
     c.Bind("tuning_preview_note", &model.tuningPreviewNote);
     BindRenderOptionModel(c, model);
+    BindKeyBindingModel(c, model);
 
     // Interface/UI tab.
     c.Bind("show_fps_counter", &model.showFpsCounter);
@@ -810,9 +811,13 @@ void mu::ui::window::COptionWindow::Show(bool bShow)
         else
             m_RmlView.Document()->Hide();
     }
-    // Closing the window ends a tuning interaction too (a slider still held or focused).
+    // Closing the window ends a tuning interaction too (a slider still held or focused), and a key
+    // capture.
     if (!bShow)
+    {
         FinishTuningInteraction();
+        m_iCapturingKeyAction = -1;
+    }
 }
 
 bool mu::ui::window::COptionWindow::UpdateMouseEvent()
@@ -828,6 +833,9 @@ bool mu::ui::window::COptionWindow::UpdateMouseEvent()
 
 bool mu::ui::window::COptionWindow::UpdateKeyEvent()
 {
+    if (!UpdateKeyCapture())
+        return false;
+
     if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_OPTION) == true)
     {
         if (mu::ui::window::IsPress(VK_ESCAPE) == true)
@@ -932,9 +940,10 @@ void mu::ui::window::COptionWindow::ClosingProcess()
 
 void mu::ui::window::COptionWindow::RmlClickSelectTab(int nTab)
 {
-    if (nTab < 0 || nTab > 4)
+    if (nTab < 0 || nTab > KeysTab)
         return;
     m_iActiveTab = nTab;
+    m_iCapturingKeyAction = -1;
     PlayBuffer(SOUND_CLICK01);
 }
 
@@ -2151,6 +2160,7 @@ void mu::ui::window::COptionWindow::SyncRmlModel()
     SyncLabel(model.tabDisplayLabel, "tab_display_label", I18N::Game::Display);
     SyncLabel(model.tabGraphicsLabel, "tab_graphics_label", I18N::Game::Graphics);
     SyncLabel(model.tabInterfaceLabel, "tab_interface_label", I18N::Game::Interface);
+    SyncKeyBindingModel(model);
     SyncLabel(model.sectionQualityLabel, "section_quality_label", I18N::Game::Quality);
     SyncLabel(model.sectionEffectsLabel, "section_effects_label", I18N::Game::Effects);
     SyncLabel(model.sectionShadowsLabel, "section_shadows_label", I18N::Game::Shadows);
