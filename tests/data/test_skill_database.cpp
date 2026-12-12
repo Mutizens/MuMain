@@ -84,6 +84,26 @@ TEST_CASE("Skill requirements: a skill past the table is never usable")
     gSkillManager.InvalidateSkillAttributeRequirementsCache();
 }
 
+TEST_CASE("Skill requirements: a stat near its cap plus an item bonus still meets them")
+{
+    constexpr WORD StatNearCap = 65530;
+    constexpr WORD ItemBonus = 10;
+    constexpr WORD Required = 100;
+    SkillTableScope table(10);
+    CharacterMachineScope machine;
+    table[9].Strength = Required;
+    table[8].Charisma = Required;
+    machine.Machine().Character.Strength = StatNearCap;
+    machine.Machine().Character.AddStrength = ItemBonus;
+    machine.Machine().Character.Charisma = StatNearCap;
+    machine.Machine().Character.AddCharisma = ItemBonus;
+    gSkillManager.InvalidateSkillAttributeRequirementsCache();
+
+    CHECK(gSkillManager.AreSkillAttributeRequirementsMet(static_cast<ActionSkillType>(9)));
+    CHECK(gSkillManager.AreSkillAttributeRequirementsMet(static_cast<ActionSkillType>(8)));
+    gSkillManager.InvalidateSkillAttributeRequirementsCache();
+}
+
 TEST_CASE("Master skills: an entry for a skill the skill table does not have is an error")
 {
     std::vector<Data::Skills::MasterSkillDefinition> masters(2);
