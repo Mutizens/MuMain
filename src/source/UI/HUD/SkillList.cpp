@@ -517,7 +517,7 @@ bool IsHudSkillUsable(ActionSkillType bySkillType)
 
     if (bySkillType == AT_SKILL_FIRE_SLASH || bySkillType == AT_SKILL_FIRE_SLASH_STR)
     {
-        WORD Strength;
+        int Strength;
         const WORD wRequireStrength = 596;
         Strength = CharacterAttribute->Strength + CharacterAttribute->AddStrength;
         if (Strength < wRequireStrength)
@@ -536,7 +536,7 @@ bool IsHudSkillUsable(ActionSkillType bySkillType)
     case AT_SKILL_ICE_ARROW:
     case AT_SKILL_ICE_ARROW_STR:
     {
-        WORD Dexterity;
+        int Dexterity;
         const WORD wRequireDexterity = 646;
         Dexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
         if (Dexterity < wRequireDexterity)
