@@ -843,8 +843,8 @@ TEST_CASE(
 }
 
 // The Elf Soldier's buff (3) grows with the hero's level, also above level 180, where the old check in the character
-// window stopped; she gives it up to level 220. Its defense is OpenMU's final defense, which is worth twice as much on
-// the defense the window shows (#1115).
+// window stopped; she gives it up to level 220. Its defense is OpenMU's final defense, the scale of the defense the
+// window shows (#1115).
 TEST_CASE("Buffs: the Elf Soldier's buff raises the shown damage and defense with the hero's level [data][buffs]")
 {
     const std::filesystem::path file = std::filesystem::path(MU_TEST_DATA_DIR) / "Buffs" / "Buffs.json";
@@ -862,7 +862,7 @@ TEST_CASE("Buffs: the Elf Soldier's buff raises the shown damage and defense wit
         int defense;
     };
     for (const Expected& expected :
-         {Expected{1, 45, 100}, Expected{180, 105, 172}, Expected{200, 111, 180}, Expected{220, 118, 188}})
+         {Expected{1, 45, 50}, Expected{180, 105, 86}, Expected{200, 111, 90}, Expected{220, 118, 94}})
     {
         CAPTURE(expected.level);
         hero.Hero().Level = expected.level;
@@ -876,7 +876,7 @@ TEST_CASE("Buffs: the Elf Soldier's buff raises the shown damage and defense wit
     CHECK(GameLogic::Buffs::GetHeroShownBuffBonuses().damage == 0);
     hero.HeroCharacter().Object.m_BuffMap.RegisterBuff(eBuff_HelpNpc);
     CHECK(GameLogic::Buffs::GetHeroShownBuffBonuses().damage == 111);
-    CHECK(GameLogic::Buffs::GetHeroShownBuffBonuses().defense == 180);
+    CHECK(GameLogic::Buffs::GetHeroShownBuffBonuses().defense == 90);
 }
 
 // The buff's damage is flat (OpenMU's GreaterDamageBonus comes after the damage type's formula), so a curse book's

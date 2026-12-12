@@ -756,52 +756,8 @@ void CSItemOption::CheckItemSetOptions()
 
     calcSetOptionList(byOptionList);
     getAllAddStateOnlyAddValue(&CharacterAttribute->AddStrength, &CharacterAttribute->AddDexterity, &CharacterAttribute->AddEnergy, &CharacterAttribute->AddVitality, &CharacterAttribute->AddCharisma);
-
-    const auto AllStrength = static_cast<std::uint16_t>(CharacterAttribute->Strength + CharacterAttribute->AddStrength);
-    const auto AllDexterity = static_cast<std::uint16_t>(CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity);
-    const auto AllEnergy = static_cast<std::uint16_t>(CharacterAttribute->Energy + CharacterAttribute->AddEnergy);
-    auto AllVitality = static_cast<std::uint16_t>(CharacterAttribute->Vitality + CharacterAttribute->AddVitality);
-    const auto AllCharisma = static_cast<std::uint16_t>(CharacterAttribute->Charisma + CharacterAttribute->AddCharisma);
-    const auto AllLevel = static_cast<std::uint16_t>(CharacterAttribute->Level);
-
-    // And now we're doing all that again, just for checking the required stats?!
-    // TODO: How can this be improved?
-
-    std::fill(std::begin(m_SetSearchResult), std::end(m_SetSearchResult), SET_SEARCH_RESULT_OPT{});
-    std::fill(std::begin(byOptionList), std::end(byOptionList), SET_SEARCH_RESULT{});
-
-    for (int i = 0; i < MAX_EQUIPMENT_INDEX; ++i)
-    {
-        if (i == EQUIPMENT_WING || i == EQUIPMENT_HELPER)
-        {
-            continue;
-        }
-
-        const ITEM* ip = CharacterMachine->GetEffectiveEquipment(i);
-
-        if (ip->RequireDexterity > AllDexterity || ip->RequireEnergy > AllEnergy || ip->RequireStrength > AllStrength || ip->RequireLevel > AllLevel || ip->RequireCharisma > AllCharisma || ip->Durability <= 0 || (IsRequireEquipItem(ip) == false)) {
-            continue;
-        }
-
-        if ((i == EQUIPMENT_WEAPON_LEFT || i == EQUIPMENT_RING_LEFT)
-            && itemRight != nullptr && itemRight->Type == ip->Type &&
-            itemRight->AncientDiscriminator == ip->AncientDiscriminator)
-        {
-            continue;
-        }
-
-        if (ip->Type > -1)
-        {
-            checkItemType(byOptionList, ip->Type, ip->AncientDiscriminator);
-        }
-
-        if (i == EQUIPMENT_WEAPON_RIGHT || i == EQUIPMENT_RING_RIGHT)
-        {
-            itemRight = ip;
-        }
-    }
-
-    calcSetOptionList(byOptionList);
+    // The set items' requirements are not checked again here: a worn item keeps its set options when the stats or the
+    // level drop below its requirements later (a reset), as on the server, which only checks them on equip.
 }
 
 void CSItemOption::MoveSetOptionList(const int StartX, const int StartY)

@@ -12,7 +12,7 @@ ShownBuffBonuses GetShownBuffBonuses(const Buff& buffs)
 {
     ShownBuffBonuses bonuses;
     bonuses.damage = SumPowerUps(buffs, "greaterDamageBonus");
-    bonuses.defense = SumPowerUps(buffs, "defenseFinal") * ShownDefensePerFinalDefense;
+    bonuses.defense = SumPowerUps(buffs, "defenseFinal");
     return bonuses;
 }
 
