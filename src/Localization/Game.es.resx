@@ -9246,4 +9246,7 @@ Pantalla completa cambia el monitor a la resolución elegida.</value>
   <data name="Key action item hotkey 4" xml:space="preserve">
     <value>Objeto rápido 4</value>
   </data>
+  <data name="WASD Movement" xml:space="preserve">
+    <value>Movimiento WASD</value>
+  </data>
 </root>

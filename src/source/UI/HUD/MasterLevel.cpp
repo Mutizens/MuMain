@@ -11,6 +11,7 @@
 #include "I18N/All.h"
 
 #include "Audio/DSPlaySound.h"
+#include "Engine/Object/WasdMovement.h"
 #include "UI/Dialogs/CommonMessageBox.h"
 #include "GameLogic/Skills/SkillManager.h"
 #include "Engine/Object/ZzzInventory.h"
@@ -395,7 +396,7 @@ bool mu::ui::window::CMasterLevel::UpdateKeyEvent()
 {
     if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MASTER_LEVEL) == false ||
         mu::ui::window::IsPress(VK_ESCAPE) == false &&
-            Core::Input::IsActionPressed(Core::Input::KeyAction::MasterSkillTree) == false)
+            Engine::Characters::IsActionHotkeyPressed(Core::Input::KeyAction::MasterSkillTree) == false)
     {
         return true;
     }
