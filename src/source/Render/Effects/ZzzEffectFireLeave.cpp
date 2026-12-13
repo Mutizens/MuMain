@@ -20,10 +20,12 @@
 #include "Render/Renderer/MuRenderer.h"
 #include "GameLogic/Events/CSChaosCastle.h"
 #include "World/MapInfra/MapManager.h"
+#include "World/MapInfra/MapWeatherLayers.h"
 #include "World/MapInfra/w_MapHeaders.h"
 #include "UI/Core/WindowSystem.h"
 #include "Core/Utilities/Random.h"
 
+#include <algorithm>
 #include <cmath>
 
 // DevEditor forward declarations (must be at global scope)
@@ -33,6 +35,12 @@ extern "C" bool DevEditor_ShouldRenderWeatherEffects();
 
 float RainTarget = 0;
 float RainCurrent = 0.f;
+
+// The map whose leaves or snow fall here: the map itself, unless a layer gave it another's (MapWeatherLayers.h).
+static int WeatherMap()
+{
+    return World::MapInfra::WeatherMapOf(gMapManager.WorldActive);
+}
 
 static  int RainSpeed = 30;
 static  int RainAngle = 0;
@@ -222,7 +230,7 @@ bool CreateChaosCastleRain(PARTICLE* o, int Index)
 
 bool CreateLorenciaLeaf(PARTICLE* o)
 {
-    if (gMapManager.WorldActive != WD_0LORENCIA) return false;
+    if (WeatherMap() != WD_0LORENCIA) return false;
 
     o->Type = BITMAP_LEAF1;
     vec3_t Position;
@@ -282,14 +290,15 @@ bool CreateHeavenRain(PARTICLE* o, int index)
 
 bool CreateDeviasSnow(PARTICLE* o)
 {
-    if (gMapManager.WorldActive != WD_2DEVIAS) return false;
+    if (WeatherMap() != WD_2DEVIAS) return false;
 
+    const float size = World::MapInfra::WeatherOf(gMapManager.WorldActive).size;
     o->Type = BITMAP_LEAF1;
-    o->Scale = 5.f;
+    o->Scale = 5.f * size;
     if (rand_fps_check(10))
     {
         o->Type = BITMAP_LEAF2;
-        o->Scale = 10.f;
+        o->Scale = 10.f * size;
     }
     Vector(Hero->Object.Position[0] + Random::RangeFloat(-800, 799),
         Hero->Object.Position[1] + Random::RangeFloat(-500, 899),
@@ -372,7 +381,7 @@ bool MoveChaosCastleRain(PARTICLE* o)
 
 bool MoveHeavenRain(PARTICLE* o)
 {
-    if (gMapManager.WorldActive != WD_0LORENCIA && gMapManager.WorldActive != WD_10HEAVEN) return false;
+    if (WeatherMap() != WD_0LORENCIA && gMapManager.WorldActive != WD_10HEAVEN) return false;
 
     if (o->Type == BITMAP_RAIN)
     {
@@ -466,6 +475,10 @@ bool MoveLeaves()
             if (weather == 2)
                 iMaxLeaves = 50;
     }
+    // A layer's map may have more or less of it (MapWeatherLayers.h).
+    iMaxLeaves = std::clamp(static_cast<int>(static_cast<float>(iMaxLeaves)
+                                             * World::MapInfra::WeatherOf(gMapManager.WorldActive).amount),
+                            0, MAX_LEAVES);
     if (RainCurrent > RainTarget)
         RainCurrent -= FPS_ANIMATION_FACTOR;
     else if (RainCurrent < RainTarget)
@@ -537,7 +550,8 @@ void RenderLeaves()
         return;
     }
 
-    if (gMapManager.WorldActive == WD_2DEVIAS || gMapManager.WorldActive == WD_7ATLANSE || gMapManager.WorldActive == WD_10HEAVEN
+    const bool deviasSnow = WeatherMap() == WD_2DEVIAS;
+    if (deviasSnow || gMapManager.WorldActive == WD_7ATLANSE || gMapManager.WorldActive == WD_10HEAVEN
         || IsIceCity()
         || IsSantaTown()
         || gMapManager.IsPKField()
@@ -579,7 +593,7 @@ void RenderLeaves()
             )
         {
             out.SetState({.texture = o->Type});
-            if (gMapManager.WorldActive == WD_2DEVIAS || IsIceCity() || IsSantaTown())
+            if (deviasSnow || IsIceCity() || IsSantaTown())
             {
                 out.DrawSprite(Render::EffectDrawing::Sprite(o->Type, o->Position, o->Scale, o->Scale, o->Light));
             }
