@@ -230,7 +230,8 @@ bool CreateChaosCastleRain(PARTICLE* o, int Index)
 
 bool CreateLorenciaLeaf(PARTICLE* o)
 {
-    if (WeatherMap() != WD_0LORENCIA) return false;
+    if (WeatherMap() != WD_0LORENCIA)
+        return false;
 
     o->Type = BITMAP_LEAF1;
     vec3_t Position;
@@ -290,7 +291,8 @@ bool CreateHeavenRain(PARTICLE* o, int index)
 
 bool CreateDeviasSnow(PARTICLE* o)
 {
-    if (WeatherMap() != WD_2DEVIAS) return false;
+    if (WeatherMap() != WD_2DEVIAS)
+        return false;
 
     const float size = World::MapInfra::WeatherOf(gMapManager.WorldActive).size;
     o->Type = BITMAP_LEAF1;
@@ -381,7 +383,8 @@ bool MoveChaosCastleRain(PARTICLE* o)
 
 bool MoveHeavenRain(PARTICLE* o)
 {
-    if (WeatherMap() != WD_0LORENCIA && gMapManager.WorldActive != WD_10HEAVEN) return false;
+    if (WeatherMap() != WD_0LORENCIA && gMapManager.WorldActive != WD_10HEAVEN)
+        return false;
 
     if (o->Type == BITMAP_RAIN)
     {
@@ -476,9 +479,9 @@ bool MoveLeaves()
                 iMaxLeaves = 50;
     }
     // A layer's map may have more or less of it (MapWeatherLayers.h).
-    iMaxLeaves = std::clamp(static_cast<int>(static_cast<float>(iMaxLeaves)
-                                             * World::MapInfra::WeatherOf(gMapManager.WorldActive).amount),
-                            0, MAX_LEAVES);
+    iMaxLeaves = std::clamp(
+        static_cast<int>(static_cast<float>(iMaxLeaves) * World::MapInfra::WeatherOf(gMapManager.WorldActive).amount),
+        0, MAX_LEAVES);
     if (RainCurrent > RainTarget)
         RainCurrent -= FPS_ANIMATION_FACTOR;
     else if (RainCurrent < RainTarget)
@@ -551,16 +554,9 @@ void RenderLeaves()
     }
 
     const bool deviasSnow = WeatherMap() == WD_2DEVIAS;
-    if (deviasSnow || gMapManager.WorldActive == WD_7ATLANSE || gMapManager.WorldActive == WD_10HEAVEN
-        || IsIceCity()
-        || IsSantaTown()
-        || gMapManager.IsPKField()
-        || IsDoppelGanger2()
-        || gMapManager.IsEmpireGuardian1()
-        || gMapManager.IsEmpireGuardian2()
-        || gMapManager.IsEmpireGuardian3()
-        || IsUnitedMarketPlace()
-        )
+    if (deviasSnow || gMapManager.WorldActive == WD_7ATLANSE || gMapManager.WorldActive == WD_10HEAVEN || IsIceCity() ||
+        IsSantaTown() || gMapManager.IsPKField() || IsDoppelGanger2() || gMapManager.IsEmpireGuardian1() ||
+        gMapManager.IsEmpireGuardian2() || gMapManager.IsEmpireGuardian3() || IsUnitedMarketPlace())
         out.SetState({.blend = Blend::Glow});
     else if (gMapManager.InChaosCastle() == true)
         out.SetState({.blend = Blend::AlphaTest});

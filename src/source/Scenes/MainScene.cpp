@@ -104,42 +104,23 @@ static bool ShowsWeatherOfAnotherMap()
 
 static bool RequireLeavesEffect()
 {
-    return ShowsWeatherOfAnotherMap() ||
-           (gMapManager.WorldActive == WD_0LORENCIA && HeroTile != 4) ||
+    return ShowsWeatherOfAnotherMap() || (gMapManager.WorldActive == WD_0LORENCIA && HeroTile != 4) ||
            (gMapManager.WorldActive == WD_2DEVIAS && HeroTile != 3 && HeroTile < 10) ||
-           gMapManager.WorldActive == WD_3NORIA ||
-           gMapManager.WorldActive == WD_7ATLANSE ||
-           gMapManager.InDevilSquare() ||
-           gMapManager.WorldActive == WD_10HEAVEN ||
-           gMapManager.InChaosCastle() ||
-           gMapManager.InBattleCastle() ||
-           M31HuntingGround::IsInHuntingGround() ||
-           M33Aida::IsInAida() ||
-           M34CryWolf1st::IsCyrWolf1st() ||
-           gMapManager.WorldActive == WD_42CHANGEUP3RD_2ND ||
-           IsIceCity() ||
-           IsSantaTown() ||
-           gMapManager.IsPKField() ||
-           IsDoppelGanger2() ||
-           gMapManager.IsEmpireGuardian1() ||
-           gMapManager.IsEmpireGuardian2() ||
-           gMapManager.IsEmpireGuardian3() ||
-           gMapManager.IsEmpireGuardian4() ||
+           gMapManager.WorldActive == WD_3NORIA || gMapManager.WorldActive == WD_7ATLANSE ||
+           gMapManager.InDevilSquare() || gMapManager.WorldActive == WD_10HEAVEN || gMapManager.InChaosCastle() ||
+           gMapManager.InBattleCastle() || M31HuntingGround::IsInHuntingGround() || M33Aida::IsInAida() ||
+           M34CryWolf1st::IsCyrWolf1st() || gMapManager.WorldActive == WD_42CHANGEUP3RD_2ND || IsIceCity() ||
+           IsSantaTown() || gMapManager.IsPKField() || IsDoppelGanger2() || gMapManager.IsEmpireGuardian1() ||
+           gMapManager.IsEmpireGuardian2() || gMapManager.IsEmpireGuardian3() || gMapManager.IsEmpireGuardian4() ||
            IsUnitedMarketPlace();
 }
 
 static bool ShouldRenderLeaves()
 {
     return (ShowsWeatherOfAnotherMap() && World::MapInfra::WeatherMapOf(gMapManager.WorldActive) == WD_2DEVIAS) ||
-           (gMapManager.WorldActive == WD_2DEVIAS && HeroTile != 3 && HeroTile < 10) ||
-           IsIceCity() ||
-           IsSantaTown() ||
-           gMapManager.IsPKField() ||
-           IsDoppelGanger2() ||
-           gMapManager.IsEmpireGuardian1() ||
-           gMapManager.IsEmpireGuardian2() ||
-           gMapManager.IsEmpireGuardian3() ||
-           gMapManager.IsEmpireGuardian4() ||
+           (gMapManager.WorldActive == WD_2DEVIAS && HeroTile != 3 && HeroTile < 10) || IsIceCity() || IsSantaTown() ||
+           gMapManager.IsPKField() || IsDoppelGanger2() || gMapManager.IsEmpireGuardian1() ||
+           gMapManager.IsEmpireGuardian2() || gMapManager.IsEmpireGuardian3() || gMapManager.IsEmpireGuardian4() ||
            IsUnitedMarketPlace();
 }
 
