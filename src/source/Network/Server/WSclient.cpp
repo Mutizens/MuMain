@@ -180,7 +180,9 @@ MASTER_LEVEL_VALUE Master_Level_Data;
 // BYTE Serial[SIZE_PROTOCOLSERIAL+1] = {"TbYehR2hFUPBKgZj"};
 
 BYTE Version[SIZE_PROTOCOLVERSION] = {'2', '0', '4', '0', '4'};
-BYTE Serial[SIZE_PROTOCOLSERIAL + 1] = {"k1Pk2jcET48mxL3b"};
+// The build sets the serial (MU_CLIENT_SERIAL in src/CMakeLists.txt), so each release can send its own.
+static_assert(sizeof(MU_CLIENT_SERIAL) == SIZE_PROTOCOLSERIAL + 1, "MU_CLIENT_SERIAL must have 16 characters");
+BYTE Serial[SIZE_PROTOCOLSERIAL + 1] = {MU_CLIENT_SERIAL};
 Connection* SocketClient = nullptr;
 bool EnableSocket = false;
 
