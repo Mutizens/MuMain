@@ -187,6 +187,9 @@
   <data name="Attack speed: %d" xml:space="preserve">
     <value>Attack speed: %d</value>
   </data>
+  <data name="Attack/magic speed: %d/%d" xml:space="preserve">
+    <value>Attack/magic speed: %d/%d</value>
+  </data>
   <data name="Defense: %d" xml:space="preserve">
     <value>Defense: %d</value>
   </data>
