@@ -25,6 +25,24 @@ mu_add_test(
 )
 
 mu_add_test(
+    NAME test_smooth_turning
+    SOURCES
+        test_smooth_turning.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+)
+
+mu_add_test(
+    NAME test_wasd_movement
+    SOURCES
+        test_wasd_movement.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+)
+
+mu_add_test(
     NAME test_earthquake_falloff
     SOURCES
         test_earthquake_falloff.cpp
@@ -50,6 +68,8 @@ mu_add_test(
     LINK_LIBS
         MuClient
 )
+# The shipped looks, which the item looks that are data draw with (ShippedLooksScope.h).
+target_compile_definitions(test_character_effects_phase PRIVATE MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data")
 
 # The draw guard on the gameplay random sequences: no control socket code, so it builds and runs without the socket.
 mu_add_test(
@@ -60,6 +80,7 @@ mu_add_test(
     LINK_LIBS
         MuClient
 )
+target_compile_definitions(test_draw_random_guard PRIVATE MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data")
 
 mu_add_test(
     NAME test_repeated_draws
@@ -127,6 +148,34 @@ if(WIN32 AND TARGET ClientLibrary)
     )
 endif()
 
+# Skill aiming (direction skills, auto-attack). Its own target, so the helper rotation's ClientLibrary staging and
+# socket fixtures on Windows don't block it.
+mu_add_test(
+    NAME test_skill_aim
+    SOURCES
+        test_skill_aim.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
+
+# Which skill a Summoner curse cast draws its hand lights for (#1099).
+mu_add_test(
+    NAME test_summoner_cast_effects
+    SOURCES
+        test_summoner_cast_effects.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
+
+mu_add_test(
+    NAME test_expired_rental_equipment
+    SOURCES
+        test_expired_rental_equipment.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+)
+
 mu_add_test(
     NAME test_ancient_set_options
     SOURCES
@@ -137,11 +186,31 @@ mu_add_test(
 )
 
 mu_add_test(
+    NAME test_party_member_skill
+    SOURCES
+        test_party_member_skill.cpp
+    LINK_LIBS
+        MuClient
+)
+
+mu_add_test(
     NAME test_helper_actions
     SOURCES
         test_helper_actions.cpp
+        test_skill_list_hotkeys.cpp
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS MuClient
+)
+# The shipped skills and buffs, which say the buff each skill the helper buffs with casts.
+target_compile_definitions(test_helper_actions PRIVATE MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data")
+
+mu_add_test(
+    NAME test_character_realism
+    SOURCES
+        test_character_realism.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
 )
 
 mu_add_test(
@@ -155,3 +224,67 @@ mu_add_test(
 )
 
 target_compile_definitions(test_received_attack_target PRIVATE MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data")
+
+mu_add_test(
+    NAME test_skill_hotkey_configuration
+    SOURCES
+        test_skill_hotkey_configuration.cpp
+)
+
+mu_add_test(
+    NAME test_command_effects
+    SOURCES
+        test_command_effects.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Character/CommandEffects.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Social/GuildSize.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Data/GameData/ItemData/ItemPetStats.cpp
+)
+
+mu_add_test(
+    NAME test_chat_box_configuration
+    SOURCES
+        test_chat_box_configuration.cpp
+)
+
+mu_add_test(
+    NAME test_key_configuration_gate
+    SOURCES
+        test_key_configuration_gate.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/KeyConfiguration/KeyConfigurationGate.cpp
+)
+
+mu_add_test(
+    NAME test_teleport_state
+    SOURCES
+        test_teleport_state.cpp
+)
+
+mu_add_test(
+    NAME test_master_skill_base
+    SOURCES
+        test_master_skill_base.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+)
+
+mu_add_test(
+    NAME test_buff_strip_time
+    SOURCES
+        test_buff_strip_time.cpp
+    LINK_LIBS
+        MuClient
+)
+
+mu_add_test(
+    NAME friend_request_tests
+    SOURCES test_friend_request.cpp
+)
+
+mu_add_test(
+    NAME mix_preview_tests
+    SOURCES
+        test_mix_preview.cpp
+    LINK_LIBS
+        MuClient
+)

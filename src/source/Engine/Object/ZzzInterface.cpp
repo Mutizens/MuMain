@@ -18,12 +18,14 @@
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/PlayerActionState.h"
+#include "Engine/Object/TeleportState.h"
 #include "Render/Textures/ZzzTexture.h"
 #include "Engine/AI/ZzzAI.h"
 #include "Engine/Object/ZzzInterface.h"
 #include "UI/Chat/ChatInput.h"
 #include "GameLogic/Combat/ClassAttack.h"
 #include "GameLogic/Combat/SkillCast.h"
+#include "GameLogic/Combat/SkillAim.h"
 #include "GameLogic/Combat/SkillExecution.h"
 #include "Core/Input/ImeInput.h"
 #include "Engine/Object/ZzzInventory.h"
@@ -37,6 +39,14 @@
 
 #include "GameLogic/Events/MatchEvent.h"
 #include "GameLogic/Items/PersonalShopTitleImp.h"
+#include "Data/GameData/MapData/WarpDatabase.h"
+#include "Data/GameData/MapData/WarpMessages.h"
+#include "Data/GameData/MonsterData/MonsterDatabase.h"
+#include "Data/GameData/MonsterData/MonsterSetup.h"
+#include "GameLogic/Monsters/MonsterSetupApply.h"
+#include "World/GameMaps/MonsterSpawnWorld.h"
+#include "GameLogic/NPCs/NpcTalk.h"
+#include "GameLogic/Warps/WarpRules.h"
 #include "GameLogic/Quests/CSQuest.h"
 #include "GameLogic/Items/CSItemOption.h"
 #include "GameLogic/NPCs/npcBreeder.h"
@@ -58,7 +68,6 @@
 #include "UI/Scaling/UITransform.h"
 #include "World/MapInfra/w_MapHeaders.h"
 #include "GameLogic/Combat/DuelMgr.h"
-#include "GameLogic/Items/ChangeRingManager.h"
 #include "UI/HUD/GensRanking.h"
 #include "GameLogic/Items/ItemCategories.h"
 #include "GameLogic/Social/MonkSystem.h"
@@ -69,14 +78,22 @@
 #include "Camera/CameraProjection.h"
 #include "Scenes/SceneCommon.h"
 #include "Render/Text/CUIRenderText.h"
+#include "Engine/Object/EnhancedMovement.h"
+#include "Engine/Object/Movement/WasdWalk.h"
+#include "Engine/Object/Movement/FrameTime.h"
+#include "Engine/Object/Movement/FlightFeel.h"
+#include "Engine/Object/Movement/HeroLook.h"
+#include "Engine/Object/Movement/Momentum.h"
+#include "Engine/Object/Movement/SlopeLean.h"
+#include "Engine/Object/Movement/TurnLag.h"
+#include "Data/GameData/SkillData/SkillDatabase.h"
 
 #include <iterator>
 
 extern int g_iChatInputType;
-extern BOOL g_bUseChatListBox;
 extern DWORD g_dwMouseUseUIID;
 extern CUIMapName* g_pUIMapName;	// rozy
-extern bool bCheckNPC;
+extern std::vector<int> g_noQuestTitleClasses;
 extern BOOL g_bWhileMovingZone;
 extern DWORD g_dwLatestZoneMoving;
 extern bool LogOut;
@@ -1230,6 +1247,182 @@ void SendRequestAction(OBJECT& obj, BYTE action)
     SocketClient->ToGameServer()->SendAnimationRequest(rotation, action);
 }
 
+// The Crywolf altar dialog's button and the altar it asks for.
+extern int Button_Down;
+extern int BackUp_Key;
+
+namespace
+{
+// The Crywolf altar contract an elf makes while only elves may (the hook
+// CrywolfAltarContract, Q-MN46), with the texts of its talk step.
+void CrywolfAltarTalk(CHARACTER& npc, const GameLogic::Npcs::CrywolfAltarTexts& texts)
+{
+    // Talk calls it for the altars' models only.
+    const int altarNum = npc.Object.Type - MODEL_CRYWOLF_ALTAR1;
+    const bool isElf = gCharacterManager.GetBaseClass(Hero->Class) == CLASS_ELF;
+    const bool altarActive = M34CryWolf1st::Get_AltarState_State(altarNum);
+    const BYTE state = (m_AltarState[altarNum] & 0x0f);
+
+    if (isElf && !altarActive)
+    {
+        if (state > 0)
+        {
+            BackUp_Key = npc.Key;
+
+            // The contracts left for the text's "%d".
+            const std::wstring canContract = GameLogic::Npcs::WithNumber(texts.canContract, state);
+            mu::ui::window::GenericDialogConfig cfg;
+            cfg.showCancel = true;
+            cfg.lines = {
+                {canContract, false},
+                {texts.proceed, false},
+            };
+            cfg.onPrimary = [onMount = texts.onMount]
+            {
+                if (Hero->Helper.Type == MODEL_HORN_OF_UNIRIA || Hero->Helper.Type == MODEL_HORN_OF_DINORANT ||
+                    Hero->Helper.Type == MODEL_HORN_OF_FENRIR)
+                {
+                    mu::ui::window::GenericDialogConfig dontCfg;
+                    dontCfg.lines.push_back({onMount, false});
+                    mu::ui::window::g_pGenericConfirmDialog->Show(std::move(dontCfg));
+                }
+                else
+                {
+                    Button_Down = 2;
+                    SocketClient->ToGameServer()->SendCrywolfContractRequest(BackUp_Key);
+                }
+            };
+            cfg.onCancel = [needGuardian = texts.needGuardian]
+            {
+                Button_Down = 1;
+                mu::ui::window::GenericDialogConfig needGuardianCfg;
+                needGuardianCfg.lines.push_back({needGuardian, false});
+                mu::ui::window::g_pGenericConfirmDialog->Show(std::move(needGuardianCfg));
+            };
+            mu::ui::window::g_pGenericConfirmDialog->Show(std::move(cfg));
+        }
+        else
+        {
+            mu::ui::window::GenericDialogConfig cfg;
+            cfg.lines.push_back({texts.destroyed, false});
+            mu::ui::window::g_pGenericConfirmDialog->Show(std::move(cfg));
+        }
+    }
+    else if (isElf && altarActive)
+    {
+        mu::ui::window::GenericDialogConfig cfg;
+        cfg.lines.push_back({texts.ongoing, false});
+        mu::ui::window::g_pGenericConfirmDialog->Show(std::move(cfg));
+    }
+    else
+    {
+        SocketClient->ToGameServer()->SendTalkToNpcRequest(npc.Key);
+    }
+}
+
+// Kanturu 2nd's entrance: no talk while the gate machine animates.
+void Kanturu2ndTalk(CHARACTER& npc)
+{
+    if (g_pKanturu2ndEnterNpc->IsNpcAnimation())
+        return;
+    // Talking to another NPC replaces the gate dialog: release
+    // the server dialog BEFORE the new Talk request so packet
+    // order stays Close(old) then Talk(new). A Close sent later
+    // (e.g. from the new dialog's Show path) would clear the
+    // just-opened dialog instead.
+    if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_KANTURU2ND_ENTERNPC))
+    {
+        g_pKanturu2ndEnterNpc->ClosingProcess();
+    }
+    SocketClient->ToGameServer()->SendTalkToNpcRequest(npc.Key);
+}
+
+// The Illusion Temple: only the event's own NPCs react, by its window.
+void CursedTempleTalk(CHARACTER& npc)
+{
+    if (g_CursedTemple->IsGaugebarEnabled())
+        return;
+    const int monsterIndex = npc.MonsterIndex;
+    if (monsterIndex == MONSTER_STONE_STATUE || (g_pCursedTempleWindow->CheckInventoryHolyItem(Hero) &&
+                                                 ((g_pCursedTempleWindow->GetMyTeam() == SEASON3A::eTeam_Allied &&
+                                                   monsterIndex == MONSTER_ALLIANCE_ITEM_STORAGE) ||
+                                                  (g_pCursedTempleWindow->GetMyTeam() == SEASON3A::eTeam_Illusion &&
+                                                   monsterIndex == MONSTER_ILLUSION_ITEM_STORAGE))))
+    {
+        g_CursedTemple->SetGaugebarEnabled(true);
+    }
+    g_pCursedTempleWindow->CheckTalkProgressNpc(monsterIndex, npc.Key);
+}
+
+// The game's side of talking to an NPC.
+const GameLogic::Npcs::TalkWorld& GameTalkWorld()
+{
+    static const GameLogic::Npcs::TalkWorld world{
+        .talkSetup =
+            [](const CHARACTER& npc)
+        {
+            const Data::Monsters::MonsterDefinition* entry = g_MonsterDatabase.Find(npc.MonsterIndex);
+            return entry != nullptr ? GameLogic::Monsters::Setup::SetupNow(*entry, World::Monsters::GetSpawnWorld())
+                                    : Data::Monsters::MonsterSetup{};
+        },
+        .locale = [] { return g_MonsterDatabase.GetDisplayLocale(); },
+        .findTalkTexts = [](const std::string& name) -> const Data::Monsters::MonsterAltarContract*
+        {
+            const Data::Monsters::MonsterTalkTexts& texts = g_MonsterDatabase.GetTalkTexts();
+            const auto found = texts.find(name);
+            return found != texts.end() ? &found->second : nullptr;
+        },
+        .heroLevel = [] { return static_cast<int>(CharacterAttribute->Level); },
+        // The state the Werewolf Guardsman's variant reads, so the two agree.
+        .isCrywolfElfTime = [] { return World::Monsters::IsSpawnStateOn("crywolfElfTime"); },
+        .isCrywolfMap = [] { return M34CryWolf1st::IsCyrWolf1st(); },
+        .isKanturu2nd = [] { return M38Kanturu2nd::Is_Kanturu2nd(); },
+        .isCursedTemple = [] { return gMapManager.IsCursedTemple(); },
+        .questState = [](int quest) { return static_cast<int>(g_csQuest.getQuestState2(quest)); },
+        .gold = [] { return static_cast<unsigned long>(CharacterMachine->Gold); },
+        .hasDarkHorse = []
+        { return CharacterMachine->GetEffectiveEquipment(EQUIPMENT_HELPER)->Type == ITEM_DARK_HORSE_ITEM; },
+        .hasDarkRaven = []
+        { return CharacterMachine->GetEffectiveEquipment(EQUIPMENT_WEAPON_LEFT)->Type == ITEM_DARK_RAVEN_ITEM; },
+        .sendTalk = [](int key) { SocketClient->ToGameServer()->SendTalkToNpcRequest(key); },
+        .sendEnterRefuge = [] { SocketClient->ToGameServer()->SendEnterOnWerewolfRequest(); },
+        .sendEnterBarracks = [] { SocketClient->ToGameServer()->SendEnterOnGatekeeperRequest(); },
+        .sendDarkHorseInfo =
+            []
+        {
+            SocketClient->ToGameServer()->SendPetInfoRequest(PetType::DarkHorse, StorageType::Inventory,
+                                                             EQUIPMENT_HELPER);
+        },
+        .sendDarkRavenInfo =
+            []
+        {
+            SocketClient->ToGameServer()->SendPetInfoRequest(PetType::DarkRaven, StorageType::Inventory,
+                                                             EQUIPMENT_WEAPON_LEFT);
+        },
+        .showDialog = [](mu::ui::window::GenericDialogConfig config)
+        { mu::ui::window::g_pGenericConfirmDialog->Show(std::move(config)); },
+        .systemMessage = [](const std::wstring& text)
+        { g_pSystemLogBox->AddText(text.c_str(), mu::ui::window::TYPE_SYSTEM_MESSAGE); },
+        .errorMessage = [](const std::wstring& text)
+        { g_pSystemLogBox->AddText(text.c_str(), mu::ui::window::TYPE_ERROR_MESSAGE); },
+        .setRepairShop = [](bool repair) { g_pNPCShop->SetRepairShop(repair); },
+        .setNoQuestTitleFor = [](const std::vector<int>& classes) { g_noQuestTitleClasses = classes; },
+        .beforeTalk =
+            []
+        {
+            if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MYQUEST))
+                g_pNewUISystem->Hide(mu::ui::window::INTERFACE_MYQUEST);
+            if (g_csQuest.IsInit())
+                SocketClient->ToGameServer()->SendLegacyQuestStateRequest();
+        },
+        .crywolfAltarTalk = CrywolfAltarTalk,
+        .kanturu2ndTalk = Kanturu2ndTalk,
+        .cursedTempleTalk = CursedTempleTalk,
+    };
+    return world;
+}
+} // namespace
+
 int ItemKey = 0;
 int ActionTarget = -1;
 
@@ -1540,244 +1733,13 @@ void Action(CHARACTER* c, OBJECT* o, bool Now)
 			if (TargetNpc == -1)
 				break;
 
-			// === Rozpoznanie napotkanego NPC ===
-			const int npcIndex = 205;
-			const int monsterIndex = CharactersClient[TargetNpc].MonsterIndex;
+            // A rule that stops before the talk keeps the NPC as the target.
+            if (!GameLogic::Npcs::Talk(CharactersClient[TargetNpc], GameTalkWorld()))
+                break;
 
-			if (monsterIndex >= npcIndex)
-			{
-				const int level = CharacterAttribute->Level;
-
-				if (monsterIndex == MONSTER_CHAOS_GOBLIN && level < 10)
-				{
-					wchar_t text[100];
-					mu_swprintf(text, I18N::Game::OnlyLevelAboveDCanDoTheChaosCombination, CHAOS_MIX_LEVEL);
-					g_pSystemLogBox->AddText(text, mu::ui::window::TYPE_SYSTEM_MESSAGE);
-					break;
-				}
-
-				// Sklepy
-				bool isRepairNpc =
-					monsterIndex == MONSTER_EO_THE_CRAFTSMAN ||
-					monsterIndex == MONSTER_ZIENNA_THE_WEAPONS_MERCHANT ||
-					monsterIndex == MONSTER_HANZO_THE_BLACKSMITH ||
-					monsterIndex == MONSTER_RHEA ||
-					monsterIndex == MONSTER_WEAPONS_MERCHANT_BOLO;
-
-				g_pNPCShop->SetRepairShop(isRepairNpc);
-
-				if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MYQUEST))
-					g_pNewUISystem->Hide(mu::ui::window::INTERFACE_MYQUEST);
-
-				if (g_csQuest.IsInit())
-					SocketClient->ToGameServer()->SendLegacyQuestStateRequest();
-
-				// === Specjalne rozmowy ===
-				const int objectType = CharactersClient[TargetNpc].Object.Type;
-				if (isCryWolfElf)
-				{
-					if (objectType >= MODEL_CRYWOLF_ALTAR1 && objectType <= MODEL_CRYWOLF_ALTAR5)
-					{
-						const int altarNum = objectType - MODEL_CRYWOLF_ALTAR1;
-						const bool isElf = gCharacterManager.GetBaseClass(Hero->Class) == CLASS_ELF;
-						const bool altarActive = M34CryWolf1st::Get_AltarState_State(altarNum);
-						const BYTE state = (m_AltarState[altarNum] & 0x0f);
-
-						if (isElf && !altarActive)
-						{
-							if (state > 0)
-							{
-								extern int Button_Down;
-								extern int BackUp_Key;
-								BackUp_Key = CharactersClient[TargetNpc].Key;
-
-								wchar_t szCryWolfText[256];
-								mu_swprintf(szCryWolfText, I18N::Game::ContractCanBeMadeForDTimes, state);
-								mu::ui::window::GenericDialogConfig cfg;
-								cfg.showCancel = true;
-								cfg.lines = {
-									{ szCryWolfText, false },
-									{ I18N::Game::WouldYouLikeToProceedWithTheContract, false },
-								};
-								cfg.onPrimary = []
-								{
-									if (Hero->Helper.Type == MODEL_HORN_OF_UNIRIA || Hero->Helper.Type == MODEL_HORN_OF_DINORANT || Hero->Helper.Type == MODEL_HORN_OF_FENRIR)
-									{
-										mu::ui::window::GenericDialogConfig dontCfg;
-										dontCfg.lines.push_back({ I18N::Game::ContractCanTBeMadeWhenYouAreOnAMount, false });
-										mu::ui::window::g_pGenericConfirmDialog->Show(std::move(dontCfg));
-									}
-									else
-									{
-										Button_Down = 2;
-										SocketClient->ToGameServer()->SendCrywolfContractRequest(BackUp_Key);
-									}
-								};
-								cfg.onCancel = []
-								{
-									Button_Down = 1;
-									mu::ui::window::GenericDialogConfig needGuardianCfg;
-									needGuardianCfg.lines.push_back({ I18N::Game::WeNeedAGuardianToProtectTheWolf, false });
-									mu::ui::window::g_pGenericConfirmDialog->Show(std::move(needGuardianCfg));
-								};
-								mu::ui::window::g_pGenericConfirmDialog->Show(std::move(cfg));
-							}
-							else
-							{
-								mu::ui::window::GenericDialogConfig cfg;
-								cfg.lines.push_back({ I18N::Game::FurtherContractCanTBeDoneSinceTheAltarHasBeenDestroyed, false });
-								mu::ui::window::g_pGenericConfirmDialog->Show(std::move(cfg));
-							}
-						}
-						else if (isElf && altarActive)
-						{
-							mu::ui::window::GenericDialogConfig cfg;
-							cfg.lines.push_back({ I18N::Game::ContractIsOngoingThereforeDualCompactIsNotPossible, false });
-							mu::ui::window::g_pGenericConfirmDialog->Show(std::move(cfg));
-						}
-						else
-						{
-							SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-						}
-					}
-					else
-					{
-						SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-					}
-				}
-				else if (M34CryWolf1st::IsCyrWolf1st())
-				{
-					if (!(objectType >= MODEL_CRYWOLF_ALTAR1 && objectType <= MODEL_CRYWOLF_ALTAR5))
-					{
-						if (objectType == MODEL_NPC_QUARREL)
-						{
-							mu::ui::window::GenericDialogConfig cfg;
-							cfg.lines = {
-								{ I18N::Game::WerewolfGuardsman, true },
-								{ I18N::Game::DoYouEvenKnowAboutMe, false },
-								{ I18N::Game::IfYouHavePassedThroughThe, false },
-								{ I18N::Game::YouMustBeLocatedCloselyTogether, false },
-								{ I18N::Game::InOrderToReceiveHelpFrom, false },
-							};
-							cfg.onPrimary = []
-							{
-								// Original visually disabled (LockOkButton) the OK button in this
-								// quest state instead of gating inside the callback -- the new
-								// primitive has no disabled-button concept yet, so this guard
-								// substitutes for that (functionally equivalent, cosmetically not).
-								BYTE byQuestState = g_csQuest.getQuestState2(QUEST_3RD_CHANGE_UP_2);
-								if (QUEST_ING != byQuestState && QUEST_END != byQuestState)
-									return;
-
-								DWORD dwGold = CharacterMachine->Gold;
-								if (dwGold >= 3000000)
-									SocketClient->ToGameServer()->SendEnterOnWerewolfRequest();
-								else
-									g_pSystemLogBox->AddText(I18N::Game::YouAreShortOfZen, mu::ui::window::TYPE_ERROR_MESSAGE);
-							};
-							mu::ui::window::g_pGenericConfirmDialog->Show(std::move(cfg));
-						}
-
-						SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-					}
-				}
-				else if (SEASON3A::CGM3rdChangeUp::Instance().IsBalgasBarrackMap())
-				{
-					SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-
-					{
-						mu::ui::window::GenericDialogConfig cfg;
-						cfg.lines = {
-							{ I18N::Game::Gatekeeper, true },
-							{ I18N::Game::HmmWhoAreYouIMConfusedAreYouEvenApprovedOfBalgass, false },
-							{ I18N::Game::LugadrS12ApostlesAreHelping, false },
-							{ I18N::Game::ApostleDevinSThirdMissionRequest, false },
-						};
-						cfg.onPrimary = []
-						{
-							// Same disabled-OK-button substitution as the Werewolf dialog above.
-							BYTE byQuestState = g_csQuest.getQuestState2(QUEST_3RD_CHANGE_UP_3);
-							if (QUEST_ING != byQuestState)
-								return;
-							SocketClient->ToGameServer()->SendEnterOnGatekeeperRequest();
-						};
-						mu::ui::window::g_pGenericConfirmDialog->Show(std::move(cfg));
-					}
-				}
-				else if (monsterIndex >= MONSTER_LITTLE_SANTA_YELLOW && monsterIndex <= MONSTER_LITTLE_SANTA_PINK)
-				{
-					SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-
-					wchar_t temp[32] = { 0 };
-					if (monsterIndex == MONSTER_LITTLE_SANTA_RED)
-						mu_swprintf(temp, I18N::Game::HealthHasBeenRecoveredOf100, 100);
-					else if (monsterIndex == MONSTER_LITTLE_SANTA_BLUE)
-						mu_swprintf(temp, I18N::Game::ManaHasBeenRecoveredOf100, 100);
-
-					g_pSystemLogBox->AddText(temp, mu::ui::window::TYPE_SYSTEM_MESSAGE);
-				}
-				else if (monsterIndex == MONSTER_DELGADO || monsterIndex == MONSTER_LUGARD ||
-					monsterIndex == MONSTER_MARKET_UNION_MEMBER_JULIA || monsterIndex == MONSTER_DAVID)
-				{
-					SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-				}
-				else
-				{
-					if (M38Kanturu2nd::Is_Kanturu2nd())
-					{
-						if (!g_pKanturu2ndEnterNpc->IsNpcAnimation())
-						{
-							// Talking to another NPC replaces the gate dialog: release
-							// the server dialog BEFORE the new Talk request so packet
-							// order stays Close(old) then Talk(new). A Close sent later
-							// (e.g. from the new dialog's Show path) would clear the
-							// just-opened dialog instead.
-							if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_KANTURU2ND_ENTERNPC))
-							{
-								g_pKanturu2ndEnterNpc->ClosingProcess();
-							}
-							SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-						}
-					}
-					else if (gMapManager.IsCursedTemple())
-					{
-						if (!g_CursedTemple->IsGaugebarEnabled())
-						{
-							if (
-								CharactersClient[TargetNpc].MonsterIndex == MONSTER_STONE_STATUE ||
-								(g_pCursedTempleWindow->CheckInventoryHolyItem(Hero) &&
-									((g_pCursedTempleWindow->GetMyTeam() == SEASON3A::eTeam_Allied && monsterIndex == MONSTER_ALLIANCE_ITEM_STORAGE) ||
-										(g_pCursedTempleWindow->GetMyTeam() == SEASON3A::eTeam_Illusion && monsterIndex == MONSTER_ILLUSION_ITEM_STORAGE)))
-								)
-							{
-								g_CursedTemple->SetGaugebarEnabled(true);
-							}
-							g_pCursedTempleWindow->CheckTalkProgressNpc(monsterIndex, CharactersClient[TargetNpc].Key);
-						}
-					}
-					else
-					{
-						SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-					}
-				}
-
-				bCheckNPC = (monsterIndex == MONSTER_MARLON);
-
-				if (monsterIndex == MONSTER_PET_TRAINER)
-				{
-					ITEM* pItem = &CharacterMachine->Equipment[EQUIPMENT_HELPER];
-					if (pItem->Type == ITEM_DARK_HORSE_ITEM)
-						SocketClient->ToGameServer()->SendPetInfoRequest(PetType::DarkHorse, StorageType::Inventory, EQUIPMENT_HELPER);
-
-					pItem = &CharacterMachine->Equipment[EQUIPMENT_WEAPON_LEFT];
-					if (pItem->Type == ITEM_DARK_RAVEN_ITEM)
-						SocketClient->ToGameServer()->SendPetInfoRequest(PetType::DarkRaven, StorageType::Inventory, EQUIPMENT_WEAPON_LEFT);
-				}
-			}
-
-			TargetNpc = -1;
-			break;
-		}
+            TargetNpc = -1;
+            break;
+        }
     case MOVEMENT_OPERATE:
         if (std::max<int>(abs((Hero->PositionX) - TargetX), abs((Hero->PositionY) - TargetY)) <= 1)
         {
@@ -2002,8 +1964,16 @@ void SendMove(CHARACTER* c, OBJECT* o)
     }
 }
 
+// Frames the hero has stood since it last turned to the cursor (SnapToCursor, without Enhanced Movement).
 int StandTime = 0;
-int HeroAngle = 0;
+
+namespace
+{
+// How long the cursor has stayed well behind the standing hero (CursorTurnDue).
+float s_cursorAwaySeconds = 0.f;
+// A turn toward the cursor is under way: it follows the cursor, and the server hears the new facing when it ends.
+bool s_turningToCursor = false;
+} // namespace
 
 bool CheckMacroLimit(wchar_t* Text)
 {
@@ -2036,6 +2006,18 @@ bool CheckMacroLimit(wchar_t* Text)
     return  false;
 }
 
+bool CanUseChatEmote()
+{
+    if (Hero == nullptr)
+    {
+        return false;
+    }
+
+    const bool riding =
+        GameLogic::Items::IsRideableMountModel(Hero->Helper.Type) && Hero->Helper.Type != MODEL_HORN_OF_FENRIR;
+    return Hero->SafeZone || !riding;
+}
+
 bool CheckCommand(wchar_t* Text, bool bMacroText)
 {
     ConsoleCommandResult result;
@@ -2061,6 +2043,15 @@ bool CheckCommand(wchar_t* Text, bool bMacroText)
 
     if (result.status == ConsoleCommandStatus::Handled)
     {
+        return true;
+    }
+
+    if (UI::Chat::IsDanceCommand(Text))
+    {
+        if (CanUseChatEmote())
+        {
+            SetActionClass(Hero, &Hero->Object, PLAYER_POINT_DANCE, AT_POINT_DANCE);
+        }
         return true;
     }
 
@@ -2723,12 +2714,14 @@ void Attack(CHARACTER* c)
             MouseRButtonPush = false;
             Success = true;
         }
-        if (
-            g_pOption->IsAutoAttack()
-            && gMapManager.WorldActive != WD_6STADIUM
-            && gMapManager.InChaosCastle() == false
-            && Attacking == 2
-            && SelectedCharacter != -1)
+        GameLogic::Combat::SkillAim::AutoAttackState autoAttack;
+        autoAttack.optionOn = g_pOption->IsAutoAttack();
+        autoAttack.mapAllowsIt = gMapManager.WorldActive != WD_6STADIUM && !gMapManager.InChaosCastle();
+        autoAttack.afterSkillCast = Attacking == 2;
+        autoAttack.hasSelection = SelectedCharacter != -1;
+        autoAttack.selectionAttackable = autoAttack.hasSelection && CheckAttack();
+        autoAttack.skill = Skill;
+        if (GameLogic::Combat::SkillAim::RepeatsAutoAttack(autoAttack))
         {
             Success = true;
         }
@@ -2817,13 +2810,16 @@ void CheckGate()
                         Success = true;
                     if (Success)
                     {
+                        // An expired rented item has no effect, so it counts as an empty slot.
+                        const int helperType = CharacterMachine->GetEffectiveEquipment(EQUIPMENT_HELPER)->Type;
                         if (((i >= 45 && i <= 49) || (i >= 55 && i <= 56)) &&
-                            ((CharacterMachine->Equipment[EQUIPMENT_HELPER].Type >= ITEM_HORN_OF_UNIRIA && CharacterMachine->Equipment[EQUIPMENT_HELPER].Type <= ITEM_HORN_OF_DINORANT)))
+                            (helperType >= ITEM_HORN_OF_UNIRIA && helperType <= ITEM_HORN_OF_DINORANT))
                         {
                             g_pSystemLogBox->AddText(I18N::Game::YouCannotGoToAtlansWhileRidingAUnicorn, mu::ui::window::TYPE_ERROR_MESSAGE);
                         }
-                        else if ((62 <= i && i <= 65) &&
-                            !GameLogic::Items::HasFlightEquipment(&CharacterMachine->Equipment[EQUIPMENT_HELPER], &CharacterMachine->Equipment[EQUIPMENT_WING]))
+                        else if ((62 <= i && i <= 65) && !GameLogic::Items::HasFlightEquipment(
+                                                             CharacterMachine->GetEffectiveEquipment(EQUIPMENT_HELPER),
+                                                             CharacterMachine->GetEffectiveEquipment(EQUIPMENT_WING)))
                         {
                             g_pSystemLogBox->AddText(I18N::Game::YouCanEnterIcarusOnlyWithWingsDinorantFenrirr, mu::ui::window::TYPE_ERROR_MESSAGE);
 
@@ -2873,8 +2869,8 @@ void CheckGate()
 
                                 if (gt->Map == WD_30BATTLECASTLE || gt->Map == WD_31HUNTING_GROUND)
                                 {
-                                    SaveOptions();
-                                    SaveMacro(L"Data\\Macro.txt");
+                                    SaveOptionsBeforeLeaving();
+                                    SaveMacro();
                                 }
 
                                 SelectedItem = -1;
@@ -2942,6 +2938,78 @@ void FillAddFriendName()
 }
 }
 
+namespace
+{
+// The standing hero turning toward the cursor: the head follows the cursor up to its limit; the body turns only when
+// the cursor stays well behind that, stepping around (it used to snap to the cursor's eighth of the circle every 40
+// frames: SnapToCursor).
+void TurnToCursor(CHARACTER* c, int heroX, int heroY, bool lookAtMouse)
+{
+    OBJECT* o = &c->Object;
+    const bool mayTurn =
+        !MouseOnWindow && Hero->Dead == 0 && lookAtMouse && o->CurrentAction != PLAYER_POSE1 &&
+        o->CurrentAction != PLAYER_POSE_FEMALE1 && o->CurrentAction != PLAYER_SIT1 &&
+        o->CurrentAction != PLAYER_SIT_FEMALE1 && o->CurrentAction != PLAYER_ATTACK_TELEPORT &&
+        o->CurrentAction != PLAYER_ATTACK_RIDE_TELEPORT && o->CurrentAction != PLAYER_FENRIR_ATTACK_DARKLORD_TELEPORT &&
+        o->CurrentAction != PLAYER_SKILL_ATT_UP_OURFORCES && o->CurrentAction != PLAYER_SKILL_HP_UP_OURFORCES &&
+        o->CurrentAction != PLAYER_ATTACK_SKILL_SWORD2 && Hero->AttackTime == 0;
+    // The cursor's direction, only when it can matter. CreateAngle's arguments are swapped vs the head's aim
+    // above and the result negated, so the camera's yaw enters with the opposite sign.
+    float cursorAngle = 0.f;
+    if (mayTurn || s_turningToCursor)
+    {
+        cursorAngle =
+            -(CreateAngle((float)MouseX, (float)MouseY, (float)heroX, (float)heroY) + g_Camera.Angle[2]) + 360.f;
+        cursorAngle = std::fmod(cursorAngle, 360.f);
+    }
+    if (s_turningToCursor)
+    {
+        // Arrived: the others see where he faces now.
+        if (FollowCursorTurn(c, mayTurn, cursorAngle, s_turningToCursor))
+        {
+            SendRequestAction(Hero->Object, AT_STAND1);
+        }
+    }
+    else if (CursorTurnDue(c, mayTurn, cursorAngle, s_cursorAwaySeconds))
+    {
+        StartStandingTurn(c, cursorAngle);
+        s_turningToCursor = c->TurnPending;
+    }
+}
+
+// Without Enhanced Movement, as before: every 40 frames the standing hero snaps to the cursor's eighth of the circle.
+void SnapToCursor(CHARACTER* c, int heroX, int heroY, bool lookAtMouse)
+{
+    OBJECT* o = &c->Object;
+    StandTime++;
+
+    if (StandTime >= 40 && !MouseOnWindow && Hero->Dead == 0 && o->CurrentAction != PLAYER_POSE1 &&
+        o->CurrentAction != PLAYER_POSE_FEMALE1 && o->CurrentAction != PLAYER_SIT1 &&
+        o->CurrentAction != PLAYER_SIT_FEMALE1 && lookAtMouse && o->CurrentAction != PLAYER_ATTACK_TELEPORT &&
+        o->CurrentAction != PLAYER_ATTACK_RIDE_TELEPORT && o->CurrentAction != PLAYER_FENRIR_ATTACK_DARKLORD_TELEPORT &&
+        o->CurrentAction != PLAYER_SKILL_ATT_UP_OURFORCES && o->CurrentAction != PLAYER_SKILL_HP_UP_OURFORCES &&
+        Hero->AttackTime == 0)
+    {
+        StandTime = 0;
+        // CreateAngle args are swapped vs the head-aim case and the result is negated, so the camera-yaw correction
+        // enters with the same magnitude but appears with opposite sign in the sum.
+        int HeroAngle =
+            -(int)(CreateAngle((float)MouseX, (float)MouseY, (float)heroX, (float)heroY) + g_Camera.Angle[2]) + 360;
+        HeroAngle %= 360;
+        BYTE Angle1 = ((BYTE)((o->Angle[2] + 22.5f) / 360.f * 8.f + 1.f) % 8);
+        BYTE Angle2 = ((BYTE)(((float)HeroAngle + 22.5f) / 360.f * 8.f + 1.f) % 8);
+        if (Angle1 != Angle2)
+        {
+            if (o->CurrentAction != PLAYER_ATTACK_SKILL_SWORD2)
+            {
+                Hero->Object.Angle[2] = (float)HeroAngle;
+            }
+            SendRequestAction(Hero->Object, AT_STAND1);
+        }
+    }
+}
+} // namespace
+
 void MoveHero()
 {
     CHARACTER* c = Hero;
@@ -3003,7 +3071,6 @@ void MoveHero()
 
     int Angle;
     bool bLookAtMouse = true;
-    bool NoAutoAttacking = false;
 
     if (g_isCharacterBuff(o, eDeBuff_Stun)
         || g_isCharacterBuff(o, eDeBuff_Sleep)
@@ -3038,7 +3105,10 @@ void MoveHero()
     {
         bLookAtMouse = false;
     }
-    if (bLookAtMouse)
+    // Someone to look at, or an idle glance (Enhanced Movement), comes before the cursor.
+    const bool enhancedMovement = Engine::Characters::EnhancedMovementEnabled();
+    const bool headTaken = Engine::Characters::UpdateHeroLook(c, bLookAtMouse);
+    if (!headTaken && bLookAtMouse)
     {
         int mousePosY = MouseY;
 
@@ -3048,10 +3118,8 @@ void MoveHero()
         }
         Hero->Object.HeadTargetAngle[0] = (float)Angle;
         Hero->Object.HeadTargetAngle[1] = (HeroY - mousePosY) * 0.05f;
-
-        NoAutoAttacking = true;
     }
-    else
+    else if (!headTaken)
     {
         Hero->Object.HeadTargetAngle[0] = 0;
         Hero->Object.HeadTargetAngle[1] = 0;
@@ -3059,6 +3127,9 @@ void MoveHero()
 
     if (c->Movement)
     {
+        // Walking ends a turn toward the cursor: the walk's own turn takes over.
+        s_turningToCursor = false;
+        s_cursorAwaySeconds = 0.f;
         if (g_isCharacterBuff(o, eDeBuff_Harden) || g_isCharacterBuff(o, eDeBuff_CursedTempleRestraint))
         {
             SetPlayerStop(c);
@@ -3070,7 +3141,6 @@ void MoveHero()
             {
                 c->Movement = false;
                 SetPlayerStop(c);
-                HeroAngle = (int)c->Object.Angle[2];
                 StandTime = 0;
 
                 if (c->MovementType == MOVEMENT_OPERATE)
@@ -3084,46 +3154,30 @@ void MoveHero()
             else
             {
                 g_CharacterUnRegisterBuff((&Hero->Object), eBuff_CrywolfHeroContracted);
-                MoveCharacterPosition(c);
+                MoveCharacterPosition(c, enhancedMovement ? c->MoveHeading : o->Angle[2],
+                                      Engine::Characters::StepMomentum(c));
             }
         }
     }
     else
     {
-        StandTime++;
-
-        if (StandTime >= 40 && !MouseOnWindow && Hero->Dead == 0 &&
-            o->CurrentAction != PLAYER_POSE1 && o->CurrentAction != PLAYER_POSE_FEMALE1 &&
-            o->CurrentAction != PLAYER_SIT1 && o->CurrentAction != PLAYER_SIT_FEMALE1 && NoAutoAttacking &&
-            o->CurrentAction != PLAYER_ATTACK_TELEPORT &&
-            o->CurrentAction != PLAYER_ATTACK_RIDE_TELEPORT &&
-            o->CurrentAction != PLAYER_FENRIR_ATTACK_DARKLORD_TELEPORT &&
-            o->CurrentAction != PLAYER_SKILL_ATT_UP_OURFORCES &&
-            o->CurrentAction != PLAYER_SKILL_HP_UP_OURFORCES &&
-            Hero->AttackTime == 0)
+        if (enhancedMovement)
         {
-            StandTime = 0;
-            // CreateAngle args are swapped vs the head-aim case above and the result is
-            // negated, so the camera-yaw correction enters with the same magnitude but
-            // appears with opposite sign in the sum (i.e. -45 became +45 for DefaultCamera).
-            HeroAngle = -(int)(CreateAngle((float)MouseX, (float)MouseY, (float)HeroX, (float)HeroY) + g_Camera.Angle[2]) + 360;
-            HeroAngle %= 360;
-            BYTE Angle1 = ((BYTE)((o->Angle[2] + 22.5f) / 360.f * 8.f + 1.f) % 8);
-            BYTE Angle2 = ((BYTE)(((float)HeroAngle + 22.5f) / 360.f * 8.f + 1.f) % 8);
-            if (Angle1 != Angle2)
-            {
-                if (o->CurrentAction != PLAYER_ATTACK_SKILL_SWORD2)
-                {
-                    Hero->Object.Angle[2] = (float)HeroAngle;
-                }
-                SendRequestAction(Hero->Object, AT_STAND1);
-            }
+            TurnToCursor(c, HeroX, HeroY, bLookAtMouse);
+        }
+        else
+        {
+            s_turningToCursor = false;
+            s_cursorAwaySeconds = 0.f;
+            SnapToCursor(c, HeroX, HeroY, bLookAtMouse);
         }
 
         GameLogic::Combat::UseSkillRagePosition(c);
     }
 
     CheckGate();
+
+    const bool wasdSteering = Engine::Characters::UpdateWasdWalk(c, o);
 
     // Core::Input::IsMouseOverUI() added as a 4th gate here too -- same rationale as the duplicate
     // check in Attack() above and Input/Selection.cpp's SelectObjects(): MouseOnWindow/
@@ -3132,7 +3186,7 @@ void MoveHero()
     // click landing on one -- COptionWindow being the concrete case that surfaced this -- fell
     // through and moved the character instead of being consumed by the window. IsMouseOverUI()
     // queries RmlUi's own hover chain directly, sidestepping that per-window bookkeeping.
-    if (!MouseOnWindow && false == g_pNewUISystem->CheckMouseUse() && !Core::Input::IsMouseOverUI())
+    if (!wasdSteering && !MouseOnWindow && false == g_pNewUISystem->CheckMouseUse() && !Core::Input::IsMouseOverUI())
     {
         bool Success = false;
         if (MouseUpdateTime >= MouseUpdateTimeMax && !s_bIgnoreHeldClickAfterNpcTalk)
@@ -3196,17 +3250,19 @@ void MoveHero()
                     SendMove(c, o);
             }
         }
-        else if (Success &&
-            ((o->CurrentAction != PLAYER_SHOCK && (o->Teleport != TELEPORT_BEGIN && o->Teleport != TELEPORT && o->Alpha >= 0.7f) &&
-                !Engine::Object::IsAttackAction(o->CurrentAction)
-                && (o->CurrentAction<PLAYER_SKILL_SLEEP || o->CurrentAction>PLAYER_SKILL_LIGHTNING_SHOCK)
-                && o->CurrentAction != PLAYER_RECOVER_SKILL
-                && (o->CurrentAction<PLAYER_SKILL_THRUST || o->CurrentAction>PLAYER_SKILL_HP_UP_OURFORCES))
-                || (o->CurrentAction >= PLAYER_STOP_TWO_HAND_SWORD_TWO && o->CurrentAction <= PLAYER_RUN_TWO_HAND_SWORD_TWO)
-                || (o->CurrentAction >= PLAYER_DARKLORD_STAND && o->CurrentAction <= PLAYER_RUN_RIDE_HORSE)
-                || (o->CurrentAction >= PLAYER_FENRIR_RUN && o->CurrentAction <= PLAYER_FENRIR_WALK_ONE_LEFT)
-                || (o->CurrentAction >= PLAYER_RAGE_FENRIR_WALK && o->CurrentAction <= PLAYER_RAGE_FENRIR_STAND_ONE_LEFT)
-                ))
+        // The teleport check covers the mounted stances too: a mounted hero is back in
+        // its stand pose while still invisible mid-teleport, and must not walk then.
+        else if (Success && !Engine::Object::IsMidTeleport(o->Teleport, o->Alpha) &&
+                 ((o->CurrentAction != PLAYER_SHOCK && !Engine::Object::IsAttackAction(o->CurrentAction) &&
+                   (o->CurrentAction < PLAYER_SKILL_SLEEP || o->CurrentAction > PLAYER_SKILL_LIGHTNING_SHOCK) &&
+                   o->CurrentAction != PLAYER_RECOVER_SKILL &&
+                   (o->CurrentAction < PLAYER_SKILL_THRUST || o->CurrentAction > PLAYER_SKILL_HP_UP_OURFORCES)) ||
+                  (o->CurrentAction >= PLAYER_STOP_TWO_HAND_SWORD_TWO &&
+                   o->CurrentAction <= PLAYER_RUN_TWO_HAND_SWORD_TWO) ||
+                  (o->CurrentAction >= PLAYER_DARKLORD_STAND && o->CurrentAction <= PLAYER_RUN_RIDE_HORSE) ||
+                  (o->CurrentAction >= PLAYER_FENRIR_RUN && o->CurrentAction <= PLAYER_FENRIR_WALK_ONE_LEFT) ||
+                  (o->CurrentAction >= PLAYER_RAGE_FENRIR_WALK &&
+                   o->CurrentAction <= PLAYER_RAGE_FENRIR_STAND_ONE_LEFT)))
         {
             int RightType = CharacterMachine->Equipment[EQUIPMENT_WEAPON_RIGHT].Type;
             int LeftType = CharacterMachine->Equipment[EQUIPMENT_WEAPON_LEFT].Type;
@@ -3456,7 +3512,7 @@ static void UseBattleMasterSkill(void)
         return;
     }
 
-    int MaxKillCount = SkillAttribute[Hero->GuildSkill].KillCount;
+    int MaxKillCount = g_SkillDatabase.Get(Hero->GuildSkill).KillCount;
 
     if (Hero->GuildMasterKillCount >= MaxKillCount)
     {
@@ -3504,9 +3560,7 @@ void SendMacroChat(wchar_t* Text)
     if (!CheckCommand(Text, true))
     {
         // Not while riding, outside the safe zone; the Horn of Fenrir was never in this check.
-        const bool riding =
-            GameLogic::Items::IsRideableMountModel(Hero->Helper.Type) && Hero->Helper.Type != MODEL_HORN_OF_FENRIR;
-        if (!riding || Hero->SafeZone)
+        if (CanUseChatEmote())
         {
             // Send animation for specific texts
             UI::Chat::CheckChatText(Text);
@@ -3636,7 +3690,7 @@ bool CheckSkillUseCondition(OBJECT* o, int Type)
         return false;
     }
 
-    BYTE SkillUseType = SkillAttribute[Type].SkillUseType;
+    BYTE SkillUseType = g_SkillDatabase.Get(Type).SkillUseType;
 
     if (SkillUseType == SKILL_USE_TYPE_BRAND && g_isCharacterBuff(o, eBuff_AddSkill) == false)
     {
@@ -4158,81 +4212,17 @@ bool IsNonAttackGM()
 
 bool IsIllegalMovementByUsingMsg(const wchar_t* szChatText)
 {
-    bool bCantFly = false;
-    bool bCantSwim = false;
-    bool bEquipChangeRing = false;
-
-    bool bMoveAtlans = false;
-    bool bMoveIcarus = false;
-
-    wchar_t szChatTextUpperChars[256];
-    wcscpy(szChatTextUpperChars, szChatText);
-    _wcsupr(szChatTextUpperChars);
-
-    short pEquipedRightRingType = (&CharacterMachine->Equipment[EQUIPMENT_RING_RIGHT])->Type;
-    short pEquipedLeftRingType = (&CharacterMachine->Equipment[EQUIPMENT_RING_LEFT])->Type;
-    short pEquipedHelperType = (&CharacterMachine->Equipment[EQUIPMENT_HELPER])->Type;
-
-    if (!GameLogic::Items::HasFlightEquipment(&CharacterMachine->Equipment[EQUIPMENT_HELPER],
-                                              &CharacterMachine->Equipment[EQUIPMENT_WING]) ||
-        pEquipedHelperType == ITEM_HORN_OF_UNIRIA)
+    // /move and the warp word: the equipment rules of the warp the text names (Data/Maps/Warps.json), with the
+    // warp's message. Level, zen and the other rules are the server's to check.
+    const GameLogic::Warps::Equipment equipment =
+        GameLogic::Warps::MakeEquipment(CharacterMachine->Equipment, MAX_EQUIPMENT);
+    const std::optional<std::string> blocked =
+        GameLogic::Warps::CheckChatWarp(szChatText, SEASON3B::CMoveCommandData::GetInstance()->GetMoveCommandDatalist(),
+                                        I18N::Game::Warp, g_WarpDatabase.GetList(), equipment);
+    if (!blocked)
     {
-        bCantFly = true;
+        return false;
     }
-    if (pEquipedHelperType == ITEM_HORN_OF_UNIRIA || pEquipedHelperType == ITEM_HORN_OF_DINORANT)
-    {
-        bCantSwim = true;
-    }
-    if (g_ChangeRingMgr->CheckMoveMap(pEquipedLeftRingType, pEquipedRightRingType))
-    {
-        bEquipChangeRing = true;
-    }
-
-    if ((wcsstr(szChatTextUpperChars, L"/MOVE") != NULL) ||
-        (wcslen(I18N::Game::Warp) > 0 && wcsstr(szChatTextUpperChars, I18N::Game::Warp) != NULL))
-    {
-        std::list<SEASON3B::CMoveCommandData::MOVEINFODATA*> m_listMoveInfoData;
-        m_listMoveInfoData = SEASON3B::CMoveCommandData::GetInstance()->GetMoveCommandDatalist();
-
-        auto li = m_listMoveInfoData.begin();
-
-        while (li != m_listMoveInfoData.end())
-        {
-            wchar_t cMapNameUpperChars[256];
-            wcscpy(cMapNameUpperChars, (*li)->_ReqInfo.szSubMapName);
-            _wcsupr(cMapNameUpperChars);
-
-            if (wcsstr(szChatText, ((*li)->_ReqInfo.szMainMapName)) != NULL ||
-                wcsstr(szChatTextUpperChars, cMapNameUpperChars) != NULL)
-                break;
-
-            li++;
-        }
-
-        if (li != m_listMoveInfoData.end())
-        {
-            if (wcsicmp((*li)->_ReqInfo.szMainMapName, I18N::Game::Atlans) == 0)
-            {
-                bMoveAtlans = true;
-            }
-            else if (wcsicmp((*li)->_ReqInfo.szMainMapName, I18N::Game::Icarus) == 0)
-            {
-                bMoveIcarus = true;
-            }
-        }
-    }
-
-    if (bCantSwim && bMoveAtlans)
-    {
-        g_pSystemLogBox->AddText(I18N::Game::YouCannotGoToAtlansWhileRidingAUnicorn, mu::ui::window::TYPE_SYSTEM_MESSAGE);
-        return true;
-    }
-
-    if ((bCantFly || bEquipChangeRing) && bMoveIcarus)
-    {
-        g_pSystemLogBox->AddText(I18N::Game::YouCanEnterIcarusOnlyWithWingsDinorantFenrirr, mu::ui::window::TYPE_SYSTEM_MESSAGE);
-        return true;
-    }
-
-    return false;
+    g_pSystemLogBox->AddText(Data::Maps::GetWarpMessageText(*blocked), mu::ui::window::TYPE_SYSTEM_MESSAGE);
+    return true;
 }

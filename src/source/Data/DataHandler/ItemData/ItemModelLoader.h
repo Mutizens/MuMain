@@ -26,11 +26,11 @@ inline bool NoLookExists(std::string_view)
 struct LookNames
 {
     LookExists renderStyle = NoLookExists;
-    LookExists itemEffect = NoLookExists;
+    LookExists effect = NoLookExists;
 };
 
 // Opens the .bmd file of every item model; `lookNames` checks the names of
-// the "renderStyle" and "itemEffect" values. The file of a shared model is
+// the "renderStyle" and "effect" values. The file of a shared model is
 // opened once, by its first item; the others use the data of that slot.
 void OpenModels(const LookNames& lookNames);
 
@@ -51,6 +51,10 @@ void SwapOpenedModels(int firstItemType, int secondItemType);
 // changes model files; the problems are returned, not kept for
 // TakeProblemMessage. Nothing happens before the game has its model slots.
 std::vector<ItemModelProblem> ReopenModels(std::span<const int> itemTypes, const LookNames& lookNames);
+
+// Opens the part model of the slot's name (PartModelSlots.h, design L28) from its entry into the slot, and loads its
+// textures; a missing entry, model file or texture is logged. `lookNames` checks its render style.
+void OpenPartModel(int modelType, const LookNames& lookNames);
 
 // The message for the player about the missing model files and textures
 // that OpenModels and OpenTextures found (all problems are already in the

@@ -20,7 +20,7 @@ fields, so it can be exchanged with the server (see [Item Sync](#item-sync)).
 | `Tooltips/Tooltip.json` | The item tooltip's shared texts and layouts: which stat and requirement lines a tooltip shows; see [Tooltip layouts](#tooltip-layouts) |
 | `Tooltips/GroundLabels.json` | The looks of the item names on the ground: the label styles and the standard rules; see [Ground labels](#ground-labels) |
 | `Tooltips/NameCases.json` | The cases each language declines item names in, for texts that name items with a case; see [Name forms](#name-forms) |
-| `Options/*.json` | The option definitions, one file per option group (luck so far); see [Item options](#item-options) |
+| `Options/*.json` | The option definitions, one file per option group (luck, the additional option and the excellent options so far); see [Item options](#item-options) |
 | `Options/OptionRules.json` | Not read by the game: which option definitions an item's data gives it, for the editor; see [Option rules](#option-rules) |
 | `Tooltips/OptionTexts.json` | The texts of the options' tooltip lines; see [Item options](#item-options) |
 | `Sync/KnownDifferences.json` | Not read by the game: the differences from the server that MuEditor's Item Sync marks as wrong in the client or wrong in the server; see [Item Sync](#item-sync) |
@@ -173,6 +173,7 @@ variants or option words. An online keyword need not select the same items offli
 | `statProfile` | The item's profile in the [item stat file](#item-stats-by-level): what its + level, excellent options, ancient set and option level add to its stats and requirements. `"default"` names the default. The [profile rules](#item-stats-by-level) of the item stat file say which profile an item's data gives it: in the shipped file `sceptre` for the items with the `sceptre` tag, `book` for summoner books, `shield` for shields, `weapon` for the other items with a weapon kind (not arrows and bolts), `armor` for helms, armour, pants, gloves and boots, `scroll` for the items of group 15 with requirements, `orb` for the items of group 12 with stat requirements (the orbs, crystals and the Dark Lord's scrolls), `helper` for the items of groups 13 and 14 with a base level requirement (`requirements.level`; the Transformation Ring's comes from `requirementsByLevel`, so it has the default), and a wing tier's profile for wings (`firstTierWing`, `secondTierWing`, `secondTierCape` for the second tier capes, `thirdTierWing`, `smallWing`). While an item has the profile its data gives, the bmd import and the item editor keep it matching (also when it moves an item to another number); a profile written in the file that differs from it stays as long as it differs: the Horn of Fenrir's data gives `helper`, and it names `"default"`. A left-out profile always follows the data; while the data gives one, the item has the default and loading warns about it, as for item files saved before the field. An item whose data stops giving its profile loses the profile's terms: a bow made one-handed, which is then no bow, loses the `weapon` profile's strength per option level |
 | `options` | The [option definitions](#item-options) the item can have, by name: `["luck"]`. The game reads only this list: an item without it has no options. An item file saved before the field has no lists, and the item editor keeps an empty list as it keeps any list that differs from the rules, so such a file needs its lists written into it (the shipped files have them). The [option rules](#option-rules) say which list an item's data gives it; while an item has that list, the bmd import and the item editor keep it matching (also when they move an item to another number), and a list written in the file that differs from it stays as long as it differs, an empty one too. Saving writes it in the order the game takes the definitions in (by type, then by name) |
 | `twoHanded` | Weapon needs both hands |
+| `maximumSockets` | How many socket slots for seed spheres the item can have, 0 to 5 (OpenMU's `MaximumSockets`); left out = 0, no socket item. The client shows and counts the socket options of items above 0. The bmd import keeps it |
 | `skill` | Skill the item gives |
 | `level` | Item level (the drop level); also used in price and damage calculations |
 | `durability`, `magicDurability` | Durability at item level 0; an item with `magicDurability` (staffs, sticks, books) uses it as its maximum durability instead |
@@ -180,15 +181,17 @@ variants or option words. An online keyword need not select the same items offli
 | `excellentBonus` | A fixed excellent bonus of damage and magic power instead of the [item stat file's](#item-stats-by-level) excellent term; left out = the term. The Chaos Dragon Axe has 15, the Chaos Nature Bow 30 and the Chaos Lightning Staff 25. The bmd import keeps it |
 | `excellentRaisesLevel` | `false`: excellent options do not raise the level requirement by the [item stat file's](#item-stats-by-level) `excellentLevelAdd`. Left out = they do. The shipped data has it on the Dragon Knight, Venom Mist, Sylphid Ray, Volcano, Sunlight and Storm Blitz armour, the Bone Blade, Explosion Blade, Soleil Scepter, Sylph Wind Bow, Grand Viper Staff and Storm Blitz Stick, the lucky items and the Horn of Fenrir. The bmd import keeps it |
 | `defense`, `magicDefense`, `blockRate` | Armor and shield values |
-| `attackType` | Attack type used by the client |
+| `attackType` | Which [ancient bonus](#item-options) an item of an ancient set has: 1 strength, 2 agility, 3 energy, 4 vitality, until the item sets link one |
 | `sellValue` | Value factor used by the price calculation of some items |
 | `buyPrice` | Fixed price; when set, it replaces the calculated price |
 | `requirements` | `level`, `strength`, `dexterity`, `energy`, `vitality`, `leadership`. The stat requirements of the orbs, crystals and scrolls (groups 12 and 15, without a slot) are the values the game asks for, as OpenMU stores them: their profiles keep them as they are. The original client's bmd files hold weights for them, which Import from bmd turns into the values and Export as bmd and Export as S6E3 turn back (the smallest weight that gives each value). Which ones convert follows the item's profile: a requirement it keeps as it is while the default grows it (an orb given the default profile holds weights like any item) |
 | `requirementsByLevel` | A requirement for each item level 0 to 15 (one number for all of them, or 16), instead of the [item stat file's](#item-stats-by-level) formula; above +15 the +15 value counts. The Orb of Summoning has `{"energy": [30, 60, 90, 130, 170, 210, 300, 500, 0, ...]}` and the Transformation Ring `{"level": [20, 20, 20, 50, ...]}`. The base value of that requirement is not used. The bmd import keeps it |
 | `classRequirements` | Per class (`darkWizard`, `darkKnight`, `fairyElf`, `magicGladiator`, `darkLord`, `summoner`, `rageFighter`): 0 = cannot use, otherwise the class level needed, 1 to 3 (first to third class; above 3 is a warning, as no character reaches it) |
 | `resistances` | `ice`, `poison`, `lightning`, `fire`, `earth`, `wind`, `water` |
+| `petStats` | Only for the Dark Lord's pets (`darkLordPet` tag): the formulas of their damage, attack speed and attack success rate, which the pet window shows and the command row's hint counts; see [Pet stats](#pet-stats). A client-only field (OpenMU keeps the Dark Raven's in its `ClassDarkLord` attribute relationships and has no Dark Horse damage); the bmd import keeps it |
 | `tradable`, `droppable`, `storable`, `sellable`, `personalShopSellable`, `repairable` | What a player may do with the item; see [Rules](#rules). Only `false` is written |
 | `droppableWhileRented`, `personalShopSellableWhileRented`, `sellableWhenRentalExpired` | What changes for a rented item; see [Rules](#rules) |
+| `mixStackable` | Several of the item count as one stack in a mix window; see [Rules](#rules). Only `true` is written. A client-only field (OpenMU has none; the server counts stacked items itself); the bmd import keeps it |
 
 ### Tags
 
@@ -213,6 +216,7 @@ can have several tags; the file lists them in the order below.
 | `ammunition` | Arrows and bolts |
 | `bloodCastleTicketPart` | Scroll of Archangel and Blood Bone |
 | `secondClassQuestItem`, `thirdClassQuestItem` | Class change quest items |
+| `needsHeroStatusQuest` | A scroll or crystal the client only asks the server to learn after the hero status quest (the third quest of the second class): Nova, Wizardry Enhance, Destruction, Multi-Shot and Recovery |
 | `summonerBook` | Summoner books |
 | `divineArchangelWeapon` | The Divine weapons of the Archangel |
 | `sceptre` | The Dark Lord's sceptres |
@@ -279,7 +283,7 @@ from it.
         {"id": "blankAfterOptions", "text": ""},
         {"section": "afterOptions"},
         {"text": "@expiredItem", "when": ["timed", "expired"], "color": "red"},
-        {"text": "{expireDate}", "when": ["timed", "!expired"], "color": "blue"}
+        {"text": "{expireDate}", "when": ["timed", "hasExpireDate"], "color": "blue"}
       ]
     },
     {"name": "noClassLines", "base": "default", "hide": ["classLinesBlank", "classLines"]}
@@ -353,6 +357,7 @@ The **states** a condition can name:
 | `classUsable` | On a line with `forEachClass`: the hero is that class at the level the item needs or above |
 | `boots`, `gloves` | Boots (group 11) or gloves (group 10) |
 | `expired` | A timed item whose time is up |
+| `hasExpireDate` | A timed item that isn't expired and whose end the server has sent (`D2 12`). The server sends the date a moment after the item, and only for the inventory, so a rented item in the Chaos Machine or in another player's shop shows its tooltip without the end |
 
 A **section** is a part of the tooltip the code still writes, and the lines
 of a layout go between them: the lines after a section come right after what
@@ -421,7 +426,8 @@ a translation in a language the game has no texts in (as for item names).
 
 Wings (capes included) and mounts with the `flying` tag let a character fly.
 An item at 0 durability does not count. Icarus requires flight equipment:
-without it the character cannot warp or move there, and in Icarus the last
+without it the character cannot warp or move there (a rule of the warp list,
+[warp-list.md](warp-list.md#equipment-rules)), and in Icarus the last
 flight equipment cannot be taken off, neither by dragging it nor by
 right-clicking it.
 
@@ -579,8 +585,9 @@ background (opaque black when left out) and bold.
   of its own: the first rule whose `when` holds, with the
   [conditions](#tooltip-layouts) of the tooltip lines. They are the level ladder
   of the original client: the set items, the divine archangel weapons, the
-  socket items, the excellent items (not the second- and third-tier wings and
-  capes), from +7, with a skill, luck or option, then by level. A tag is read
+  socket items, the excellent items (the `excellent` condition: active
+  excellent options, as for the name) and the Horn of Fenrir with a kind,
+  from +7, with a skill, luck or option, then by level. A tag is read
   from the item the drop is drawn as: the Weapon of Archangel at +0 to +2 is
   drawn as a divine archangel weapon. Without a rule that holds the label is
   white on black.
@@ -638,9 +645,10 @@ placeholder is one of:
   `Level`, `Strength`, `Dexterity`, `Vitality`, `Energy` and `Leadership`
   `required…` (what the item asks, after the Jewel of Harmony's and the sockets'
   strength and agility reductions) and `missing…` (what the hero lacks of it, 0
-  when nothing), and the item's add option (the potions', scrolls', seals' and
-  charms' effect in the game's ItemAddOption data): `addOptionValue1`,
-  `addOptionValue2` and `addOptionDuration`, a text such as "1 Hour"; the
+  when nothing), and the buff the item gives (the potions', scrolls', seals'
+  and charms' effect, [its values and duration](buff-data.md#values)):
+  `addOptionValue1`, `addOptionValue2` and `addOptionDuration`, a text such as
+  "1 Hour"; the
   hero's `heroLevel`; and for the [name lines](#name-lines) the item's `name`
   (its `name` in the item names' language), `levelPlusOne` (its level + 1),
   `bundleCount` (how many jewels or stones a bundle holds, as the game counts
@@ -721,6 +729,12 @@ Rented items (items with a rental time) can never be stored. For the rest:
 | `personalShopSellableWhileRented` | `true` | `false`: the item cannot be sold in a personal shop while it is rented |
 | `sellableWhenRentalExpired` | `false` | `true`: the item can be sold to an NPC once its rental time ran out, even when `sellable` is `false` |
 
+`mixStackable` (default `false`): in a mix window, the item's durability is
+how many of it there are, and items of another durability count as the same
+item, so a recipe can ask for a number of them. The potions the mixes take
+(Large Healing Potion, Small Complex Potion, Complex Potion), the Talisman of
+Luck, the three Cherry Blossom Branches and the Lucky Coin have it.
+
 An item the client does not know (no definition for its group and number)
 allows no action.
 
@@ -740,6 +754,32 @@ and are in the code (`GameLogic/Items/TradeRestrictions.cpp`,
 
 These checks only decide what the client allows. The server has its own
 checks; the design document lists how the flags map to OpenMU.
+
+### The trade change warning
+
+The trade window remembers some of the items the partner offers. When the
+partner takes one out and puts in a worse copy of the same type, the window
+marks it in red and the confirm button asks first (`CTrade::BackUpYourInven`,
+`CTrade::AlertYourTradeInven`). Which items it remembers is an item rule in
+`GameLogic/Items/TradeChangeWarning.cpp`:
+
+- the pets (13,0) to (13,4), up to the Dark Horse, and the Horn of Fenrir;
+- the Jewels of Bless, Soul, Life, Guardian and Chaos, and every packed
+  jewel or stone;
+- the wings (12,0) to (12,6) and (12,36) to (12,43), the capes (12,49) and
+  (12,50), and the Cape of Lord;
+- weapons and armor from +5;
+- anything with excellent options.
+
+Potions, boxes, tickets and the other items of groups 13 to 15 are not
+remembered. The original client compared with `>=` on two lines meant for
+one item each (the Jewel of Guardian and the Cape of Lord), so it
+remembered every item from (13,30) on and warned about a smaller stack of
+potions (#671).
+
+"Worse" is `CompareItem`: it compares the level, then the skill, the
+excellent options, the special options, the additional option, and last
+the durability.
 
 ## Item stats by level
 
@@ -822,7 +862,12 @@ defense and magic defense, and how its requirements grow. It is in a folder of i
     the drop level (without the item level) when it has one. A requirement the item
     does not have stays 0;
   - `strengthPerOptionLevel`: the strength requirement grows by this much per
-    option level (also when the item has no strength requirement).
+    level the additional option counts at (also when the item has no
+    strength requirement): none when no option turns on (no option linked,
+    or an option type that picks none), the value list's last level above
+    the list, as OpenMU adds it for the option the item has. The wings'
+    options, still code, count at their option level, the Horn of
+    Dinorant's (flags, not a level) at none.
 - **Profiles** (`profiles`) write only what differs from the default. A term
   a profile writes replaces the default's as a whole. An item names its
   profile with `statProfile`; an item without one has the default.
@@ -920,10 +965,13 @@ The option groups an item can have are data, as OpenMU's item option
 definitions: the files of `Data/Items/Options` hold the definitions, one
 file per option group, and each item names the ones it can have in its
 `options` list. Which of them an item has comes from the server: its item
-data turns them on (luck by the luck flag). Luck is in data so far; the
-additional option, the excellent, wing, harmony, guardian, socket and pet
-options and the ancient bonus are still code and move into data one group
-at a time.
+data turns them on (luck by the luck flag, the additional option by its
+level, the excellent options by the excellent byte, the ancient bonus by
+the ancient byte's bonus level). Luck, the additional options, the
+excellent options, the wings' options and the ancient bonus are in data so
+far; the Horn of Dinorant's options, the Wizard's rings', the harmony,
+guardian, socket and pet options and the ancient set options are still code
+and move into data one group at a time.
 
 ```json
 {
@@ -947,8 +995,24 @@ at a time.
   definition is in is a convention: its type says what it is.
 - `type`: which part of the server's item data turns its options on, as
   OpenMU's option types: `luck` is the luck flag, with one option without
-  a number. Each option group brings its type when it moves into data. An
-  item links at most one definition of a type.
+  a number; `option` is the additional option's level (the option byte's
+  low four bits, 1 to 15; Season 6 sends 1 to 4), its options numbered
+  (`"number": 0`) by the option type the server sends in the byte's high
+  four bits, their value by that level; `excellent` is the excellent byte,
+  its options numbered 1 to 6, each turned on by the byte's bit number - 1;
+  `ancientBonus` is the ancient byte's bonus level (its high four bits),
+  with one option without a number, its value by that level;
+  `ancientOption` is an ancient set's options, numbered from 1 (no
+  definition has it yet: the item sets bring them); `wing` is the second and
+  third tier wings' and the capes' options in the excellent byte, numbered
+  1 to 6 as excellent options (both read the excellent byte, which holds
+  wing options on wings and excellent options on every other item: of an
+  item that links both, the one its byte holds counts and the loader
+  reports the other, as for two definitions of one type; the loader also
+  reports wing options on a horn, an error, and on any other item that is
+  no wing, a warning). Each option group
+  brings its type when it moves into data. An item links at most one
+  definition of a type.
 - `displayName`: the definition's name by language, English first.
 - `openMu` and `server`: OpenMU's labels of the same definition (its GUID
   and its English name, which the exchange with the server will match by)
@@ -958,7 +1022,18 @@ at a time.
   and adds its value as it is (`add`), after the other additions
   (`addFinal`) or in per cent (`percent`). The value is an object:
   `{"values": 5}` is 5 at every level, `{"values": [4, 8, 12, 16]}` one
-  value per level from level 1, the last one also above the list. `text`
+  value per level from level 1, the last one also above the list.
+  `"levelType": "itemLevel"` takes the list by the item's + level from
+  level 0 instead (the wings' HP, mana and command). `per`
+  adds terms on the hero's attributes, each rounded down on its own:
+  `{"values": 0, "per": [{"attribute": "level", "divisor": 20}]}` is the
+  hero's level / 20 (`times` multiplies instead). The client reads `level`,
+  `totalLevel` (level plus master level) and `masterLevel`, the master
+  level only for a hero whose class has one (0 after a character is picked
+  until the server sends the new hero's); a term on another attribute
+  adds nothing. Such a value is computed again whenever
+  the tooltip or the stats ask, so it grows with the hero, and stops at 0
+  and 65535, what an option slot holds. `text`
   names its tooltip lines in `Tooltips/OptionTexts.json`, one name or a
   list in their order.
 
@@ -967,6 +1042,137 @@ of adding: luck's option fills the item's luck slot with its value, which
 the price and the mixes count as before and the character window adds up
 into the [critical damage rate](#critical-damage-rate). An attribute the
 client does not compute still shows its lines and adds nothing.
+
+`Options/Option.json` holds the additional options, as OpenMU's (all with
+OpenMU's server values: a 25 % chance, one per item):
+
+| Definition | Attribute | Value by level | Lines | Items |
+|---|---|---|---|---|
+| `physicalDamageOption` | `physicalBaseDmg` | 4, 8, 12, 16 | Additional Dmg | Groups 0 to 4 but arrows, bolts and magic swords |
+| `physicalAndWizardryDamageOption` | `baseDamageBonus` | 4, 8, 12, 16 | Additional Dmg, Additional Wizardry Dmg | Magic swords |
+| `wizardryDamageOption` | `wizardryBaseDmg` | 4, 8, 12, 16 | Additional Wizardry Dmg | Group 5 but the summoner's books |
+| `curseDamageOption` | `curseBaseDmg` | 4, 8, 12, 16 | Additional Curse Spell | The summoner's books |
+| `defenseRateOption` | `defenseRatePvm` | 5, 10, 15, 20 | Additional defense rate | Shields |
+| `defenseOption` | `defenseBase` | 4, 8, 12, 16 | Additional defense | Groups 7 to 11 |
+| `jewelryHealthRecovery` | `healthRecoveryMultiplier` (per cent) | 1, 2, 3 | Automatic HP recovery | The rings 13/8, 13/9, 13/21 to 13/23 and the pendants 13/12, 13/13, 13/25 to 13/27 |
+| `ringOfMagicMana` | `maximumMana` (per cent) | 1, 2, 3 | Max mana increased by | The Ring of Magic (13/24) |
+| `pendantOfAbilityAg` | `maximumAbility` (per cent) | 1, 2, 3 | Max AG increased by | The Pendant of Ability (13/28) |
+
+The lists end where Season 6 does; a level above a list counts as its
+last value, and a longer list gives a server that sends more its own
+values. A magic sword's one option fills one slot and shows two lines. The
+other items of group 13 (the Transformation Rings, the quest items, Loch's
+Feather and the others) have no additional option, as on OpenMU. The
+Horn of Dinorant keeps its option flags in code until it moves into data.
+
+`Options/Wings.json` holds the wings' options, as OpenMU's (`Wings.cs`):
+one additional option definition per wing, named after it, and the wing
+options of the excellent byte. Each wing's additional option is the option
+type the server sends, numbered as OpenMU numbers it; a type the wing has
+no option for gives none (the client before gave the first tier wings and
+the Cape of Lord their option for any type). Damage, wizardry, curse and
+defense are +4 to +16, recovery 1 to 4 %, and damage adds after the others
+(`addFinal`, as OpenMU); OpenMU's server values: a 25 % chance, one per
+item.
+
+| Definition | Wing | Option types |
+|---|---|---|
+| `wingsOfElf` | 12/0 | 0 recovery |
+| `wingsOfHeaven`, `wingsOfCurse` | 12/1, 12/41 | 0 wizardry |
+| `wingsOfSatan` | 12/2 | 0 damage |
+| `wingsOfSpirits` | 12/3 | 0 damage, 2 recovery |
+| `wingsOfSoul` | 12/4 | 0 recovery, 2 wizardry |
+| `wingsOfDragon`, `capeOfFighter` | 12/5, 12/49 | 0 recovery, 2 damage |
+| `wingsOfDarkness` | 12/6 | 0 wizardry, 2 damage |
+| `wingsOfDespair` | 12/42 | 0 curse, 2 wizardry |
+| `capeOfLordOption` | 13/30 | 0 damage |
+| `wingOfStorm`, `wingOfIllusion`, `capeOfEmperor`, `capeOfOverrule` | 12/36, 12/38, 12/40, 12/50 | 0 recovery, 2 defense, 3 damage |
+| `wingOfEternal` | 12/37 | 0 recovery, 2 defense, 3 wizardry |
+| `wingOfRuin` | 12/39 | 0 recovery, 2 wizardry, 3 damage |
+| `wingOfDimension` | 12/43 | 0 recovery, 2 curse, 3 wizardry |
+
+The wing options (type `wing`, a 10 % chance, one per item on OpenMU):
+
+| Definition | Wings | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| `secondTierWing` | 12/3 to 12/6, 12/42 | Max HP +50 to +125 | Max mana +50 to +125 | Ignore defense 3 % | Max AG +50 | Attack speed +5 |
+| `capeOfFighterWing` | 12/49 | Max HP | Max mana | Ignore defense 3 % | – | – |
+| `capeOfLord` | 13/30 | Max HP | Max mana | Ignore defense 3 % | Command +10 to +85 | – |
+| `thirdTierWing` | 12/36 to 12/40, 12/43, 12/50 | Ignore defense 5 % | Reflect damage 5 % | Full life recovery 5 % | Full mana recovery 5 % | – |
+
+HP, mana and command go by the item's + level (`"levelType": "itemLevel"`,
+16 values from +0). The second tier wings' AG and attack speed are the
+client's: OpenMU's "2nd Wing Options" have the first three only, and Season
+6 never applied the two; the client keeps them, so the exchange shows them
+as the client's. The Cape of Fighter keeps the first three in a definition
+of its own, as before; it and `secondTierWing` both carry OpenMU's "2nd Wing
+Options" label. The wing options take their slots before the skill and luck,
+as before, and wings with wing options are not excellent (see below).
+
+`Options/Excellent.json` holds the excellent options, as OpenMU's (OpenMU's
+server values: a 0.1 % chance, two per item). Each option is the byte's bit
+number - 1; the tooltip lists them from number 6 down, as before.
+
+| Number | `excellentDefense` | `excellentPhysicalAttack` / `excellentWizardryAttack` |
+|---|---|---|
+| 1 | `moneyAmountRate` 30 %: Zen after hunting | `manaAfterMonsterKillMultiplier` 8: Mana after hunting (mana / 8) |
+| 2 | `defenseRatePvm` 10 %: Defense success rate | `healthAfterMonsterKillMultiplier` 8: Life after hunting (life / 8) |
+| 3 | `damageReflection` 5 % | `attackSpeedAny` +7 |
+| 4 | `armorDamageDecrease` 4 % | `physicalBaseDmgIncrease` / `wizardryBaseDmgIncrease` 2 % |
+| 5 | `maximumMana` 4 % | `physicalBaseDmg` / `wizardryBaseDmg` + level / 20 |
+| 6 | `maximumHealth` 4 % | `excellentDamageChance` 10 % |
+
+The client's stats add the damage and wizardry per cent, the defense rate
+per cent and level / 20 with the definitions' values; the server computes
+the other options (the attack speed among them), whose lines the tooltip
+shows.
+
+The defensive options go to groups 6 to 11 and the rings 13/8, 13/9 and
+13/21 to 13/24; the physical attack options to groups 0 to 4 and the
+pendants 13/13, 13/26 and 13/28; the wizardry attack options to group 5
+(the summoner's books too, whose stats add them to the curse damage, a
+known difference from OpenMU) and the pendants 13/12, 13/25 and 13/27.
+Arrows and bolts have none, as on Season 6 and OpenMU.
+
+The Zen option is +30 %, Season 6's value; OpenMU has +40 %. "Level / 20"
+divides level plus master level (`totalLevel`), rounded down, as the
+Season 6 servers and OpenMU do; the client before divided the hero's level
+only, so a level 400 hero with 200 master levels now gets +30, not +20.
+
+"Excellent" (the name's prefix and green colour, the excellent +15
+durability, the tooltip state `excellent`, the ground label's excellent
+style, the excellent stat bonus and level requirement) means an active excellent option: the item links an
+excellent definition with an option its byte turns on. Wings with wing
+options use the byte for those, and the Horn of Fenrir for its kind
+(Destroy, Protect, Illusion), so they are not excellent by it; the Horn of
+Fenrir with a kind keeps the ground label's excellent style, as in the
+original client (a rule of the [ground labels](#ground-labels) only it
+meets: the other horns' byte is never set). The mixes, the MU
+Helper's excellent pick-up, the excellent glow, the durability per cent and
+the drop level's excellent bonus still read the byte. The durability per
+cent (what wear takes off the stats) reads it only for weapons, shields
+and armour, whose byte holds excellent options; wings pass no excellent
+flags to it.
+
+`Options/Ancient.json` holds the ancient bonus, as OpenMU's "Ancient Bonus
+of Total Strength" and the others: an item of an ancient set raises a stat
+by its bonus level, +5 at level 1 and +10 at level 2.
+
+| Name | Attribute | Value | `attackType` |
+|---|---|---|---|
+| `ancientBonusStrength` | `totalStrength` | `[5, 10]` | 1 |
+| `ancientBonusAgility` | `totalAgility` | `[5, 10]` | 2 |
+| `ancientBonusEnergy` | `totalEnergy` | `[5, 10]` | 3 |
+| `ancientBonusVitality` | `totalVitality` | `[5, 10]` | 4 |
+
+No item links them: until the item sets link a bonus to each item of a
+set, the item's `attackType` picks the definition by these names (the last
+column), as the code before them picked the stat. The attribute decides the
+stat the bonus adds to (strength, agility, energy, vitality; another one
+adds nothing), and the value list its value; a bonus level above the list
+takes its last entry (servers send 1 and 2; the ancient byte holds up to
+15). The elemental rings and pendants keep their second line,
+"Increase Attribute Damage", in code until the item sets.
 
 `Tooltips/OptionTexts.json` holds the lines' texts:
 
@@ -982,8 +1188,11 @@ client does not compute still shows its lines and adds nothing.
 }
 ```
 
-`{value}` is the option's value at the item's level (luck's is 5). The
-lines are in the UI's language, English where a text has no translation.
+`{value}` is the option's value at the item's level (luck's is 5), and
+`{divisor}` the divisor of its first term that has one: the excellent
+"+level/{divisor}" shows the 20 of its `{"attribute": "level", "divisor":
+20}`, and "+Mana/{value}" the 8 of the mana option. The lines are in the
+UI's language, English where a text has no translation.
 
 ### Critical damage rate
 
@@ -1047,20 +1256,117 @@ As with the rate, the buff counts when the hero has the skill, with the
 hero's energy and command; a buff from a party member is counted only that
 way, since its value comes from that member's energy and command.
 
+### Command
+
+A Dark Lord's command row in the character window has a hint too: with the
+pointer over the row, it lists what the command adds. The attack rate follows
+the server's formula (OpenMU's `ClassDarkLord`), the pets their
+[pet stats](#pet-stats), and the guild size the original client's rule, which
+its guild window shows. With the shipped data:
+
+| Part | Adds | Rule |
+|---|---|---|
+| Attack rate (PvM) | 1 per 10 command | server |
+| Dark Raven damage | 1 per 8 command to the minimum, 1 per 4 to the maximum | pet stats (the server's) |
+| Dark Raven attack speed | 1 per 50 command | pet stats (the server's) |
+| Dark Horse damage | 1 per 10 command to the minimum; the maximum is 150 % of the whole minimum | pet stats (the client's) |
+| Dark Horse attack speed | 1 per 50 command | pet stats (the client's) |
+| Guild members as guild master | 1 per 10 command on top of 1 per 10 levels, at most 80 together | client |
+
+The command counts with what items and buffs add to it, as on the server. A
+part that adds nothing has no line, and without any part the row has no hint.
+A pet's line shows each stat with the command less the stat without it, with
+the pet's level and the hero's strength, so a share of the whole minimum (the
+Dark Horse's maximum) comes out as the pet window shows it. The guild line
+shows only the members the command adds, so near the cap of 80
+it adds less, and at the cap nothing. The guild window shows the whole limit:
+1 per 10 levels for every class, plus the Dark Lord's command, including
+bonuses from items and buffs, at 1 member per 10 command.
+
+The client's rules are not the server's. OpenMU does not check the guild size,
+so a server can allow more members. It has no Dark Horse damage or attack
+speed either: the command reaches the horse through the Earthshake skill, whose
+damage bonus counts 1 per 5 command.
+
+The hint names the pets by their item names (`{item:13,5}`, `{item:13,4}`),
+so it follows the language, "Translate item names" and the item editor's
+names. It shows the command's part only, so the pet window can show more: it
+also adds the right-hand weapon's pet damage percentage (a scepter's) to the
+Dark Raven's damage. The hint leaves out what the command adds elsewhere:
+Increase Critical Damage's 1 per 25 command shows in the damage line's hint
+while the buff is on, and the server's own parts (AG, SD, the Fenrir's damage)
+are not counted by the client.
+
+The breakdown is a hint rather than lines under the command row, as the other
+attributes have: the row is the window's last, with no room under it.
+
+### Pet stats
+
+The Dark Raven's and the Dark Horse's damage, attack speed and attack
+success rate, which the pet window shows, are formulas in their items' `petStats`. The game reads the
+Dark Raven's (13,5) for the raven and the Dark Horse's (13,4) for the horse:
+
+```json
+"petStats": {
+  "minimumDamage": {"perPetLevel": 5, "strengthDivisor": 10, "commandDivisor": 10},
+  "maximumDamage": {"minimumPercent": 150},
+  "attackSpeed": {"add": 20, "perPetLevel": 4, "petLevelDivisor": 5, "commandDivisor": 50}
+}
+```
+
+Each of `minimumDamage`, `maximumDamage`, `attackSpeed` and `attackSuccess` is
+
+`add` + pet level × `perPetLevel` / `petLevelDivisor` + strength /
+`strengthDivisor` + command / `commandDivisor` + minimum damage ×
+`minimumPercent` / 100,
+
+with each division rounded down. A divisor of 0 leaves its term out, and a
+left-out term is 0 (`petLevelDivisor`: 1). Strength and command count with
+what items and buffs add to them. The minimum damage comes first, so the
+other formulas can take a share of it. Each stat is limited to 0–65,535, the range the
+pet window supports. The shipped
+Dark Raven has OpenMU's `ClassDarkLord` formulas (180 + 15 per level +
+command / 8 to 200 + 15 per level + command / 4, attack speed 20 + level × 4
+/ 5 + command / 50); the shipped Dark Horse has the original client's (strength
+/ 10 + command / 10 + 5 per level, its maximum 150 % of that, and the raven's
+attack speed). The shipped attack success rate is 1,000 plus 16 per pet
+level for both pets. A missing attack success formula evaluates to zero.
+Command contributions to custom attack success formulas appear in the hint.
+OpenMU defines the raven formulas on the character class, so
+the item exchange omits `petStats`.
+
+Loading and the item checks report a value that is not a whole number, an
+unknown name, a negative divisor or share, a per level term with a level
+divisor of 0, a share of the minimum damage in the minimum damage, and pet
+stats on an item without the `darkLordPet` tag. A tagged item with missing or
+empty pet stats also produces a warning. The Item Basics window edits
+them under **Pet stats**, for items with that tag or with pet stats.
+
 ### Option rules
 
 `Options/OptionRules.json` says which definitions an item's data gives it.
-The game does not read it: the editor writes the items' lists from it.
+The game does not read it: the editor writes the items' lists from it (Item
+Options' **Rules** tab edits it).
 
 ```json
 {
   "formatVersion": 1,
   "rules": [
     {"options": [], "tags": ["ammunition"]},
-    {"options": ["luck"], "group": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]},
+    {"options": ["luck", "physicalAndWizardryDamageOption", "excellentPhysicalAttack"], "tags": ["magicSword"]},
+    {"options": ["luck", "physicalDamageOption", "excellentPhysicalAttack"], "group": [0, 1, 2, 3, 4]},
+    {"options": ["luck", "curseDamageOption", "excellentWizardryAttack"], "group": [5], "tags": ["summonerBook"]},
+    {"options": ["luck", "wizardryDamageOption", "excellentWizardryAttack"], "group": [5]},
+    {"options": ["luck", "defenseRateOption", "excellentDefense"], "group": [6]},
+    {"options": ["luck", "defenseOption", "excellentDefense"], "group": [7, 8, 9, 10, 11]},
     {"options": ["luck"], "group": [12], "numbers": [0, 1, 2, 3, 4, 5, 6, 41, 42, 49]},
     {"options": ["luck"], "slot": ["wings"], "wingTier": ["third"]},
-    {"options": ["luck"], "group": [13], "numbers": [30]}
+    {"options": ["luck"], "group": [13], "numbers": [30]},
+    {"options": ["jewelryHealthRecovery", "excellentDefense"], "group": [13], "numbers": [8, 9, 21, 22, 23]},
+    {"options": ["ringOfMagicMana", "excellentDefense"], "group": [13], "numbers": [24]},
+    {"options": ["jewelryHealthRecovery", "excellentWizardryAttack"], "group": [13], "numbers": [12, 25, 27]},
+    {"options": ["jewelryHealthRecovery", "excellentPhysicalAttack"], "group": [13], "numbers": [13, 26]},
+    {"options": ["pendantOfAbilityAg", "excellentPhysicalAttack"], "group": [13], "numbers": [28]}
   ]
 }
 ```
@@ -1073,8 +1379,9 @@ more: `numbers`, item numbers (with `group`), and a tag with `!` before it
 shipped rules give luck to the items the client gave it before: groups 0
 to 11 but arrows and bolts, the wings 12/0 to 12/6, 12/41 and 12/42, the
 Cape of Fighter (12/49), the Cape of Lord (13/30) and the third tier
-wings. A test checks that every shipped item's list is the one its rules
-give.
+wings; and the additional and excellent options above. Since the first
+rule counts, a rule lists all of its items' definitions. A test checks
+that every shipped item's list is the one its rules give.
 
 **Problems** (see [Loading and errors](#loading-and-errors)). Fatal: a
 file that cannot be read or is no JSON, a missing or newer
@@ -1082,17 +1389,35 @@ file that cannot be read or is no JSON, a missing or newer
 English) or `options`, a type the game does not know, a name used twice,
 an option without `attribute` or with none or more than one of `add`,
 `addFinal` and `percent`, a value that is no object of whole numbers from
-0 to 65535 or that has `perLevel`, a number used twice in a definition, a
-luck definition with more than one option or a numbered one, OpenMU
+0 to 65535 or that has `perLevel`, a term (`per`) without `attribute` or
+without exactly one of `times` and `divisor` (whole numbers from 1), a
+number used twice in a definition, an additional option's number above 15,
+an excellent or wing option's number outside 1 to 6, a `levelType`
+other than `itemLevel`, an ancient set option's
+number below 1, a luck or ancient bonus definition with more than one
+option or a numbered one, OpenMU
 labels or server values of the wrong kind, and a rule naming a
 definition that does not exist or a condition it does not have. Errors:
 an item linking a definition that does not exist (the link is left out)
-or two of one type (the later one is left out), an option naming a text
+or two of one type (the one left out is named), wings or a horn
+mount linking excellent options (the excellent byte of wings holds their
+wing options, the Horn of Fenrir's its kind; no horn is excellent), a
+horn mount linking wing options, an option naming a text
 the texts do not have, and a text without English or with a placeholder
-other than `{value}` (the lines that name it are left out). Warnings:
-unknown fields, an attribute the client does not compute, a definition no
-item and no rule links, a text no option names and a text in a language
-the game has no texts in.
+other than `{value}` and `{divisor}` (the lines that name it are left
+out). Warnings:
+unknown fields, an attribute the client does not compute, a term on a hero
+attribute the client does not read, a `levelType` on one value (it is
+left out), a list longer than its levels (more than 15 values, or 16 by the item's level: the rest is never used), an item that is no wing linking wing options (its excellent
+byte holds excellent options), a text with `{divisor}` on an option
+without a term that has a divisor (the line shows 0 there) or with several
+(it shows the first one's), a definition no
+item and no rule links (but the four ancient bonus definitions the item's
+`attackType` picks), an item linking an ancient
+bonus or set options (the link does nothing), an ancient bonus name
+`attackType` picks that no `ancientBonus` definition has (those items show
+and add no bonus), a text no option names and a text in a language the
+game has no texts in.
 
 ---
 
@@ -1176,6 +1501,8 @@ item and the field (**Copy text** copies it). All problems are also written to
   stat profile has no excellent term for its damage or magic power (the
   bonus takes the term's place, so it does not count there)
 - `excellentRaisesLevel: false` on an item without a level requirement
+- an `attackType` above 4: it picks no [ancient bonus](#item-options)
+  (1 strength, 2 agility, 3 energy, 4 vitality), so the item has none
 - a `requirementsByLevel` entry next to a base value of the same requirement
 - a name in a language the game has no UI texts for (it is never shown)
 - no `statProfile` on an item the profile rules give one, as in item files
@@ -1193,7 +1520,8 @@ broken item data fails its checks.
 Which 3D model an item shows is set in `src/bin/Data/Items/Models/`, one
 file per item group with the same file names as the item files, and
 `SharedModels.json` with the models that several items use (see
-[Shared models](#shared-models)). They are separate from the item files
+[Shared models](#shared-models)) and `PartModels.json` with the models
+that are drawn with items but are no items (see [Part models](#part-models)). They are separate from the item files
 because they only matter to the client; the item files hold what client
 and server share.
 
@@ -1227,9 +1555,11 @@ and server share.
 | `ground` | How the item lies on the ground, see below. Optional. |
 | `glow` | How the item glows, see below. Optional. |
 | `renderStyle` | The look of the model when it is more than a plain textured model, see below. Optional. |
-| `itemEffect` | What the model does before it is drawn (sprites and particles on its bones, a pulsing glow mesh, ...), see below. Optional. |
+| `renderStyleValues` | The values the item sets for the fields of its render style that each item sets, by their names: `{"color": [0.9, 0.1, 0.2]}`; see [Render styles and effects](#render-styles-and-effects). Optional. |
+| `effect` | What the model does before it is drawn (sprites and particles on its bones, a pulsing glow mesh, ...), see below. Optional. |
+| `effectValues` | The values the item sets for the fields of its effect that each item sets, like `renderStyleValues`. Optional. |
 | `cloth` | `true` for capes that are worn as cloth: when one is put on or taken off, the character's cloth is deleted, so the next cape builds its own. Optional. The flag does not make a cape cloth; which capes are drawn as cloth, and how, is still decided in code. |
-| `material` | `{ "specular": 0.5 }`: the strength of the highlight under Enhanced lighting, 0 (none) to 1; see [enhanced-look.md](enhanced-look.md). Optional. |
+| `material` | `{ "specular": 0.5, "roughness": 0.4, "metallic": 1 }`: `specular` is the strength of the highlight under Enhanced lighting, 0 (none) to 1; see [enhanced-look.md](enhanced-look.md). `roughness` and `metallic` (0 to 1, glTF's metallic-roughness values) are for a surface shading that uses them (a frame extension's `AdjustSurfaceMaterial`); the built-in shading ignores them. Each is optional. |
 
 `inventory` and `ground` hold these values; a missing value has the
 default, which is the look of items without values of their own:
@@ -1265,9 +1595,11 @@ names from the glow color list, see below.
 | `level` | The level the item glows like instead of its own: one level, e.g. `8` for jewels and `0` for wings, or a list of 16, one for each item level from 0 to 15 (arrows, Devil's Square items). Levels above 15 do not glow. | its level |
 | `color` | Color of the glow of items +7 and up. | `orange` |
 | `meshes` / `hiddenMesh` | The glow is only on these meshes (`[0, 1]`), or on all meshes but this one (`1`). | all meshes |
+| `glowAgainInWhite` | The glow of items +7 and up draws this mesh again after the others, in white light, and what is drawn after it glows on that mesh (the Deadly Staff: `1`). | none |
 | `shineColor` | The extra shine of items +11 and up tints the light of the item with this color. | `white` |
 | `shineWhite` | `true`: the shine is plain white instead. | `false` |
 | `shineMeshes` / `shineHiddenMesh` | Like `meshes` / `hiddenMesh`, for the shine and for the glow of ancient items. | all meshes |
+| `shineBelowPlus3` | The shine of items +0 to +2, a name from the shine list (see below): `"seal"`. | none: drawn plainly |
 | `ancientColor` | Color of the glow of ancient items. | `azure` |
 | `excellent` | `false`: excellent items do not glow (wings and capes). | `true` |
 | `excellentMesh` | The excellent glow is only on this mesh. | all meshes |
@@ -1290,6 +1622,26 @@ writes the file in this form, one color a line.
 The glow of monsters, and of the event models that level variants are
 drawn with, is still set in code; changing the list does not change them.
 
+The shines below +3 are named in `src/bin/Data/Effects/Shines.json`. At +0
+to +2 an item whose glow names one is drawn in its light times `light` (left
+out: in the light the model has), then each pass draws glowing on the shine
+meshes, in the shine color times its `brightness` and `opacity`: `kind`
+`texture` with the meshes' own texture, `reflection` with a reflection that
+moves as its `motion` says (the [motions of a look's layer](#render-styles-and-effects),
+`slowDrift` when left out). `opacity` and `brightness` are 1 when left out.
+
+```json
+{ "formatVersion": 1, "shines": [
+  { "name": "seal", "light": 0.9, "passes": [
+    {"kind": "reflection", "motion": "fastSweep", "opacity": 1.5, "brightness": 1.5},
+    {"kind": "reflection", "motion": "swirl"} ] } ] }
+```
+
+The shipped list has `harmony` (the Jewel of Harmony, the Moonstone Pendant
+and the Illusion Sorcerer Covenant), `seal` (the Seals and Master Seals) and
+`cursedCastleWater`. A name a glow uses that is not in the list stops the
+start with a message.
+
 `renderStyle` names the look of models that are more than a plain textured
 model: chrome layers, glowing or animated meshes, a texture of their own
 for the inventory, ...
@@ -1299,7 +1651,7 @@ for the inventory, ...
 ```
 
 A render style is a named look in `Data/Effects/RenderStyles.json` (see
-[Render styles and item effects](#render-styles-and-item-effects)), or one
+[Render styles and effects](#render-styles-and-effects)), or one
 still in code, listed at the end of
 `src/source/Render/Items/ItemRenderStyles.cpp`; the looks move from the code
 into the file step by step, and the game looks a name up in the file first.
@@ -1312,11 +1664,15 @@ one mesh), `onlyMesh0WithoutSkin`, `onlyMesh1WithoutSkin` and
 mesh, without the character skin). An item without `renderStyle` is drawn
 plainly; a new look is made in the [Style Editor](#style-editor).
 
-Most styles fit any item. The ones that pick a mesh, a texture or a color
-for each of their items only know those items and draw other items
-plainly: `violentWindToEternalWingHelm`, `…Armor` and `…Pants` (items 39
-to 44), `socketSeed`, `socketSeedSphere`, `characterCard` and
-`divineAndSuccubusSkin`.
+Most styles fit any item. A look picks a mesh, a texture or a color for
+each of its items with the values each item sets (see
+[Render styles and effects](#render-styles-and-effects)):
+`violentWindToEternalWingHelm`, `…Armor` and `…Pants` (items 39 to 44) the
+inventory mesh or texture of each set, `divineAndSuccubusSkin` and
+`luckyItem` theirs, `socketSeed` and `socketSeedSphere` the color of the
+seed, `characterCard` the glow texture of the card, and `sylphWindBow` the
+glow texture, scroll and light of each weapon. An item that sets no values
+draws the look's defaults.
 
 Some styles only apply to some drawings, and the model is drawn plainly
 otherwise: `runeBlade`, `greatScepter`, `grandSoulShield`, the
@@ -1326,21 +1682,18 @@ only in the hands of the Metal Balrog and the Orc Archer of Doom,
 `helperNpcPlate` only on the helper NPCs (Luke and Leo the Helper, Helper
 Ellen; in the code the flag of a PC room look, which no player gets).
 
-A few styles also shine below +3: the model is drawn with the light of the
-item scaled, then with two shine passes. `sealOfAscension`, `sealOfWealth`
-and `sealOfSustenance` (the seals, light at 0.9), `illusionSorcererCovenant`
-and `harmonyShine` (the Jewel of Harmony and the Moonstone Pendant, which
-are drawn plainly otherwise), and `cursedCastleWater`.
+How an item shines below +3 is no part of its style: its glow names the
+shine (`shineBelowPlus3`, see the glow values above).
 
-`itemEffect` names what the model does before it is drawn:
+`effect` names what the model does before it is drawn:
 
 ```json
-{ "number": 37, "file": "Data/Item/wing09.bmd", "textureFolders": ["Item"], "itemEffect": "wingOfEternal" }
+{ "number": 37, "file": "Data/Item/wing09.bmd", "textureFolders": ["Item"], "effect": "wingOfEternal" }
 ```
 
-Each item effect is code with a name; the names are listed at the end of
-`src/source/Render/Items/ItemEffects.cpp`. An item effect runs every frame
-before the model is drawn and can:
+An effect is a named look in `Data/Effects/Effects.json` (see
+[Render styles and effects](#render-styles-and-effects)). An effect runs
+every frame before the model is drawn and can:
 
 - place sprites, particles and lightning on bones of the model, so they
   follow its animation (the Devil's Key and Invitation, Rena, the wings of
@@ -1349,13 +1702,23 @@ before the model is drawn and can:
   `wingsOfSoul`, `redSpirit`, `staffOfKundun`, `divineSet`), a mesh hidden
   by level (`hiddenMeshByLevel` of the Siege Potion and the Contract,
   `hideMesh1`), the level potions glow like (`potion`: +7 at every level
-  above 0);
-- draw the model itself instead of the usual drawing (the Dark Lord's
-  scrolls, `fruits`, `spirit`, `firecracker`, `gmGift`,
-  `meshesPerLevel`).
+  above 0).
 
-Items with the same item effect share it. The socket seeds and spheres and
-zen have no item effect; they glow like level 0 (`"glow": {"level": 0}`), whatever
+The glow values of 39 weapons, shields, wings and orbs are effects as
+well: `pulsingGlow` (a glow mesh, or `"all"`, whose strength waves),
+`flickeringGlow`, `glowingMesh`, `shimmeringGlow` and `shimmeringPulse`
+(a glow that jumps over the texture), `scrollingDown` (the Bill of Balrog)
+and `hideMesh2` / `hideMesh1` (the Rune Blade, the Elemental Mace and Shield,
+the Dragon Spear). They apply on every drawing, on the ground too, and a
+held item's shadow leaves out the mesh its effect hides.
+
+An effect never draws the model: the looks that draw their model
+themselves are render styles that draw alone (the Dark Lord's scrolls,
+`fruits`, `spirit`, `firecracker`, `gmGift`, `meshesPerLevel`), and
+`billOfBalrog` draws an extra pass before the model.
+
+Items with the same effect share it. The socket seeds and spheres and
+zen have no effect; they glow like level 0 (`"glow": {"level": 0}`), whatever
 their level.
 
 The effects of the event models that level variants are drawn with stay in
@@ -1412,7 +1775,7 @@ The problems are:
 | `noneBlendMeshes` has a mesh number the model does not have. | warning |
 | A `glow` value names a mesh the model does not have; that glow is not drawn (a hidden mesh: the glow is on all meshes). | warning |
 | `renderStyle` names a style that does not exist; the model is drawn plainly. | warning |
-| `itemEffect` names an item effect that does not exist; the model is drawn without it. | warning |
+| `effect` names an effect that does not exist; the model is drawn without it. | warning |
 
 A model file can be in the formats of the Season 6 client (BMD versions
 10 and 12) or in the encrypted format of later seasons' models (version
@@ -1426,7 +1789,7 @@ with `hid` are not drawn, so their texture is not loaded.
 On Linux the game itself hands out the copied text, so it may only be
 pastable while the game runs. The text is in `MuError.log` as well.
 
-### Render styles and item effects
+### Render styles and effects
 
 The render styles that are data are in `Data/Effects/RenderStyles.json`: a
 format version, the kind, the folders the [Style Editor](#style-editor) sorts
@@ -1457,21 +1820,59 @@ drawing hands the look.
 
 | Field | Values |
 |---|---|
-| `kind` | `texture`: the mesh's own texture, or the layer's; `reflection`: a reflection that moves over the mesh (chrome) |
+| `kind` | `texture`: the mesh's own texture, or the layer's; `reflection`: a reflection that moves over the mesh (chrome); `flatColor`: the mesh in the light alone, without a texture; `glowOnly`: the mesh's texture added as glow alone, as the monsters' glow passes draw (a mesh whose texture has an alpha channel, or the glow mesh, is not drawn) |
 | `motion` | How a reflection moves: `slowDrift` (left out), `fastSweep`, `followsLight`, `swirl`, `strongSwirl`, `stripes`, `verySlowDrift`, `oilSheen`, `stillShine` |
-| `blend` | `normal` (left out), `glow` (added to what is below), `asDrawing` (the drawing's own: a doppelganger draws see-through) |
-| `meshes` | Left out: every mesh, with the model's texture scripts, without the item's hidden mesh; `"allEvenHidden"`: every mesh, the hidden one too; `[0, 2]`: those meshes; `{"allBut": [2]}`: every mesh but those |
+| `where` | Where a reflection goes: `over` the texture (left out), or `underHoles`: on a mesh whose texture has holes, drawn before the texture, solid and on both faces, so it fills the holes (the Magic Gladiator sets); over a texture without holes, a glowing mesh and a see-through item it goes over with its blend. A look with such a layer draws mesh by mesh, every layer of a mesh before the next mesh, and the layer leaves the light as it found it |
+| `blend` | `normal` (left out), `glow` (added to what is below), `darken` (darkens what is below, the Pumpkin of Luck's reflection), `asDrawing` (the drawing's own: a doppelganger draws see-through) |
+| `meshes` | Left out: every mesh, with the model's texture scripts, without the item's hidden mesh; `"allEvenHidden"`: every mesh, the hidden one too; `[0, 2]`: those meshes; `{"allBut": [2]}`: every mesh but those; `"none"`: no mesh, a layer that draws nothing, the default of a layer the values of some items turn on |
 | `texture` | A texture file under `Data` (`Effect/Chrome01.jpg`) instead of the mesh's own: a `.jpg` or a `.tga`, which the game reads from its `.OZJ` or `.OZT` file |
-| `light` | The light the layer is drawn in: `[red, green, blue]`, or `{"tint": [red, green, blue]}`, the item's light times those; each a number or a shape. It stays for the layers after it, and `{"tint": [1, 1, 1]}` is the item's light again. Left out: the light the layer before left |
+| `light` | The light the layer is drawn in: `[red, green, blue]`, or `{"tint": [red, green, blue]}`, the item's light times those; each a number or a shape. `{"brightness": 0.8}` is the item's light scaled so its brightest channel is 0.8 (a grey for a black light). `{"timesOpacity": [red, green, blue]}` is the color times the drawing's opacity, as the monsters' glow passes dim as they fade. `{"fromRed": [red, green, blue]}` is the color times the red of the item's light, as Raymond's sword and the Blood Assassins were lit from the red channel alone. It stays for the layers after it, and `{"tint": [1, 1, 1]}` is the item's light again. Left out: the light the layer before left |
+| `lightMap` | `true`: a reflection that lights the mesh as a light map, as the Drakan's second chrome. Left out: false |
+| `onTop` | `true`: the layer is drawn without the depth test, over the model's other meshes and over walls, as the PK Field's Zombie Fighter and Gladiator glows. Left out: false |
 | `opacity` | A number, a shape, or `"drawing"`: the drawing's opacity |
 | `glowMesh` | The mesh drawn glowing: a mesh number, `"none"` or `"all"` |
 | `glowStrength`, `scrollU`, `scrollV` | A number or a shape |
 | `scrollingMesh` | The mesh whose texture scrolls while the layer draws, without the light of the scene; otherwise the model's own stays |
+| `onlyWhen` | When the layer draws; every condition it sets must hold, otherwise the layer is skipped. `"place"`: `"worn"` (worn or held, with the character's skin), `"inventoryAndGround"` (the skin hidden), `"inventory"` (the inventory's drawing, in white light) or `"ground"`; `"level": [from, to]`: the level the item glows like, both included; `"hiddenMesh"`: the item's hidden mesh in this drawing, a mesh number or `"none"`; `"buff": "infinityArrow"`: the character has the buff; `"withoutBuff": "infinityArrow"`: the character doesn't; `"tintingDebuff"` is any debuff that tints a monster's body (poison, freeze, Blow of Destruction). `"animation": "die"`: the drawn monster plays that animation (stop1, stop2, walk, attack1, attack2, shock, die, appear, attack3, attack4, run, attack5); `"notAnimation": "die"`: it doesn't, as a glow left out while it dies. `"opacityAbove": 0.8`: the drawing is more opaque than that; `"opacityAtMost": 0.8`: it has faded to that or less, as the Blade Hunter, drawn glowing once it fades while it dies. `"cycleHalf": {"seconds": 6.28, "half": "first"}`: the clock is in that half of a cycle of so many seconds, the first while the cycle's sine is at or above zero and the second while it is below, as the Lava Giants' pulse. Left out: the layer always draws |
 
-A value that changes over time names a **shape**. Its numbers give the
+`notFor` lists the drawings a look is not for, which then draw the item
+plainly, as an item without a look: `"doppelganger"`, and
+`"outsideMonsterHands"` (every drawing but in a monster's hands; the layers
+that draw as the drawing asks then draw without that mark).
+
+`"drawsAlone": true` draws the look right after the item's effect, in
+the object's own light, and nothing of the drawing code after it: no level
+light from +3, no level glow from +7, no excellent glow, no buff tint. The
+Dark Lord's scrolls, `spirit`, `fruits`, `firecracker`, `gmGift` and
+`meshesPerLevel` draw alone, as their effects in code did.
+
+```json
+{"name": "ammunition", "layers": [
+  {"kind": "texture", "blend": "asDrawing", "meshes": "allEvenHidden", "onlyWhen": {"buff": "infinityArrow"}, "opacity": "drawing", "light": [1, 0.8, 0.2]},
+  {"kind": "texture", "blend": "asDrawing", "meshes": "allEvenHidden", "onlyWhen": {"withoutBuff": "infinityArrow"}, "opacity": "drawing"}]}
+```
+
+A field of a layer or of `itemValuesAfter` can be one **each item sets**:
+`{"eachItem": "color", "default": [1, 1, 1]}`. An item that uses the look
+sets the value in its model entry,
+`"renderStyleValues": {"color": [0.9, 0.1, 0.2]}`, and draws the look with
+it. An item that sets none draws with
+the default, and without a default with the field left out; an item's
+`null` leaves the field out too (the item's own value, the mesh's own
+texture, the light before). So one look serves items that differ in a mesh,
+a texture or a color: the six socket seeds share `socketSeed`, each with its
+color.
+
+A value that changes over time names a **shape**. A layer's value can be the
+item's value times the shape (`"timesItem": true`), as the Phoenix Soul items
+pulse their own opacity and glow strength, and `"atMost": 1.3` cuts its
+value off at a top, as the code's `min(sin(...) * 0.8f + 1.3f, 1.3f)`. Its numbers give the
 code's values exactly, so a look moved from code keeps them:
 `{"shape": "wave", "from": -0.2, "to": 1, "seconds": 6.283185}` is the
-code's `sin(WorldTime * 0.001f) * 0.6f + 0.4f`.
+code's `sin(WorldTime * 0.001f) * 0.6f + 0.4f`. A layer's opacity, glow
+strength or scroll can also be the item's value times a fixed number,
+`{"itemTimes": 1.5}`, as the Cursed Castle Water glows at 1.5 and 0.25 of
+the item's.
 
 | Shape | Fields | Value |
 |---|---|---|
@@ -1481,28 +1882,110 @@ code's `sin(WorldTime * 0.001f) * 0.6f + 0.4f`.
 | `ramp` | `from`, `to`, `seconds` | From `from` towards `to` in `seconds`, then from `from` again |
 | `frames` | `count`, `step`, `secondsEach` | `count` steps of `step` from 0, `secondsEach` each, then again from 0 (a texture's frames) |
 | `random` | `from`, `to`, `step` | A value from `from` to `to` in steps of `step`, a new one each frame |
+| `zigzag` | `from`, `to`, `seconds` | From `from` straight to `to` in `seconds`, then straight back in as long; with `to` equal to `from` it stays there |
+| `turn` | `from`, `to` | From the item's turning angle: `from` at no turn, `to` at a quarter turn, `from` at half a turn and over the other half (the gamble items) |
 
 `itemValuesAfter` holds what the look leaves for what is drawn after it in
 the same drawing, the +7 glow and the excellent glow: `opacity`,
-`glowStrength`, `scrollU` and `scrollV` (numbers or shapes), and `glowMesh`,
-`hiddenMesh` and `scrollingMesh` (a mesh number or `"none"`). The scrolling
-mesh stays on the model for its later drawings too.
+`glowStrength`, `scrollU` and `scrollV` (numbers or shapes), `glowMesh`,
+`hiddenMesh` and `scrollingMesh` (a mesh number or `"none"`), and `light`, the
+model's light after the look, written like a layer's (`[0.7, 0.7, 0.7]`, or
+`{"tint": [1, 1, 1]}` for the light the drawing handed the look). Without a
+`light` the model keeps the light of the last layer. The scrolling mesh stays
+on the model for its later drawings too.
 
 The checks run at start, in **Data Checks** (area Render styles, on the
 looks as the Style Editor has them before Save Items) and in the Style
 Editor under the picked look. **Fatal**, the game stops at start with
 a message: a file that can't be read, a wrong format version or kind, a name
 that isn't letters and digits or is in the file twice, an unknown kind,
-motion, blend or shape, a shape's missing or wrong number (`seconds` 0 or
-less, `count` outside 1 to 1000, a `random` whose `to` is below `from`), a
-mesh number above 49, and an item effect's part (`itemValuesBefore`).
+motion, blend, shape, drawing a look is not for, place or buff, a shape's
+missing or wrong number (`seconds` 0 or less, `count` outside 1 to 1000, a
+`random` whose `to` is below `from`), a mesh number above 49, a level
+outside 0 to 15 or one whose `from` is above its `to`, `where` on a texture
+layer, a name of a value each item sets that isn't letters and digits, an
+item's value that can't be its field's (about that item), and an item
+effect's part (`valuesBefore`).
 **Error**, the game skips that layer: a texture that is no `.jpg` or `.tga`,
 or whose file is missing. **Warning**: unknown fields, a look without
 layers, a look no item uses, a mesh number an item's model doesn't have
-(about that item), and a folder naming a look the file doesn't have.
+(about that item), an `onlyWhen` without a condition, a value an item sets
+that its look doesn't have (about that item), `timesItem` on a number that
+can't be the item's (a light, an item value, an object light, a drawing
+opacity; left out), and a folder naming a look the file doesn't have.
 
-The item effects are all still code (above); their file,
-`Data/Effects/ItemEffects.json`, comes when the first ones move.
+The effects that are data are in `Data/Effects/Effects.json`,
+built like the render style file with the kind `"effect"`. An item
+effect has none of a render style's parts (layers, `notFor`,
+`itemValuesAfter`; they are fatal there, and its parts in a render style);
+it does what comes before the drawing:
+
+```json
+{"name": "hiddenMeshByLevel", "valuesBefore": [
+  {"onlyWhen": {"level": [0, 0]}, "hiddenMesh": 1},
+  {"onlyWhen": {"level": [1, 1]}, "hiddenMesh": 0}]},
+{"name": "potion", "valuesBefore": [{"onlyWhen": {"level": [1, 15]}, "glowsLikeLevel": 7}]}
+```
+
+`valuesBefore` is a list of item values the effect sets before the
+drawing, each with an `onlyWhen` like a layer's (its level is the level the
+item glows like). The entries apply in their order, so one can read the
+level an entry before it set. An entry sets the item values of
+`itemValuesAfter` but the light (which the drawing sets after the item
+effect), and two more: `drawingOpacity`, the opacity the drawing hands the
+look (a layer's `"drawing"`; the Devil's Eye draws at 2), and
+`glowsLikeLevel`, the level the item glows like from then on (0 to 15).
+`objectLight`, `[red, green, blue]` of numbers or shapes, is the light the
+update puts on the item's object, which the ground item's next draw adds to
+its light (the Devil's Eye's pulse). A field of an entry can be one each
+item sets, which the model entry sets in `effectValues`.
+`animationSpeed` plays the item object's animation in the update at that
+speed, as the Cursed Castle Water's ground item moves; without it the update
+plays none.
+
+`onBones` lists the **things** an effect creates on the item's bones in
+every update, from the item's pose in that update: sprites, particles,
+lightning and effects of the effect catalogue, each by its name there (the
+**Effect Browser** lists them) with a `subType` number.
+
+```json
+{"name": "wingOfStorm", "onBones": [
+  {"sprite": "cloud64", "subType": 1, "bones": [9, 20, 19], "scale": 0.5, "rotation": {"shape": "scroll", "perSecond": 10}},
+  {"together": {"bones": [11, 21, 29], "chance": {"oneIn": 2, "per": "once"}},
+   "things": [{"effect": "fenrirThunder", "subType": 1, "color": [0.6, 0.6, 0.9], "chance": {"oneIn": 20, "draw": "plain"}}]}]},
+{"name": "wingsOfDarkness", "onBones": [
+  {"together": {"between": [[30, 22], [29, 21]], "chance": {"oneIn": 1}},
+   "things": [{"joint": "jointThunder", "subType": 14, "scale": 20},
+              {"joint": "jointSpirit", "subType": 4, "reversed": true, "scale": 25}]}]}
+```
+
+An entry is one thing, named by its kind (`"sprite"`, `"particle"`,
+`"joint"` for lightning, `"effect"`), with its places and values; or a group,
+`"together"` with the places and the chance its `"things"` share, so they
+come together (the Wings of Darkness' two lightnings strike at once).
+
+| Field | Values |
+|---|---|
+| `bones` | The bone numbers of the item's model the thing is created at, each once a frame; 0 to 199 |
+| `between` | Lightning only: pairs of bones, `[from, to]`, 0 to 199, the lightning goes from the first to the second |
+| `at` | `"origin"`: once at the item object's own place (Rena's spark) |
+| `subType` | The SubType the type is created with, 0 to 1000 (left out: 0) |
+| `scale` | A number or a shape (left out: 1) |
+| `color` | `[red, green, blue]`, each a number or a shape: a sprite's color, the light of a particle, lightning or effect |
+| `rotation` | A sprite's rotation in degrees, a number or a shape |
+| `reversed` | Lightning from the second bone of each pair to the first |
+| `chance` | `{"oneIn": N}`, N from 1 to 10000: once in N frames at the game's reference frame rate, the same at any frame rate; `"draw": "plain"`: a plain random draw each update, as the monster sounds draw theirs; `"per": "once"`: one roll for the entry instead of one for each bone or pair. A thing inside a group can roll its own chance after the group's (the Wing of Storm's thunder), once each time the group's holds, so it has no `"per"` |
+
+An entry names exactly one of `bones`, `between` and `at`. The checks:
+**fatal** a thing of an unknown kind, lightning at bones or a thing that
+isn't lightning between bones, places named twice or not at all, a bone,
+SubType or `oneIn` out of its range, a chance without `oneIn`, `"per"` on
+the chance of a thing inside a group or of an entry at the item's place; **error** a type the effect catalogue
+doesn't have (it is not created, and the game logs it when it loads its
+data); **warning** a bone an item's model doesn't have (about that item:
+nothing is created at it, nor lightning of a pair with it). The things are created as the game moves them, so they look as in
+the game; the Devil's Key's and Invitation's sparks sit on their bones as
+the item is scaled, as every other thing on bones.
 
 ### Shared models
 
@@ -1528,9 +2011,43 @@ A shared model has a `name` of letters and digits and the `file`,
 `textureFolders`, `noneBlendMeshes` and `meshNames` of a model entry. Its file is
 opened once, by the first of its items, and its textures are loaded once;
 the other items use that data. Everything else (`inventory`, `ground`,
-`glow`, `renderStyle`, `itemEffect`, `cloth`) stays each item's own.
+`glow`, `renderStyle`, `effect`, `cloth`) stays each item's own.
 Changing a shared model changes all its items; the model tool lists them
 first (see [Item Model](#item-model)).
+
+### Part models
+
+A few models are drawn with items but are no items: the nine decorations
+every worn armor piece gets at +15 (`grade15Head`, `grade15BodyLeft`, …),
+the wing on the held Phoenix Soul Star (`phoenixSoulStarWing`) and the
+inventory model of the Phoenix Soul Armor (`phoenixSoulArmorInventory`).
+Their entries are in `PartModels.json`, sorted by name, written like a
+shared model with a `renderStyle` of their own:
+
+```json
+{
+  "formatVersion": 1,
+  "partModels": [
+    { "name": "phoenixSoulStarWing", "file": "Data/Item/sword36wing.bmd", "textureFolders": ["Item"],
+      "renderStyle": "phoenixSoulStar" }
+  ]
+}
+```
+
+The game opens each part model from its entry and draws it with the render
+style the entry names, or plainly without one. The shipped ones use
+`grade15Decoration` (the nine decorations), `phoenixSoulStar` (the wing
+draws like the star it is attached to) and `phoenixSoulArmorInventory`. When and where a part model
+is drawn (which armor piece gets which decoration at which bone, the wing's
+place on the glove, which armor uses an inventory model) stays in the game
+code, which knows them by their names; a new entry of another name is not
+drawn.
+
+**Data Checks** (area Items, file `PartModels.json`) warns about an entry
+whose name is no part model slot (a typo like `grade15Hed`; it is not
+drawn), a `renderStyle` no look has (the model is drawn plainly), a model
+file that is not in the client folder, and a slot without an entry (the game
+draws nothing there).
 
 ---
 
@@ -1592,7 +2109,19 @@ shows it in the others.
   model entry and the shared model it names) and what uses it by its
   number and stays there: the source lines that name it (read from the
   sources the editor was built from; without them that part is not known)
-  and an ancient set, add option, buff or pet of the game data.
+  and an ancient set, add option, buff or pet of the game data, and the
+  monsters that wear it, with their places ("Monster 163 Chaos Castle Elf
+  wears it: weapons[0], weapons[1] (random look 1)"; see
+  [monster-data.md](monster-data.md)).
+
+  Monsters name an item by its number in their equipment, so the move
+  asks: **Move and update them** makes them name the new number too, in
+  the same undo step as the move; **Move only** leaves them at the old
+  number, where they wear nothing, and Data Checks lists them as errors
+  until another item is picked for them. Removing an item says the same of
+  its wearers. Save Items writes the references a move changed into
+  `Data/Monsters/Monsters.json` as it was last saved, with the item files
+  (all or none); the monster tools' other unsaved changes stay theirs.
 - **Item Basics**: the English name, size, slot and wing tier (*None* for
   none), two-handed, weapon kind (*By the group* takes the kind the item's
   group gives, which then follows its group, slot and classes), skill, drop
@@ -1600,7 +2129,15 @@ shows it in the others.
   the stat profile (*By the rules* takes what the
   [profile rules](#item-stats-by-level) give; beside the list, the rule that
   gives the item its profile, or that it is picked for the item; **Item
-  Formulas** opens the profile there) and the resistances. Below the stats, what the game
+  Formulas** opens the profile there), the resistances, the Dark Lord pets'
+  [pet stats](#pet-stats) and the item's [option links](#item-options): each
+  definition it links with its type and
+  English name (a click opens it in Item Options, **x** takes the link out),
+  a list to link another (without the links that would do nothing: a
+  second definition of a type it links, the ancient types, excellent
+  options on wings and horns), and, when the list is not the one the
+  [option rules](#option-rules) give, what they give and **Use the rules**.
+  A list that differs from the rules stays so until it is changed. Below the stats, what the game
   makes of them at each + level (damage, magic power, defense, magic
   defense, block rate), also as excellent or ancient, while a value is still
   being typed, and under that the formula of each with the item's numbers
@@ -1632,7 +2169,7 @@ shows it in the others.
   the base value back; excellent and ancient items get no higher stat
   requirement from them, while excellent options still raise a level given
   by level and the option level still adds the strength its stat profile
-  gives per option level; a stat requirement whose formula takes the level
+  gives per level the additional option counts at; a stat requirement whose formula takes the level
   requirement, follows a level given by level). Below them, what the game asks at each + level
   (the `/<item name>` window shows the normal item), also as excellent,
   ancient or with an option level, while a value is still being typed. Then
@@ -1693,8 +2230,8 @@ How changes work:
   item stat file (a profile or a table nothing uses) opens Item Formulas at
   it. Warnings (a model file that is
   missing, a file several items name themselves instead of through a
-  shared model, a render style or item effect that does not exist) do not
-  stop it. If a file cannot be written (read-only folder, full disk), no
+  shared model, a render style or effect that does not exist, a
+  [part model](#part-models) problem) do not stop it. If a file cannot be written (read-only folder, full disk), no
   file is replaced, the popup says so and the console names the file. A
   file open in another program can still fail when it is replaced, after
   others were. Only files whose content changed are rewritten.
@@ -1746,14 +2283,15 @@ number that has a model but no item:
   it is clicked again. At a level the preview draws with another model (the
   Box of Luck's levels, for example), the list says so and the preview
   shows none of its meshes. Which parts the render style draws, and with which
-  effects, shows in the [Style Editor](#style-editor); an item effect is
-  drawing code.
+  effects, shows in the [Style Editor](#style-editor), and so does what the item
+  effect sets before the drawing.
 - The inventory display as sliders, each with a number field to type the
   value (a drag is one undo step) beside the item in an inventory grid of
   its size, drawn as
   the game's inventory draws it at the preview's item level (it turns while
   the mouse is on it); the ground display, cloth, specular and the glow
-  (levels, colors with their swatches, meshes, excellent). The **+** beside
+  (levels, colors with their swatches, meshes, **Glow again in white on mesh**,
+  **Shine below +3** from the [shine list](#item-models), excellent). The **+** beside
   each glow color adds a new color to the list, starting as a copy of the
   field's color, and picks it, as one undo step. While a slider is
   dragged, the grid and the game's inventory show the value at once; it is
@@ -1762,11 +2300,22 @@ number that has a model but no item:
   those models by level (the Box of Luck, the Wizard's Ring, ...); the
   preview and the inventory grid show them at the chosen level, also for
   an item without a model entry.
-- **Style and effect**: the render style and the item effect, picked from
+- **Style and effect**: the render style and the effect, picked from
   their lists with how many models use each and "(code)" for one still in
   code, and the items that use the picked one (a click selects one). **Open
-  in Style Editor** shows the render style in the
-  [Style Editor](#style-editor).
+  in Style Editor** shows the render style or the effect in the
+  [Style Editor](#style-editor). When the look lets each item set values
+  (`renderStyleValues`, `effectValues`), **Values for this item** lists
+  them, a field each, written as the model file writes them (`[0.9, 0.1, 0.2]`,
+  `2`; `null` leaves the look's field out); an empty field is the look's
+  default, and **Reset** takes the item's value away. Text that is no value
+  is not taken.
+- **Part models**, a section at the top: the [part models](#part-models) by
+  name. A picked one takes the item's place until an item is picked again:
+  its preview, its model file and texture folders, its meshes, and its render
+  style with **Open in Style Editor**. A part model has no inventory, ground,
+  glow or effect. Its changes are undo steps, a changed file or folder
+  is opened again at once, and Save Items writes `PartModels.json`.
 
 A changed file, texture folder, mesh list or material is opened again
 before the next frame, so the game draws it at once. Models that the game
@@ -1823,17 +2372,19 @@ The editor has no bold font, so it draws a bold label twice, a pixel apart.
 
 **Windows > Style Editor** shows the looks of items as a tree, built like the
 [Colors](#colors) window and docked with the item tools, one of them: the roots **Render
-styles** and **Item effects**, each look with how many models use it, and
+styles** and **Effects**, each look with how many models use it, and
 "(code)" for a look that is still drawing code, which you see with its items
-but can't change. Folders sort the render styles of the file as in the Colors
+but can't change. Folders sort the looks of each file as in the Colors
 window (**New folder**, **Rename**, **Remove**, **Move up**, **Move down**,
-drag and drop); the file keeps them as `"lookFolders"`. A look in code stays
+drag and drop); the files keep them as `"lookFolders"`. A look in code stays
 under its root, and the looks there are sorted by name.
 
-**New look** adds a look to the picked folder that draws the item plainly
-(one texture layer), **Copy** copies the picked look under a new name, and
-**Rename** and **Remove** change a look no item uses. A name has letters and
-digits only, and no other render style has it, in the file or in code.
+**New look** adds a look to the picked folder: a render style that draws the
+item plainly (one texture layer), or an effect that sets nothing yet.
+**Copy** copies the picked look under a new name, and **Rename** and
+**Remove** change a look no item uses. A name has letters and digits only,
+and no other look of its root has it, in the file or in code; a render style
+and an effect may share one.
 
 The picked look shows:
 
@@ -1860,7 +2411,7 @@ The picked look shows:
   the dropdown above it); **Chosen look**, the picked look as the game draws
   it now, for reference; and **As edited**, the look as the fields have it,
   before Apply. The last two draw the picked item with the picked look,
-  whatever look the item names, and all three keep the item's item effect.
+  whatever look the item names, and all three keep the item's effect.
   They share the Item Model window's controls and one camera (a drag in any
   turns all),
   with **Stop time** and a time slider, an eye per effect or layer that
@@ -1886,14 +2437,21 @@ The picked look shows:
   the look and aims at mesh numbers, so it fits every item that uses the
   look; a layer that does several things (an overlay that glows and flows)
   shows as its main effect, with the others among its settings.
+- Above the parts, the render style's own options: **Not for doppelgangers**,
+  **Only in a monster's hands** and **Draws alone** (see
+  [Render styles and effects](#render-styles-and-effects)).
 - **Show the layers** shows the look as its layers instead, for what the
   effects don't cover: the layers in drawing order, one line each written
   from its fields, and **Item values after drawing** as the last line;
   **Add**, **Copy**, **Move up**, **Move down** and **Remove** change the
   list. Below it are the fields of the picked line: kind, motion, blend,
   meshes, texture, light, opacity, glow mesh and strength, scroll and the
-  scrolling mesh. A value is the item's, the drawing's (opacity), a number or
-  a shape. A shape's curve is drawn below its fields: ten seconds of the
+  scrolling mesh, then **Only when** (the place, the levels, the item's
+  hidden mesh, a buff the character has or doesn't have) and **Each item
+  sets**: a checkbox for each field an item may set itself, with the name of
+  its value (the field's value stays the default). A value is the item's, the
+  drawing's (opacity), a number or a shape; a shape of a layer's value can be
+  **Times the item value**. A shape's curve is drawn below its fields: ten seconds of the
   preview's clock, its values from 0 to 1 or as far as the shape goes, with
   the numbers at its edges and a mark at the preview's time (or the time
   slider's while Stop time is on), so a change of From, To or Seconds shows
@@ -1910,17 +2468,70 @@ The picked look shows:
   change over time.
 - The items that use the look; a click selects one.
 
+A picked **effect** shows, instead of parts and layers, its lines: its
+entries **Before drawing** in their order, each with its Only when, the item
+values it sets (no light), the drawing's opacity, the level the item glows
+like and Each item sets; the **Object light**; the **Animation speed**; and
+its entries **On bones**. **Add** beside Before drawing and beside On bones
+adds an entry to that list, and **Copy**, **Move up**, **Move down** and
+**Remove** change the picked one. An entry on bones has:
+
+- where its things go: **At bones**, **Between bones** (lightning, from the
+  first bone of a pair to the second) or **At the item's place**, with its
+  bones as number fields (**+ Bone**, **+ Pair**, `x` takes one out);
+- its **Chance**: **Once in** so many frames, drawn **At the game's frame
+  rate** or **Plain**, and **Once for all** bones or pairs;
+- **Together**, a group whose things share the entry's places and chance,
+  each thing with **Its own chance**;
+- each thing's **Kind**, its **Type** from the effect catalogue (a list with
+  a filter), **SubType**, **Scale**, **Color**, a sprite's **Rotation** and
+  lightning's **From the second bone to the first**.
+
+The views of the preview show the things on bones **live**: each view runs
+its own effect (the item's, the chosen look, the edited one) in the game's
+own effect lists, so they move and fade as in the game, and the views can be
+compared. They are created at your character's place, which the world
+doesn't draw them at, and each view draws only its own. **Stop time** stops
+them too: lightning and particles hold still, sprites and lights follow the
+time slider. A view creates nothing while the game's effect lists are
+nearly full, so the game's own effects come first. The Item Model window's
+preview shows them too.
+
+**Show bones**, beside Stop time, draws the item's skeleton over each view:
+each bone a dot joined by a line to the bone it hangs on, with its number and
+name when the mouse points at it. The picked entry's bones are orange with
+their numbers, its pairs joined from start to end, and a bone the mouse
+points at in the entry's fields is ringed. **Pick in the preview**, above the
+entry's fields, makes a click on a bone's dot add the bone or take it out;
+between bones, click the start of the lightning, then its end, which adds the
+pair or, when the entry has it, takes it out. Armor has no bones of its own
+there: it is drawn on the character's skeleton, and the game creates nothing
+on bones for it.
+
+Its preview runs the edited effect on the picked item; Apply, Revert and the
+problems work as for a render style.
+
 Each change of the looks or their folders is a step of the item undo history
 and reaches the game at once. **Save Items** writes
-`Data/Effects/RenderStyles.json` with the items. A file read with a fatal
+`Data/Effects/RenderStyles.json` and `Effects.json` with the items, each
+when it changed. A file read with a fatal
 problem is never written; the editor then shows the looks the game has.
 
 ### Item Tooltip
 
 How the selected item is shown, for now its name in the tooltip and on the
 ground, and its [tooltip layout](#presets). The preview takes a level, skill,
-luck, an option, the excellent options and a set (one of the item's sets),
-and shows such an item's name in two rows:
+luck, the additional option's level (0 to 15, the option byte's four bits;
+off while the item links no `option` definition) and, for a definition whose
+options are numbered by it (wings), its type (0 to the highest number of
+its options), one checkbox per excellent option of the item's excellent
+definition, or per wing option of its wing definition (named "Wing option
+bit N"; without either: the bits the item's name lines name as the whole
+byte, as the Horn of Fenrir's `excellentFlags=1`, `=2` and `=4` kinds, each
+named by its line),
+and a set (one of the
+item's sets) with its ancient bonus level (0 to 2), and shows such an item's
+name in two rows:
 
 - **In the tooltip**: the name row its tooltip writes, bold, in the colors the
   game's tooltip has in the active UI theme (its line's color and highlight
@@ -2001,6 +2612,64 @@ The server keeps its own formulas until they are synced (see
 [Item Sync](#item-sync)), so what it checks and computes can differ from
 what changed formulas give. Items your character already has keep their
 values until they are made again.
+
+### Item Options
+
+The [option definitions](#item-options) of `Options/*.json` with their
+options, the [option rules](#option-rules) and the option texts, in three
+tabs. The files are changed on a copy (a definition, rule or text with
+changes not applied is marked with `*`) and **Apply to the options** takes
+all of it: the files are checked first (each written and read back, as Save
+Items does; a fatal problem refuses the change, the others are listed under
+the buttons), and when the change reaches items they are listed before it is
+applied: the items that link a definition whose options or texts changed,
+and the items that follow the rules and take another list with the change.
+Every change is one step of the undo history, and Save Items writes the
+definition files, `Options/OptionRules.json` and `Tooltips/OptionTexts.json`.
+While the copy has changes that are not applied, **New**, **Copy**,
+**Rename**, **Remove** and **Fill levels of … marked** wait until they are
+applied or reverted. An undo or redo of the option files while the copy has
+such changes stops **Apply to the options** (it would write the undone change
+back) until **Revert**.
+
+- **Definitions**: the definitions with a search, a type filter, how many
+  items link each (unused ones are grey) and the highest level its value
+  lists give a value of their own (`-` for constants). The picked definition
+  shows its type, file, OpenMU's labels (read-only), its display name in
+  every language, its server values (only the server reads them), and its
+  options: number (not for `luck` and `ancientBonus`), attribute (the ones
+  the client computes for the type, or another, which is warned about), how
+  it adds its value, the value (a constant, or one value per level with
+  **+**, **-** and **Fill levels** from a start level, a value there and a
+  step to a last level; **By the item's level** takes the list by the
+  item's + level 0 to 15), its terms (`level` / 20 and the like) and the names
+  of its texts with their English text. **New** adds a definition of a type
+  with one option to fill in, **Copy** a copy without OpenMU's labels; both
+  are applied with the other changes. **Rename** renames the definition in
+  the rules and every item that links it; the four ancient bonus definitions
+  keep their names, since the items' `attackType` picks them by name (and
+  counts as a use). **Remove** works while no item and no rule uses it.
+- **Highest level per list**: the checkbox before a definition marks it, and
+  **Fill levels of … marked** makes each of their value lists by the option
+  level end at one level (a list by the item's level stays): a shorter list goes on by its own step (the difference of its last
+  two values), a longer one is cut. So all damage and defense lists go from
+  +16 to +28 at once (`[4, 8, 12, 16]` to `[4, … 28]`), while the jewelry
+  lists (`[1, 2, 3]`) are marked or not on their own. A level above a list's
+  end shows its last value in the game, so the levels a server sends decide
+  nothing else.
+- **Rules**: the rules in order, each with its definitions, its conditions
+  and how many items take their list from it (the selected item's rule is
+  marked). **New rule**, **Move up**, **Move down** and **Remove the rule**
+  as in Item Formulas; the picked rule's definitions (**x** takes one out,
+  the list adds one) and its conditions, with the item numbers (`0, 1,
+  41-49`) and the tags an item must not have, which only the option rules
+  have.
+- **Texts**: the texts in the names grid (names by language, missing
+  translations counted); **New text** adds one, its English text `{value}`
+  until it is written.
+
+The server keeps its own option definitions until they are synced, so what
+it adds to an item can differ from what changed definitions show.
 
 ### Item Sync
 

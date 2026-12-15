@@ -424,7 +424,7 @@ bool M39Kanturu3rd::UpdateKanturu3rdObjectEffects(OBJECT* o, BMD* b)
     return true;
 }
 
-bool M39Kanturu3rd::RenderKanturu3rdObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool M39Kanturu3rd::RenderKanturu3rdObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (IsInKanturu3rd())
     {
@@ -594,10 +594,10 @@ bool M39Kanturu3rd::RenderKanturu3rdObjectMesh(const OBJECT* o, DrawLook& look, 
         }
     }
 
-    return RenderKanturu3rdMonsterObjectMesh(o, look, b, ExtraMon);
+    return RenderKanturu3rdMonsterObjectMesh(o, look, b);
 }
 
-void M39Kanturu3rd::RenderKanturu3rdAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+void M39Kanturu3rd::RenderKanturu3rdAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (IsInKanturu3rd())
     {
@@ -717,136 +717,6 @@ void M39Kanturu3rd::RenderKanturu3rdAfterObjectMesh(const OBJECT* o, DrawLook& l
         break;
         }
     }
-}
-
-CHARACTER* M39Kanturu3rd::CreateKanturu3rdMonster(int iType, int PosX, int PosY, int Key)
-{
-    if (!IsInKanturu3rd())
-        return NULL;
-
-    CHARACTER* c = NULL;
-
-    switch (iType)
-    {
-    case MONSTER_NIGHTMARE:
-    {
-        OpenMonsterModel(MONSTER_MODEL_DARK_SKULL_SOLDIER_5);
-        c = CreateCharacter(Key, MODEL_DARK_SKULL_SOLDIER_5, PosX, PosY);
-        c->Object.Scale = 1.6f;
-        c->Weapon[0].Type = -1;
-        c->Weapon[1].Type = -1;
-
-        BoneManager::RegisterBone(c, L"Body_Bone1", 61);
-        BoneManager::RegisterBone(c, L"Body_Bone2", 62);
-        BoneManager::RegisterBone(c, L"Body_Bone3", 54);
-        BoneManager::RegisterBone(c, L"Body_Bone4", 55);
-        BoneManager::RegisterBone(c, L"Body_Bone5", 21);
-        BoneManager::RegisterBone(c, L"Body_Bone6", 22);
-        BoneManager::RegisterBone(c, L"Body_Bone7", 25);
-        BoneManager::RegisterBone(c, L"Body_Bone8", 26);
-        BoneManager::RegisterBone(c, L"Body_Bone9", 71);
-        BoneManager::RegisterBone(c, L"Body_Bone10", 70);
-        BoneManager::RegisterBone(c, L"Body_Bone11", 43);
-        BoneManager::RegisterBone(c, L"Body_Bone12", 44);
-
-        BoneManager::RegisterBone(c, L"LHand_Bone", 14);
-
-        BoneManager::RegisterBone(c, L"Body_Bone13", 63);
-
-        BoneManager::RegisterBone(c, L"Sword_Bone1", 39);
-        BoneManager::RegisterBone(c, L"Sword_Bone2", 40);
-
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 20, &c->Object, 10.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 21, &c->Object, 10.f);
-
-        BoneManager::RegisterBone(c, L"Eye_Bone1", 9);
-        BoneManager::RegisterBone(c, L"Eye_Bone2", 10);
-
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 18, &c->Object, 10.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 19, &c->Object, 10.f);
-
-        BoneManager::RegisterBone(c, L"Windmill_Bone1", 47);
-    }
-    break;
-    case MONSTER_MAYA_HAND_LEFT:
-    {
-        OpenMonsterModel(MONSTER_MODEL_MAYA_HAND_LEFT);
-        c = CreateCharacter(Key, MODEL_MAYA_HAND_LEFT, PosX, PosY);
-        c->Object.Scale = 2.28f;
-        c->Weapon[0].Type = -1;
-        c->Weapon[1].Type = -1;
-
-        BoneManager::RegisterBone(c, L"L_Hand01", 7);
-        BoneManager::RegisterBone(c, L"L_Hand02", 13);
-        BoneManager::RegisterBone(c, L"L_Hand03", 19);
-        BoneManager::RegisterBone(c, L"L_Hand04", 25);
-        BoneManager::RegisterBone(c, L"L_Hand05", 31);
-
-        BoneManager::RegisterBone(c, L"L_Hand11", 11);
-        BoneManager::RegisterBone(c, L"L_Hand12", 17);
-        BoneManager::RegisterBone(c, L"L_Hand13", 23);
-        BoneManager::RegisterBone(c, L"L_Hand14", 29);
-        BoneManager::RegisterBone(c, L"L_Hand15", 5);
-
-        BoneManager::RegisterBone(c, L"L_Hand21", 12);
-        BoneManager::RegisterBone(c, L"L_Hand22", 18);
-        BoneManager::RegisterBone(c, L"L_Hand23", 24);
-        BoneManager::RegisterBone(c, L"L_Hand24", 30);
-        BoneManager::RegisterBone(c, L"L_Hand25", 6);
-
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 18, &c->Object, 15.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 19, &c->Object, 15.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 20, &c->Object, 15.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 21, &c->Object, 15.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 27, &c->Object, 15.f);
-    }
-    break;
-    case MONSTER_MAYA_HAND_RIGHT:
-    {
-        OpenMonsterModel(MONSTER_MODEL_MAYA_HAND_RIGHT);
-        c = CreateCharacter(Key, MODEL_MAYA_HAND_RIGHT, PosX, PosY);
-        c->Object.Scale = 2.28f;
-        c->Weapon[0].Type = -1;
-        c->Weapon[1].Type = -1;
-
-        BoneManager::RegisterBone(c, L"R_Hand01", 59);
-        BoneManager::RegisterBone(c, L"R_Hand02", 48);
-        BoneManager::RegisterBone(c, L"R_Hand03", 11);
-        BoneManager::RegisterBone(c, L"R_Hand04", 37);
-        BoneManager::RegisterBone(c, L"R_Hand05", 26);
-
-        BoneManager::RegisterBone(c, L"R_Hand11", 54);
-        BoneManager::RegisterBone(c, L"R_Hand12", 43);
-        BoneManager::RegisterBone(c, L"R_Hand13", 32);
-        BoneManager::RegisterBone(c, L"R_Hand14", 6);
-        BoneManager::RegisterBone(c, L"R_Hand15", 21);
-
-        BoneManager::RegisterBone(c, L"R_Hand21", 5);
-        BoneManager::RegisterBone(c, L"R_Hand22", 53);
-        BoneManager::RegisterBone(c, L"R_Hand23", 42);
-        BoneManager::RegisterBone(c, L"R_Hand24", 20);
-        BoneManager::RegisterBone(c, L"R_Hand25", 31);
-
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 28, &c->Object, 15.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 29, &c->Object, 15.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 30, &c->Object, 15.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 31, &c->Object, 15.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, c->Object.Position, c->Object.Position, c->Object.Angle, 33, &c->Object, 15.f);
-    }
-    break;
-    case MONSTER_MAYA:
-    {
-        OpenMonsterModel(MONSTER_MODEL_BULL_FIGHTER); // shouldn't that be MONSTER_MODEL_MAYA?
-        c = CreateCharacter(Key, MODEL_MAYA, PosX, PosY);
-        c->Object.Scale = 0.2f;
-        c->Weapon[0].Type = -1;
-        c->Weapon[1].Type = -1;
-        c->Object.HiddenMesh = -2;
-    }
-    break;
-    }
-
-    return c;
 }
 
 bool M39Kanturu3rd::MoveKanturu3rdMonsterVisual(OBJECT* o, BMD* b)
@@ -1305,126 +1175,10 @@ bool M39Kanturu3rd::UpdateKanturu3rdMonsterEffects(CHARACTER* c, OBJECT* o, BMD*
     return false;
 }
 
-bool M39Kanturu3rd::RenderKanturu3rdMonsterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool M39Kanturu3rd::RenderKanturu3rdMonsterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     switch (o->Type)
     {
-    case MODEL_PERSONA:
-    {
-        float fLumi2 = (sinf(WorldTime * 0.002f) + 1.f) * 0.5f;
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-        b->RenderMesh(0, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 0, fLumi2, look.blendMeshU, look.blendMeshV,
-                      BITMAP_PRSONA_EFFECT);
-        b->RenderMesh(2, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 2, fLumi2, look.blendMeshU, look.blendMeshV,
-                      BITMAP_PRSONA_EFFECT2);
-        return true;
-    }
-    break;
-    case MODEL_TWIN_TAIL:
-    {
-        float fLumi = (sinf(WorldTime * 0.002f) + 1.f) * 0.5f;
-        float fLumi2 = (sinf(WorldTime * 0.002f) + 1.f);
-
-        if (o->CurrentAction != MONSTER01_DIE)
-        {
-            Vector(0.9f, 0.9f, 1.0f, b->BodyLight);
-        }
-        else
-        {
-            Vector(0.3f, 1.0f, 0.2f, b->BodyLight);
-        }
-
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-        b->RenderMesh(2, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 2, fLumi2, look.blendMeshU, look.blendMeshV,
-                      BITMAP_TWINTAIL_EFFECT);
-        b->RenderMesh(3, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 3, fLumi);
-        return true;
-    }
-    break;
-    case MODEL_DREADFEAR:
-    {
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-        return true;
-    }
-    break;
-    case MODEL_DARK_SKULL_SOLDIER_5:
-    {
-        b->BeginRender(1.f);
-
-        b->BodyLight[0] = 1.0f;
-        b->BodyLight[1] = 1.0f;
-        b->BodyLight[2] = 1.0f;
-
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(3, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        float fLumi = (sinf(WorldTime * 0.003f) + 1.f) * 0.35f;
-
-        b->BodyLight[0] = fLumi;
-        b->BodyLight[1] = fLumi;
-        b->BodyLight[2] = fLumi;
-
-        b->RenderMesh(0, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV, BITMAP_NIGHTMARE_EFFECT2);
-        b->RenderMesh(1, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV, BITMAP_NIGHTMARE_EFFECT1);
-
-        if (o->CurrentAction == MONSTER01_ATTACK1 || o->CurrentAction == MONSTER01_ATTACK2)
-        {
-            b->BodyLight[0] = 0.7f;
-            b->BodyLight[1] = 0.7f;
-            b->BodyLight[2] = 1.0f;
-
-            b->RenderMesh(2, RENDER_BRIGHT | RENDER_CHROME2, look.alpha, look.blendMesh, look.blendMeshLight,
-                          look.blendMeshU, look.blendMeshV);
-            b->RenderMesh(3, RENDER_BRIGHT | RENDER_CHROME2, look.alpha, look.blendMesh, look.blendMeshLight,
-                          look.blendMeshU, look.blendMeshV);
-        }
-
-        b->EndRender();
-    }
-    return true;
-    case MODEL_MAYA_HAND_LEFT:
-    {
-        b->BeginRender(1.f);
-
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_BRIGHT | RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV, BITMAP_CHROME);
-
-        b->EndRender();
-    }
-    return true;
-    case MODEL_MAYA_HAND_RIGHT:
-    {
-        b->BeginRender(1.f);
-
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(1, RENDER_BRIGHT | RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV);
-
-        b->EndRender();
-    }
-    return true;
     case MODEL_SUMMON:
     case MODEL_STORM2:
     {

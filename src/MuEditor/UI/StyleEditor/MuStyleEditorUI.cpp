@@ -4,10 +4,13 @@
 
 #include "MuStyleEditorUI.h"
 
+#include "BoneMarks.h"
+#include "BoneThingsPreview.h"
 #include "LookEdits.h"
 #include "LookFields.h"
 #include "LookParts.h"
 #include "RenderStyleCheckArea.h"
+#include "WorldTimeScope.h"
 
 #include "../MuEditor/Core/MuEditorCore.h"
 #include "../MuEditor/UI/Common/MuEditorToolWindows.h"
@@ -35,6 +38,7 @@
 #include "Data/GameData/LookData/LookEffects.h"
 #include "Data/GameData/LookData/LookJson.h"
 #include "I18N/All.h"
+#include "Render/Items/ItemEffects.h"
 #include "Render/Items/ItemRenderStyles.h"
 #include "Render/Items/LookDrawing.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
@@ -65,7 +69,7 @@ constexpr char AddEffectPopupId[] = "###AddEffect";
 constexpr char DragPayloadType[] = "MU_LOOKS_TREE";
 // The roots in the order the tree shows them.
 constexpr std::size_t RenderStylesRootIndex = 0;
-constexpr std::size_t ItemEffectsRootIndex = 1;
+constexpr std::size_t EffectsRootIndex = 1;
 // Pixel widths before the editor UI scale.
 constexpr float TreeWidth = 260.0f;
 constexpr float NameWidth = 260.0f;
@@ -76,6 +80,17 @@ constexpr float PartWidth = 200.0f;
 constexpr float EffectNoteColumn = 170.0f;
 constexpr ImVec4 NotFreeColor{1.0f, 0.4f, 0.4f, 1.0f};
 constexpr float MaxPreviewSeconds = 60.0f;
+// A kept draft's key: an effect and a render style can have the same name.
+std::string DraftKey(Data::Looks::LookKind kind, const std::string& name)
+{
+    return kind == Data::Looks::LookKind::Effect ? "effect " + name : name;
+}
+
+std::size_t RootIndexOf(Data::Looks::LookKind kind)
+{
+    return kind == Data::Looks::LookKind::Effect ? EffectsRootIndex : RenderStylesRootIndex;
+}
+
 // The problems of a look are about "looks[0]", the only one checked.
 constexpr std::string_view CheckedLookField = "looks[0].";
 
@@ -163,32 +178,64 @@ std::vector<std::size_t> RowLayers(const LookDefinition& look, int part)
     return layers;
 }
 
-// The clock of the game for one drawing: the preview's stopped time.
-class WorldTimeScope
-{
-public:
-    explicit WorldTimeScope(std::optional<double> milliseconds) : m_previous(WorldTime), m_set(milliseconds.has_value())
-    {
-        if (m_set)
-        {
-            WorldTime = *milliseconds;
-        }
-    }
-    ~WorldTimeScope()
-    {
-        if (m_set)
-        {
-            WorldTime = m_previous;
-        }
-    }
-    WorldTimeScope(const WorldTimeScope&) = delete;
-    WorldTimeScope& operator=(const WorldTimeScope&) = delete;
-
-private:
-    double m_previous;
-    bool m_set;
-};
 } // namespace
+
+namespace MuEditor::Looks
+{
+std::optional<LookDefinition> ForItem(const LookDefinition& look, Data::Looks::LookKind kind, int itemType)
+{
+    const Data::Items::ItemModelDefinition* model = g_ItemModelDatabase.Find(itemType);
+    if (model == nullptr)
+    {
+        return std::nullopt;
+    }
+    const bool effect = kind == Data::Looks::LookKind::Effect;
+    const std::string& named = effect ? model->effect : model->renderStyle;
+    const std::map<std::string, std::string>& values = effect ? model->effectValues : model->renderStyleValues;
+    if (named != look.name || values.empty() || !Data::Looks::SetsEachItem(look))
+    {
+        return std::nullopt;
+    }
+    // A value that can't be one draws as the look has it; the look's problems name it.
+    std::vector<Data::Items::ItemDataIssue> issues;
+    return Data::Looks::ResolveForItem(look, values, "", issues, kind);
+}
+
+const LookDefinition* ForItemKept(ItemPreviewLook& kept, const LookDefinition& look, Data::Looks::LookKind kind,
+                                  int itemType)
+{
+    const int modelsVersion = g_ItemModelDatabase.GetVersion();
+    if (!kept.from || *kept.from != look || kept.kind != kind || kept.itemType != itemType ||
+        kept.modelsVersion != modelsVersion)
+    {
+        kept.from = look;
+        kept.kind = kind;
+        kept.itemType = itemType;
+        kept.modelsVersion = modelsVersion;
+        kept.forItem = ForItem(look, kind, itemType);
+        if (kept.forItem)
+        {
+            // The textures the item's values name, which the look itself may not.
+            Render::Items::Looks::PrepareDraftTextures(*kept.forItem);
+        }
+    }
+    return kept.forItem ? &*kept.forItem : nullptr;
+}
+
+LookDefinition WithoutHiddenLayers(const LookDefinition& look, const std::vector<std::uint8_t>& hidden)
+{
+    LookDefinition shown = look;
+    shown.layers.clear();
+    for (std::size_t index = 0; index < look.layers.size(); ++index)
+    {
+        if (index >= hidden.size() || hidden[index] == 0)
+        {
+            shown.layers.push_back(look.layers[index]);
+        }
+    }
+    return shown;
+}
+} // namespace MuEditor::Looks
 
 CMuStyleEditorUI& CMuStyleEditorUI::GetInstance()
 {
@@ -196,9 +243,11 @@ CMuStyleEditorUI& CMuStyleEditorUI::GetInstance()
     return instance;
 }
 
-CMuStyleEditorUI::CMuStyleEditorUI() : m_tree({&m_renderStyles, &m_itemEffects}, DragPayloadType, FolderPopupId)
+CMuStyleEditorUI::CMuStyleEditorUI() : m_tree({&m_renderStyles, &m_effects}, DragPayloadType, FolderPopupId)
 {
     m_renderStyles.SetUnappliedCheck([this](const std::string& name) { return HasUnappliedChanges(name); });
+    m_effects.SetUnappliedCheck([this](const std::string& name)
+                                    { return HasUnappliedChanges(name, Data::Looks::LookKind::Effect); });
 }
 
 void CMuStyleEditorUI::Render(bool* open)
@@ -253,14 +302,50 @@ void CMuStyleEditorUI::ShowRenderStyle(const std::string& name)
     ImGui::SetWindowFocus(MuEditor::WindowIds::StyleEditor);
 }
 
+void CMuStyleEditorUI::ShowEffect(const std::string& name)
+{
+    g_MuEditorCore.GetToolWindows().styleEditor = true;
+    if (m_effects.Has(name))
+    {
+        m_tree.PickEntry(EffectsRootIndex, name);
+    }
+    else
+    {
+        m_tree.SetPick(EffectsRootIndex, {});
+    }
+    m_tree.OpenRoot(EffectsRootIndex);
+    ImGui::SetWindowFocus(MuEditor::WindowIds::StyleEditor);
+}
+
 bool CMuStyleEditorUI::IsRenderStylesPicked() const
 {
     return m_tree.GetPick().root == RenderStylesRootIndex;
 }
 
+Data::Looks::LookKind CMuStyleEditorUI::PickedKind() const
+{
+    return m_tree.GetPick().root == EffectsRootIndex ? Data::Looks::LookKind::Effect
+                                                         : Data::Looks::LookKind::RenderStyle;
+}
+
+MuEditor::Looks::LooksRoot& CMuStyleEditorUI::RootOf(Data::Looks::LookKind kind)
+{
+    return kind == Data::Looks::LookKind::Effect ? m_effects : m_renderStyles;
+}
+
+const MuEditor::Looks::LooksRoot& CMuStyleEditorUI::RootOf(Data::Looks::LookKind kind) const
+{
+    return kind == Data::Looks::LookKind::Effect ? m_effects : m_renderStyles;
+}
+
+MuEditor::Looks::LookEdits& CMuStyleEditorUI::EditsOf(Data::Looks::LookKind kind)
+{
+    return MuEditor::Looks::LookEdits::Of(kind);
+}
+
 const LookDefinition* CMuStyleEditorUI::GetPickedFileLook() const
 {
-    return IsRenderStylesPicked() && !GetPickedLook().empty() ? g_LookEdits.Find(GetPickedLook()) : nullptr;
+    return !GetPickedLook().empty() ? EditsOf(PickedKind()).Find(GetPickedLook()) : nullptr;
 }
 
 void CMuStyleEditorUI::RenderFileBar()
@@ -273,7 +358,7 @@ void CMuStyleEditorUI::RenderFileBar()
         ImGui::SameLine();
         ImGui::TextUnformatted(I18N::Editor::UnsavedChanges);
     }
-    if (!g_LookEdits.IsComplete())
+    if (!g_LookEdits.IsComplete() || !g_EffectEdits.IsComplete())
     {
         RenderNote(I18N::Editor::TheLookFileHasAFatalProblem);
     }
@@ -284,16 +369,15 @@ void CMuStyleEditorUI::RenderToolbar()
     const MuEditor::NamedTreeTexts texts = TreeTexts();
     const LookDefinition* look = GetPickedFileLook();
     const bool folderPicked = m_tree.IsFolderPicked();
-    const bool unused = look != nullptr && m_renderStyles.CountUsers(look->name) == 0;
+    const Data::Looks::LookKind kind = PickedKind();
+    const bool unused = look != nullptr && RootOf(kind).CountUsers(look->name) == 0;
 
     m_tree.RenderNewFolderButton(I18N::Editor::NewFolder);
     ImGui::SameLine();
-    ImGui::BeginDisabled(!IsRenderStylesPicked());
     if (ImGui::Button(I18N::Editor::NewLook))
     {
         OpenNameDialog(NameDialog::New, "");
     }
-    ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(look == nullptr);
     if (ImGui::Button(I18N::Editor::Copy))
@@ -326,9 +410,9 @@ void CMuStyleEditorUI::RenderToolbar()
         {
             const std::string name = look->name;
             m_tree.Later(
-                [this, name]
+                [this, name, kind]
                 {
-                    g_LookEdits.RemoveLook(I18N::Editor::RemoveALook, name);
+                    EditsOf(kind).RemoveLook(I18N::Editor::RemoveALook, name);
                     m_tree.SetPick(m_tree.GetPick().root, m_tree.GetPick().folder);
                 });
         }
@@ -377,9 +461,12 @@ void CMuStyleEditorUI::RenderNameDialog()
     }
     MuEditor::Items::InputString(I18N::Editor::LookName, m_name);
     const std::string name = MuEditor::SourceText::Trimmed(m_name);
-    // The render styles' names: a look of the file or one in code may not have it.
-    const bool usable = Data::Items::Json::IsName(name) && !m_renderStyles.Has(name);
-    RenderNote(I18N::Editor::ALookNameOfLettersAndDigitsThatNoOtherRenderStyleHas);
+    // The names of the root's kind: a look of the file or one in code may not have it.
+    const Data::Looks::LookKind kind = PickedKind();
+    const bool usable = Data::Items::Json::IsName(name) && !RootOf(kind).Has(name);
+    RenderNote(kind == Data::Looks::LookKind::Effect
+                   ? I18N::Editor::ALookNameOfLettersAndDigitsThatNoOtherEffectHas
+                   : I18N::Editor::ALookNameOfLettersAndDigitsThatNoOtherRenderStyleHas);
     ImGui::BeginDisabled(!usable);
     if (ImGui::Button(I18N::Editor::OK))
     {
@@ -387,31 +474,37 @@ void CMuStyleEditorUI::RenderNameDialog()
         const std::string from = m_nameFrom;
         const Data::Colors::ColorFolderPath folder = m_tree.GetPick().folder;
         m_tree.Later(
-            [this, dialog, from, name, folder]
+            [this, dialog, from, name, folder, kind]
             {
-                const LookDefinition* source = g_LookEdits.Find(from);
+                MuEditor::Looks::LookEdits& edits = EditsOf(kind);
+                const LookDefinition* source = edits.Find(from);
                 if (dialog == NameDialog::New)
                 {
-                    // A new look draws the item plainly, as one texture layer.
-                    g_LookEdits.AddLook(I18N::Editor::NewLook, {name, {Layer{}}, {}}, folder);
+                    // A new render style draws the item plainly, as one texture layer; a new effect does nothing.
+                    LookDefinition fresh{name};
+                    if (kind == Data::Looks::LookKind::RenderStyle)
+                    {
+                        fresh.layers.emplace_back();
+                    }
+                    edits.AddLook(I18N::Editor::NewLook, std::move(fresh), folder);
                 }
                 else if (source != nullptr && dialog == NameDialog::Copy)
                 {
                     LookDefinition copy = *source;
                     copy.name = name;
-                    g_LookEdits.AddLook(I18N::Editor::CopyALook, std::move(copy), folder);
+                    edits.AddLook(I18N::Editor::CopyALook, std::move(copy), folder);
                 }
                 else if (source != nullptr && dialog == NameDialog::Rename)
                 {
                     LookDefinition renamed = *source;
                     renamed.name = name;
-                    g_LookEdits.SetLook(I18N::Editor::RenameALook, from, std::move(renamed));
+                    edits.SetLook(I18N::Editor::RenameALook, from, std::move(renamed));
                     RenameDraft(from, name);
                 }
-                if (g_LookEdits.Find(name) != nullptr)
+                if (edits.Find(name) != nullptr)
                 {
-                    m_tree.PickEntry(RenderStylesRootIndex, name);
-                    m_tree.OpenRoot(RenderStylesRootIndex);
+                    m_tree.PickEntry(RootIndexOf(kind), name);
+                    m_tree.OpenRoot(RootIndexOf(kind));
                 }
             });
         ImGui::CloseCurrentPopup();
@@ -435,7 +528,7 @@ void CMuStyleEditorUI::RenderPicked()
             RenderLook(*look);
             return;
         }
-        RenderCodeLook(pick.entry, pick.root == ItemEffectsRootIndex);
+        RenderCodeLook(pick.entry, pick.root == EffectsRootIndex);
         return;
     }
     if (!pick.folder.empty())
@@ -448,17 +541,14 @@ void CMuStyleEditorUI::RenderPicked()
 
 void CMuStyleEditorUI::RenderRoot()
 {
-    if (!IsRenderStylesPicked())
-    {
-        ImGui::TextUnformatted(I18N::Editor::ItemEffects);
-        RenderNote(I18N::Editor::ItemEffectsRootNote);
-        return;
-    }
+    const Data::Looks::LookKind kind = PickedKind();
+    const bool effects = kind == Data::Looks::LookKind::Effect;
     const std::string file =
-        (Data::Effects::GetEffectDataDirectory() / Data::Looks::GetRenderStylesFileName()).generic_string();
-    ImGui::TextUnformatted(I18N::Editor::RenderStyles);
-    RenderNote(I18N::Format(I18N::Editor::RenderStylesRootNote, {file}).c_str());
-    const std::vector<ItemDataIssue>& issues = g_LookEdits.GetIssues();
+        (Data::Effects::GetEffectDataDirectory() / Data::Looks::GetLookFileName(kind)).generic_string();
+    ImGui::TextUnformatted(effects ? I18N::Editor::Effects : I18N::Editor::RenderStyles);
+    RenderNote(
+        I18N::Format(effects ? I18N::Editor::EffectsRootNote : I18N::Editor::RenderStylesRootNote, {file}).c_str());
+    const std::vector<ItemDataIssue>& issues = EditsOf(kind).GetIssues();
     if (!issues.empty())
     {
         ImGui::Separator();
@@ -469,18 +559,15 @@ void CMuStyleEditorUI::RenderRoot()
     }
 }
 
-void CMuStyleEditorUI::RenderCodeLook(const std::string& name, bool itemEffect)
+void CMuStyleEditorUI::RenderCodeLook(const std::string& name, bool effect)
 {
     ImGui::TextUnformatted((name + " " + I18N::Editor::CodeMark).c_str());
-    if (!itemEffect)
-    {
-        RenderPreview(nullptr);
-    }
+    RenderPreview(nullptr);
     // Below the preview, which stays where it is.
     if (ImGui::BeginChild("##Look"))
     {
-        RenderNote(itemEffect ? I18N::Editor::ItemEffectsRootNote : I18N::Editor::CodeLookNote);
-        RenderUsers(UsersOf(name, itemEffect));
+        RenderNote(I18N::Editor::CodeLookNote);
+        RenderUsers(UsersOf(name, effect));
     }
     ImGui::EndChild();
 }
@@ -499,17 +586,26 @@ void CMuStyleEditorUI::RenderLook(const LookDefinition& look)
     if (ImGui::BeginChild("##Look"))
     {
         RenderChecks();
-        ImGui::Checkbox(I18N::Editor::ShowTheLayers, &m_showLayers);
-        if (m_showLayers)
+        const bool effect = m_draftKind == Data::Looks::LookKind::Effect;
+        if (effect)
         {
-            RenderLayers();
+            RenderEffect();
         }
         else
         {
-            RenderParts();
+            MuEditor::Looks::Fields::LookOptions(m_draft);
+            ImGui::Checkbox(I18N::Editor::ShowTheLayers, &m_showLayers);
+            if (m_showLayers)
+            {
+                RenderLayers();
+            }
+            else
+            {
+                RenderParts();
+            }
         }
         ImGui::Separator();
-        RenderUsers(UsersOf(name, false));
+        RenderUsers(UsersOf(name, effect));
     }
     ImGui::EndChild();
     RenderConfirm();
@@ -543,7 +639,7 @@ void CMuStyleEditorUI::RenderApply(const LookDefinition& look)
 void CMuStyleEditorUI::OpenApply(const LookDefinition& look)
 {
     // D26: a change to a look reaches all its items; they are listed before it is applied.
-    m_confirmUsers = UsersOf(look.name, false);
+    m_confirmUsers = UsersOf(look.name, m_draftKind == Data::Looks::LookKind::Effect);
     const int itemType = g_ItemSelection.GetItemType();
     m_applyItem =
         g_ItemDatabase.Find(itemType) != nullptr && g_ItemModelDatabase.Find(itemType) != nullptr ? itemType : -1;
@@ -567,7 +663,7 @@ void CMuStyleEditorUI::OpenApply(const LookDefinition& look)
 std::string CMuStyleEditorUI::UnusedLookName(const std::string& base) const
 {
     std::string name = base;
-    for (int suffix = 2; m_renderStyles.Has(name); ++suffix)
+    for (int suffix = 2; RootOf(m_draftKind).Has(name); ++suffix)
     {
         name = base + std::to_string(suffix);
     }
@@ -661,10 +757,12 @@ bool CMuStyleEditorUI::RenderApplyCopy()
     ImGui::SetNextItemWidth(width);
     MuEditor::Items::InputString(I18N::Editor::LookName, m_copyName);
     const std::string copy = MuEditor::SourceText::Trimmed(m_copyName);
-    bool usable = Data::Items::Json::IsName(copy) && !m_renderStyles.Has(copy);
+    bool usable = Data::Items::Json::IsName(copy) && !RootOf(m_draftKind).Has(copy);
     if (!usable)
     {
-        RenderNote(I18N::Editor::ALookNameOfLettersAndDigitsThatNoOtherRenderStyleHas);
+        RenderNote(m_draftKind == Data::Looks::LookKind::Effect
+                       ? I18N::Editor::ALookNameOfLettersAndDigitsThatNoOtherEffectHas
+                       : I18N::Editor::ALookNameOfLettersAndDigitsThatNoOtherRenderStyleHas);
     }
     if (m_applyTo == ApplyTo::NewItem)
     {
@@ -693,18 +791,20 @@ bool CMuStyleEditorUI::RenderApplyCopy()
 
 void CMuStyleEditorUI::Apply()
 {
-    if (g_LookEdits.Find(m_draftOf) == nullptr)
+    MuEditor::Looks::LookEdits& edits = EditsOf(m_draftKind);
+    if (edits.Find(m_draftOf) == nullptr)
     {
         return;
     }
-    g_LookEdits.SetLook(I18N::Editor::ChangeALook, m_draftOf, m_draft);
+    edits.SetLook(I18N::Editor::ChangeALook, m_draftOf, m_draft);
     m_draftLoaded = m_draft;
 }
 
 void CMuStyleEditorUI::ApplyCopy(ApplyTo to, const std::string& copyName, int itemType, int newItemType,
                                  const std::string& itemName)
 {
-    if (g_LookEdits.Find(m_draftOf) == nullptr)
+    MuEditor::Looks::LookEdits& edits = EditsOf(m_draftKind);
+    if (edits.Find(m_draftOf) == nullptr)
     {
         return;
     }
@@ -712,12 +812,12 @@ void CMuStyleEditorUI::ApplyCopy(ApplyTo to, const std::string& copyName, int it
     copy.name = copyName;
     if (to == ApplyTo::ThisItem)
     {
-        g_LookEdits.ApplyToItemOnly(I18N::Editor::OnlyThisItemACopyOfTheLook, m_draftOf, std::move(copy), itemType);
+        edits.ApplyToItemOnly(I18N::Editor::OnlyThisItemACopyOfTheLook, m_draftOf, std::move(copy), itemType);
     }
     else
     {
-        g_LookEdits.ApplyToNewItem(I18N::Editor::ANewItemWithTheLook, m_draftOf, std::move(copy), itemType, newItemType,
-                                   itemName);
+        edits.ApplyToNewItem(I18N::Editor::ANewItemWithTheLook, m_draftOf, std::move(copy), itemType, newItemType,
+                             itemName);
         if (g_ItemDatabase.Find(newItemType) != nullptr)
         {
             g_ItemSelection.Select(newItemType);
@@ -725,9 +825,9 @@ void CMuStyleEditorUI::ApplyCopy(ApplyTo to, const std::string& copyName, int it
     }
     // The look keeps what it had; the editor goes on with the copy.
     m_draft = m_draftLoaded;
-    if (g_LookEdits.Find(copyName) != nullptr)
+    if (edits.Find(copyName) != nullptr)
     {
-        m_tree.PickEntry(RenderStylesRootIndex, copyName);
+        m_tree.PickEntry(RootIndexOf(m_draftKind), copyName);
     }
 }
 
@@ -787,6 +887,262 @@ void CMuStyleEditorUI::RenderLayers()
     ImGui::PopID();
     ImGui::PopID();
     ImGui::PopID();
+}
+
+namespace
+{
+// Copy, Move up, Move down and Remove for the picked line `line`, the entry `line - first` of `list`; disabled
+// without a list (another line is picked). Whether the picked line still shows the entry it showed (ApplyEntryButton).
+template <typename T> bool EntryButtons(std::vector<T>* list, std::size_t first, std::size_t& line)
+{
+    ImGui::BeginDisabled(list == nullptr);
+    const bool copy = ImGui::SmallButton(I18N::Editor::Copy);
+    ImGui::SameLine();
+    const bool up = ImGui::SmallButton(I18N::Editor::MoveUp);
+    ImGui::SameLine();
+    const bool down = ImGui::SmallButton(I18N::Editor::MoveDown);
+    ImGui::SameLine();
+    const bool remove = ImGui::SmallButton(I18N::Editor::Remove);
+    ImGui::EndDisabled();
+    using MuEditor::Looks::Fields::EntryButton;
+    if (list == nullptr || !(copy || up || down || remove))
+    {
+        return true;
+    }
+    const EntryButton button = copy   ? EntryButton::Copy
+                               : up   ? EntryButton::MoveUp
+                               : down ? EntryButton::MoveDown
+                                      : EntryButton::Remove;
+    return MuEditor::Looks::Fields::ApplyEntryButton(*list, first, line, button);
+}
+} // namespace
+
+Data::Looks::OnBones* CMuStyleEditorUI::PickedOnBones()
+{
+    if (m_draftKind != Data::Looks::LookKind::Effect)
+    {
+        return nullptr;
+    }
+    // After the entries before the drawing come the object's light and the animation speed.
+    const std::size_t first = m_draft.valuesBefore.size() + 2;
+    if (m_line < first || m_line - first >= m_draft.onBones.size())
+    {
+        return nullptr;
+    }
+    return &m_draft.onBones[m_line - first];
+}
+
+void CMuStyleEditorUI::RenderEffectToolbar()
+{
+    std::vector<Data::Looks::ValuesBefore>& before = m_draft.valuesBefore;
+    std::vector<Data::Looks::OnBones>& onBones = m_draft.onBones;
+    const std::size_t firstBones = before.size() + 2;
+    const bool beforePicked = m_line < before.size();
+    const bool bonesPicked = PickedOnBones() != nullptr;
+
+    ImGui::TextUnformatted(I18N::Editor::BeforeDrawing);
+    ImGui::SameLine();
+    ImGui::PushID("Before");
+    if (ImGui::SmallButton(I18N::Editor::Add))
+    {
+        const std::size_t at = beforePicked ? m_line + 1 : before.size();
+        before.insert(before.begin() + static_cast<std::ptrdiff_t>(at), Data::Looks::ValuesBefore{});
+        m_line = at;
+        ForgetEntryChoice();
+    }
+    ImGui::PopID();
+    ImGui::SameLine();
+    ImGui::TextUnformatted(I18N::Editor::OnBones);
+    ImGui::SameLine();
+    ImGui::PushID("OnBones");
+    if (ImGui::SmallButton(I18N::Editor::Add))
+    {
+        const std::size_t at = bonesPicked ? m_line - firstBones + 1 : onBones.size();
+        Data::Looks::OnBones entry;
+        entry.things.emplace_back();
+        onBones.insert(onBones.begin() + static_cast<std::ptrdiff_t>(at), std::move(entry));
+        m_line = before.size() + 2 + at;
+        ForgetEntryChoice();
+    }
+    ImGui::PopID();
+    ImGui::SameLine();
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    // Another entry under the picked line (a copy, a removal; the lines of the things on bones move with the entries
+    // before the drawing) takes no choice of the one before.
+    if (m_line < before.size())
+    {
+        if (!EntryButtons(&before, 0, m_line))
+        {
+            ForgetEntryChoice();
+        }
+    }
+    else if (PickedOnBones() != nullptr)
+    {
+        if (!EntryButtons(&onBones, before.size() + 2, m_line))
+        {
+            ForgetEntryChoice();
+        }
+    }
+    else
+    {
+        EntryButtons<Data::Looks::OnBones>(nullptr, 0, m_line);
+    }
+}
+
+void CMuStyleEditorUI::RenderEffect()
+{
+    RenderEffectToolbar();
+    RenderNote(I18N::Editor::BeforeDrawingNote);
+    RenderNote(I18N::Editor::OnBonesNote);
+    std::vector<Data::Looks::ValuesBefore>& entries = m_draft.valuesBefore;
+    const std::size_t lightLine = entries.size();
+    const std::size_t speedLine = entries.size() + 1;
+    const std::size_t firstBones = entries.size() + 2;
+    const std::size_t pickedBefore = m_line;
+
+    const float height = LayerListLines * ImGui::GetFrameHeightWithSpacing();
+    if (ImGui::BeginChild("##Entries", ImVec2(0.0f, height), ImGuiChildFlags_Borders))
+    {
+        for (std::size_t index = 0; index < entries.size(); ++index)
+        {
+            ImGui::PushID(static_cast<int>(index));
+            const std::string line =
+                std::to_string(index + 1) + ". " + MuEditor::Looks::Fields::DescribeValuesBefore(entries[index]);
+            if (ImGui::Selectable(line.c_str(), m_line == index))
+            {
+                m_line = index;
+            }
+            ImGui::PopID();
+        }
+        const std::string light =
+            std::string(I18N::Editor::ObjectLight) + ": " + (m_draft.objectLight ? "" : I18N::Editor::None);
+        if (ImGui::Selectable(light.c_str(), m_line == lightLine))
+        {
+            m_line = lightLine;
+        }
+        char speed[32] = {};
+        if (m_draft.animationSpeed)
+        {
+            std::snprintf(speed, sizeof(speed), "%.3g", *m_draft.animationSpeed);
+        }
+        const std::string speedText =
+            std::string(I18N::Editor::AnimationSpeed) + ": " + (m_draft.animationSpeed ? speed : I18N::Editor::None);
+        if (ImGui::Selectable(speedText.c_str(), m_line == speedLine))
+        {
+            m_line = speedLine;
+        }
+        ImGui::PushID("OnBones");
+        for (std::size_t index = 0; index < m_draft.onBones.size(); ++index)
+        {
+            ImGui::PushID(static_cast<int>(index));
+            const bool betweenChosen =
+                MuEditor::Looks::Fields::LineShowsBetweenChosen(firstBones + index, pickedBefore, m_betweenChosen);
+            const std::string line = std::string(I18N::Editor::OnBones) + " " + std::to_string(index + 1) + ": " +
+                                     MuEditor::Looks::Fields::DescribeOnBones(m_draft.onBones[index], betweenChosen);
+            if (ImGui::Selectable(line.c_str(), m_line == firstBones + index))
+            {
+                m_line = firstBones + index;
+            }
+            ImGui::PopID();
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
+    // Past the last line (an entry removed elsewhere, an undo): the last one.
+    m_line = std::min(m_line, firstBones + m_draft.onBones.size() - 1);
+    if (m_line != pickedBefore)
+    {
+        ForgetEntryChoice();
+    }
+
+    ImGui::PushID("Entry");
+    ImGui::PushID(m_draftOf.c_str());
+    ImGui::PushID(static_cast<int>(m_line));
+    const std::vector<LookPart> parts = MuEditor::Looks::PartsOf(g_ItemSelection.GetItemType());
+    m_pointedBone.reset();
+    if (m_line < entries.size())
+    {
+        MuEditor::Looks::Fields::ValuesBeforeEntry(entries[m_line], parts);
+    }
+    else if (m_line == lightLine)
+    {
+        MuEditor::Looks::Fields::ObjectLight(m_draft.objectLight);
+    }
+    else if (m_line == speedLine)
+    {
+        MuEditor::Looks::Fields::AnimationSpeed(m_draft.animationSpeed);
+    }
+    else if (Data::Looks::OnBones* entry = PickedOnBones())
+    {
+        ImGui::BeginDisabled(entry->places.origin);
+        ImGui::Checkbox(I18N::Editor::PickInThePreview, &m_pickBones);
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+        {
+            ImGui::SetTooltip("%s", I18N::Editor::PickInThePreviewTooltip);
+        }
+        if (m_pickBones && m_pairFrom)
+        {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s",
+                                I18N::Format(I18N::Editor::PickTheEndFrom0, {std::to_string(*m_pairFrom)}).c_str());
+        }
+        if ((m_pickBones || m_showBones) && m_noBones)
+        {
+            RenderNote(I18N::Editor::NoBonesForThisItem);
+        }
+        MuEditor::Looks::Fields::OnBonesShown shown;
+        MuEditor::Looks::Fields::OnBonesEntry(*entry, shown, m_betweenChosen);
+        if (shown.between != m_entryBetween || !m_pickBones)
+        {
+            m_pairFrom.reset();
+        }
+        m_entryBetween = shown.between;
+        m_pointedBone = shown.pointedBone;
+    }
+    ImGui::PopID();
+    ImGui::PopID();
+    ImGui::PopID();
+}
+
+void CMuStyleEditorUI::RenderBoneMarks(const MuEditor::Effects::EffectPreviewRequest& request, float turnDegrees,
+                                       const MuEditor::Effects::EffectPreviewCamera& camera,
+                                       const MuEditor::Items::CItemModelPreview::ViewOnScreen& screen)
+{
+    namespace BoneMarks = MuEditor::Looks::BoneMarks;
+    Data::Looks::OnBones* entry = PickedOnBones();
+    const bool picking = m_pickBones && entry != nullptr && !entry->places.origin;
+    if (!m_showBones && entry == nullptr)
+    {
+        return;
+    }
+    std::vector<BoneMarks::ShownBone>& bones = m_shownBones;
+    BoneMarks::BonesOf(request, turnDegrees, bones);
+    m_noBones = bones.empty();
+    if (bones.empty())
+    {
+        return;
+    }
+    BoneMarks::Marks marks;
+    marks.dots = m_showBones || picking;
+    if (entry != nullptr)
+    {
+        marks.bones = entry->places.bones;
+        marks.pairs = entry->places.between;
+        marks.ringed = m_pointedBone;
+        marks.from = m_pairFrom;
+    }
+    const std::optional<int> hit = BoneMarks::Draw(bones, marks, camera, screen.min, screen.max,
+                                                   picking ? screen.click : std::nullopt, screen.hovered);
+    if (picking && screen.hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+    {
+        m_pickTakeBack.TakeBack(entry->places, m_pairFrom, ImGui::GetTime(), ImGui::GetIO().MouseDoubleClickTime);
+    }
+    if (hit && picking)
+    {
+        m_pickTakeBack.Pick(entry->places, m_entryBetween, m_pairFrom, *hit, ImGui::GetTime());
+    }
 }
 
 void CMuStyleEditorUI::RenderLayerToolbar()
@@ -1082,13 +1438,13 @@ void CMuStyleEditorUI::RenderChecks()
     }
 }
 
-const std::vector<int>& CMuStyleEditorUI::UsersOf(const std::string& name, bool itemEffect)
+const std::vector<int>& CMuStyleEditorUI::UsersOf(const std::string& name, bool effect)
 {
     const int modelsVersion = g_ItemModelDatabase.GetVersion();
-    if (m_users.name != name || m_users.itemEffect != itemEffect || m_users.modelsVersion != modelsVersion)
+    if (m_users.name != name || m_users.effect != effect || m_users.modelsVersion != modelsVersion)
     {
-        m_users = {name, itemEffect, modelsVersion,
-                   itemEffect ? MuEditor::Items::FindItemEffectUsers(name)
+        m_users = {name, effect, modelsVersion,
+                   effect ? MuEditor::Items::FindEffectUsers(name)
                               : MuEditor::Items::FindRenderStyleUsers(name)};
     }
     return m_users.items;
@@ -1136,6 +1492,12 @@ void CMuStyleEditorUI::RenderPreview(const LookDefinition* look)
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::Checkbox(I18N::Editor::DrawAsADoppelganger, &m_asDoppelganger);
+    ImGui::SameLine();
+    ImGui::Checkbox(I18N::Editor::ShowBones, &m_showBones);
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip))
+    {
+        ImGui::SetTooltip("%s", I18N::Editor::ShowBonesTooltip);
+    }
     const int itemType = g_ItemSelection.GetItemType();
     if (g_ItemDatabase.Find(itemType) == nullptr || g_ItemModelDatabase.Find(itemType) == nullptr)
     {
@@ -1145,21 +1507,14 @@ void CMuStyleEditorUI::RenderPreview(const LookDefinition* look)
     RenderNote(I18N::Format(I18N::Editor::ThePreviewDraws0, {g_ItemDatabase.GetLogName(itemType)}).c_str());
     m_preview.SetDrawAsDoppelganger(m_asDoppelganger);
     // The look as the fields have it, without the layers whose eye is off.
-    LookDefinition shown;
-    if (look != nullptr)
-    {
-        shown.name = look->name;
-        shown.itemValuesAfter = look->itemValuesAfter;
-        for (std::size_t index = 0; index < look->layers.size(); ++index)
-        {
-            if (index >= m_hiddenLayers.size() || m_hiddenLayers[index] == 0)
-            {
-                shown.layers.push_back(look->layers[index]);
-            }
-        }
-    }
+    const LookDefinition shown =
+        look != nullptr ? MuEditor::Looks::WithoutHiddenLayers(*look, m_hiddenLayers) : LookDefinition{};
     // All views at the same moment.
-    const WorldTimeScope time(m_stopTime ? std::optional<double>(m_seconds * 1000.0) : std::nullopt);
+    const std::optional<double> stoppedAt = m_stopTime ? std::optional<double>(m_seconds * 1000.0) : std::nullopt;
+    const MuEditor::Looks::WorldTimeScope time(stoppedAt);
+    // While bones are picked a click in a view picks a bone, not a mesh.
+    const Data::Looks::OnBones* pickedEntry = look != nullptr ? PickedOnBones() : nullptr;
+    m_preview.SetMeshPicking(!(m_pickBones && pickedEntry != nullptr && !pickedEntry->places.origin));
     if (look == nullptr)
     {
         // A look in code: the item as the game draws it.
@@ -1168,7 +1523,20 @@ void CMuStyleEditorUI::RenderPreview(const LookDefinition* look)
     }
     // The item as it is (with its own look or none), then the look as applied and as the fields have it on the picked
     // item, whatever look it names (design L41).
-    const LookDefinition* applied = g_LookEdits.Find(look->name);
+    const bool effect = m_draftKind == Data::Looks::LookKind::Effect;
+    const LookDefinition* applied = EditsOf(m_draftKind).Find(look->name);
+    // An item that names this look and sets values of it draws the look with them, as the game does (design L12).
+    if (applied != nullptr)
+    {
+        if (const LookDefinition* forItem =
+                MuEditor::Looks::ForItemKept(m_appliedForItem, *applied, m_draftKind, itemType))
+        {
+            applied = forItem;
+        }
+    }
+    const LookDefinition* editedForItem =
+        MuEditor::Looks::ForItemKept(m_editedForItem, effect ? *look : shown, m_draftKind, itemType);
+    const LookDefinition* edited = editedForItem != nullptr ? editedForItem : effect ? look : &shown;
     const int slot = Data::Items::ToModelSlot(itemType);
     m_preview.RenderSideBySide(
         itemType, 3, [this](int view, float width) { RenderViewHeader(view, width); },
@@ -1187,15 +1555,34 @@ void CMuStyleEditorUI::RenderPreview(const LookDefinition* look)
                 }
                 return;
             }
-            const LookDefinition* drawn = view == 1 ? applied : &shown;
+            const LookDefinition* drawn = view == 1 ? applied : edited;
             if (drawn == nullptr)
             {
                 draw();
                 return;
             }
+            if (effect)
+            {
+                const Render::Items::ItemEffects::PreviewEffect preview(slot, *drawn);
+                draw();
+                return;
+            }
             const Render::Items::Styles::PreviewLook preview(slot, *drawn);
             draw();
-        });
+        },
+        // Each view's things on bones, from the effect its item runs while it is drawn (design L51, L52).
+        [stoppedAt](int view, const MuEditor::Effects::EffectPreviewRequest& request, float turnDegrees,
+                    const MuEditor::Effects::EffectPreviewCamera& camera)
+        {
+            const int model = MuEditor::Effects::PreviewItemModelsOf(request).model;
+            MuEditor::Looks::g_BoneThingsPreview.Draw(
+                view, {request, Render::Items::ItemEffects::EffectOf(model), turnDegrees, stoppedAt}, camera);
+        },
+        // The item's bones over each view (design L58).
+        [this](int, const MuEditor::Effects::EffectPreviewRequest& request, float turnDegrees,
+               const MuEditor::Effects::EffectPreviewCamera& camera,
+               const MuEditor::Items::CItemModelPreview::ViewOnScreen& screen)
+        { RenderBoneMarks(request, turnDegrees, camera, screen); });
 }
 
 void CMuStyleEditorUI::RenderViewHeader(int view, float width)
@@ -1218,7 +1605,8 @@ void CMuStyleEditorUI::RenderViewHeader(int view, float width)
 
 void CMuStyleEditorUI::UpdateDraft(const LookDefinition& look)
 {
-    if (m_draftOf != look.name)
+    const MuEditor::Looks::LookEdits& edits = EditsOf(PickedKind());
+    if (m_draftOf != look.name || m_draftKind != PickedKind())
     {
         // The changes not applied stay with their look while another one is picked.
         KeepDraft();
@@ -1228,16 +1616,17 @@ void CMuStyleEditorUI::UpdateDraft(const LookDefinition& look)
             LoadDraft(look);
         }
     }
-    else if (m_draftVersion != g_LookEdits.GetVersion() && m_draft == m_draftLoaded)
+    else if (m_draftVersion != edits.GetVersion() && m_draft == m_draftLoaded)
     {
         LoadDraft(look);
     }
-    m_draftVersion = g_LookEdits.GetVersion();
+    m_draftVersion = edits.GetVersion();
 }
 
-bool CMuStyleEditorUI::HasUnappliedChanges(const std::string& name) const
+bool CMuStyleEditorUI::HasUnappliedChanges(const std::string& name, Data::Looks::LookKind kind) const
 {
-    return (name == m_draftOf && m_draft != m_draftLoaded) || m_keptDrafts.contains(name);
+    return (name == m_draftOf && kind == m_draftKind && m_draft != m_draftLoaded) ||
+           m_keptDrafts.contains(DraftKey(kind, name));
 }
 
 void CMuStyleEditorUI::ForgetDraftsForTest()
@@ -1249,43 +1638,54 @@ void CMuStyleEditorUI::ForgetDraftsForTest()
     m_keptDrafts.clear();
     m_hiddenLayers.clear();
     m_line = 0;
+    ForgetEntryChoice();
+}
+
+void CMuStyleEditorUI::ForgetEntryChoice()
+{
+    m_betweenChosen = false;
+    m_entryBetween = false;
+    m_pairFrom.reset();
 }
 
 void CMuStyleEditorUI::KeepDraft()
 {
     if (!m_draftOf.empty() && m_draft != m_draftLoaded)
     {
-        m_keptDrafts[m_draftOf] = {m_draft, m_draftLoaded, m_hiddenLayers, m_line};
+        m_keptDrafts[DraftKey(m_draftKind, m_draftOf)] = {m_draft, m_draftLoaded, m_hiddenLayers, m_line};
     }
 }
 
 bool CMuStyleEditorUI::TakeKeptDraft(const std::string& name)
 {
-    const auto kept = m_keptDrafts.find(name);
+    const auto kept = m_keptDrafts.find(DraftKey(PickedKind(), name));
     if (kept == m_keptDrafts.end())
     {
         return false;
     }
+    m_draftKind = PickedKind();
     m_draft = std::move(kept->second.draft);
     m_draftLoaded = std::move(kept->second.loaded);
     m_hiddenLayers = std::move(kept->second.hiddenLayers);
     m_line = kept->second.line;
     m_draftOf = name;
     m_keptDrafts.erase(kept);
+    ForgetEntryChoice();
     return true;
 }
 
 void CMuStyleEditorUI::RenameDraft(const std::string& from, const std::string& to)
 {
-    if (m_draftOf == from)
+    const Data::Looks::LookKind kind = PickedKind();
+    if (m_draftOf == from && m_draftKind == kind)
     {
         m_draftOf = to;
         m_draft.name = to;
         m_draftLoaded.name = to;
     }
-    if (auto kept = m_keptDrafts.extract(from))
+    if (auto kept = m_keptDrafts.extract(DraftKey(kind, from)))
     {
-        kept.key() = to;
+        kept.key() = DraftKey(kind, to);
         kept.mapped().draft.name = to;
         kept.mapped().loaded.name = to;
         m_keptDrafts.insert(std::move(kept));
@@ -1297,8 +1697,10 @@ void CMuStyleEditorUI::LoadDraft(const LookDefinition& look)
     m_draft = look;
     m_draftLoaded = look;
     m_draftOf = look.name;
+    m_draftKind = PickedKind();
     m_hiddenLayers.assign(m_draft.layers.size(), 0);
     m_line = std::min(m_line, m_draft.layers.size());
+    ForgetEntryChoice();
 }
 
 void CMuStyleEditorUI::InsertLayer(std::size_t at, Layer layer)
@@ -1322,7 +1724,8 @@ void CMuStyleEditorUI::SwapLayers(std::size_t first, std::size_t second)
 
 void CMuStyleEditorUI::CheckDraft()
 {
-    if (m_checked && m_checkedDraft == m_draft && m_checkedModels == g_ItemModelDatabase.GetVersion())
+    if (m_checked && m_checkedDraft == m_draft && m_checkedKind == m_draftKind &&
+        m_checkedModels == g_ItemModelDatabase.GetVersion())
     {
         return;
     }
@@ -1334,17 +1737,20 @@ void CMuStyleEditorUI::CheckDraft()
     }
     m_checked = true;
     m_checkedDraft = m_draft;
+    m_checkedKind = m_draftKind;
     m_checkedModels = g_ItemModelDatabase.GetVersion();
     // The textures the edited look names, for its preview: looked for when it changes, not each frame.
     Render::Items::Looks::PrepareDraftTextures(m_draft);
     m_draftIssues.clear();
     // The look as the file would have it, read back: what a save would refuse is fatal.
-    const std::string source(Data::Looks::GetRenderStylesFileName());
-    Data::Looks::RenderStylesFile file;
-    Data::Looks::ReadRenderStylesFile(Data::Looks::WriteRenderStylesJson({m_draft}), source, file, m_draftIssues);
+    const std::string source(Data::Looks::GetLookFileName(m_draftKind));
+    Data::Looks::LookFile file;
+    Data::Looks::ReadLookFile(Data::Looks::WriteLookFileJson(m_draftKind, {m_draft}), source, m_draftKind, file,
+                              m_draftIssues);
     if (!Data::Items::HasFatal(m_draftIssues))
     {
-        Data::Looks::CheckRenderStyles(file.looks, source, MuEditor::Looks::MakeEditorCheckInput(), m_draftIssues);
+        Data::Looks::CheckLooks(m_draftKind, file.looks, source, MuEditor::Looks::MakeEditorCheckInput(),
+                                m_draftIssues);
     }
     // The source is the file for all of them.
     for (ItemDataIssue& issue : m_draftIssues)

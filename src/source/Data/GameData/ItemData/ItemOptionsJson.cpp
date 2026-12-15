@@ -3,9 +3,12 @@
 #include "ItemOptionsJson.h"
 #include "ItemEnumNames.h"
 #include "ItemJsonCommon.h"
+#include "ItemOptionValueJson.h"
 
+#include <algorithm>
 #include <array>
 #include <cctype>
+#include <iterator>
 #include <set>
 
 namespace Data::Items
@@ -31,15 +34,8 @@ constexpr const char* Options = "options";
 constexpr const char* Number = "number";
 constexpr const char* Attribute = "attribute";
 constexpr const char* Text = "text";
-constexpr const char* Values = "values";
-constexpr const char* PerLevel = "perLevel";
 } // namespace Keys
 
-// The keys of the ways a value adds, in the order of ItemOptionAdd.
-constexpr std::array<const char*, 3> AddKeys = {"add", "addFinal", "percent"};
-
-constexpr int MaxValue = 65535;
-constexpr int MaxNumber = 255;
 constexpr int MaxOptionsPerItem = 255;
 // OpenMU's GUIDs: 8, 4, 4, 4 and 12 hexadecimal digits.
 constexpr std::array<size_t, 5> GuidGroupLengths = {8, 4, 4, 4, 12};
@@ -48,20 +44,20 @@ const KeySet RootKeys = {Json::Keys::FormatVersion, Keys::Definitions};
 const KeySet DefinitionKeys = {Keys::Name, Keys::Type, Keys::DisplayName, Keys::OpenMu, Keys::Server, Keys::Options};
 const KeySet OpenMuKeys = {Keys::Id, Keys::Name};
 const KeySet ServerKeys = {Keys::AddsRandomly, Keys::AddChance, Keys::MaximumOptionsPerItem};
-const KeySet OptionKeys = {Keys::Number, Keys::Attribute, AddKeys[0], AddKeys[1], AddKeys[2], Keys::Text};
-// perLevel has an error of its own, so it is no unknown field.
-const KeySet ValueKeys = {Keys::Values, Keys::PerLevel};
+const KeySet OptionKeys = {Keys::Number,         Keys::Attribute,      ItemOptionAddKeys[0],
+                           ItemOptionAddKeys[1], ItemOptionAddKeys[2], Keys::Text};
 
-// Whether the options of a type have a number (OpenMU's ItemOption.Number), and whether a definition of it has one
-// option only.
-bool HasNumbers(ItemOptionType type)
-{
-    return type != ItemOptionType::Luck;
-}
-
+// Whether a definition of the type has one option only.
 bool HasOneOption(ItemOptionType type)
 {
-    return type == ItemOptionType::Luck;
+    return type == ItemOptionType::Luck || type == ItemOptionType::AncientBonus;
+}
+
+// "a luck", "an ancientBonus": a type name with its article, for the messages.
+std::string WithArticle(std::string_view name)
+{
+    const bool vowel = !name.empty() && std::string_view("aeiou").find(name.front()) != std::string_view::npos;
+    return (vowel ? "an " : "a ") + std::string(name);
 }
 
 bool IsGuid(std::string_view text)
@@ -120,7 +116,6 @@ private:
     void ReadOption(const OrderedJson& json, const std::string& field, ItemOptionType type, ItemOption& option);
     void ReadNumber(const OrderedJson& json, const std::string& field, ItemOptionType type, ItemOption& option);
     void ReadAdd(const OrderedJson& json, const std::string& field, ItemOption& option);
-    void ReadValue(const OrderedJson& json, const std::string& field, ItemOptionValue& value);
     bool ReadWholeNumber(const OrderedJson& json, const std::string& field, int minimum, int maximum, int& value);
     void ReadTexts(const OrderedJson& json, const std::string& field, std::vector<std::string>& texts);
 
@@ -271,44 +266,6 @@ bool ItemOptionsReader::ReadWholeNumber(const OrderedJson& json, const std::stri
                                         { AddFatal(errorField, message); });
 }
 
-void ItemOptionsReader::ReadValue(const OrderedJson& json, const std::string& field, ItemOptionValue& value)
-{
-    if (!json.is_object())
-    {
-        AddFatal(field, R"(must be an object: {"values": 5}, or {"values": [4, 8, 12, 16]} for one value per level)");
-        return;
-    }
-    if (json.contains(Keys::PerLevel))
-    {
-        AddFatal(field + "." + Keys::PerLevel,
-                 R"(is not a value; write one value per level as a list: {"values": [4, 8, 12, 16]})");
-    }
-    const auto values = json.find(Keys::Values);
-    if (values == json.end() || (!values->is_number() && (!values->is_array() || values->empty())))
-    {
-        AddFatal(field + "." + Keys::Values, "missing, or neither a number nor a list of one value per level");
-        return;
-    }
-    value.isList = values->is_array();
-    if (!value.isList)
-    {
-        int constant = 0;
-        ReadWholeNumber(*values, field + "." + Keys::Values, 0, MaxValue, constant);
-        value.values = {constant};
-    }
-    else
-    {
-        for (size_t index = 0; index < values->size(); ++index)
-        {
-            int entry = 0;
-            ReadWholeNumber((*values)[index], field + "." + Keys::Values + "[" + std::to_string(index) + "]", 0,
-                            MaxValue, entry);
-            value.values.push_back(entry);
-        }
-    }
-    WarnAboutUnknownKeys(json, ValueKeys, field);
-}
-
 void ItemOptionsReader::ReadTexts(const OrderedJson& json, const std::string& field, std::vector<std::string>& texts)
 {
     constexpr const char* Message = "must be the name of a text of OptionTexts.json, or a list of them";
@@ -337,12 +294,12 @@ void ItemOptionsReader::ReadNumber(const OrderedJson& json, const std::string& f
                                    ItemOption& option)
 {
     const auto number = json.find(Keys::Number);
-    if (!HasNumbers(type))
+    if (!HasOptionNumbers(type))
     {
         if (number != json.end())
         {
             AddFatal(field + "." + Keys::Number,
-                     std::string("a ") + FindEnumName(type) + " option has no number; leave it out");
+                     WithArticle(FindEnumName(type)) + " option has no number; leave it out");
         }
         return;
     }
@@ -351,15 +308,16 @@ void ItemOptionsReader::ReadNumber(const OrderedJson& json, const std::string& f
         AddFatal(field + "." + Keys::Number, "missing");
         return;
     }
-    ReadWholeNumber(*number, field + "." + Keys::Number, 0, MaxNumber, option.number);
+    const ItemOptionNumberRange range = GetOptionNumberRange(type);
+    ReadWholeNumber(*number, field + "." + Keys::Number, range.minimum, range.maximum, option.number);
 }
 
 void ItemOptionsReader::ReadAdd(const OrderedJson& json, const std::string& field, ItemOption& option)
 {
     const OrderedJson* value = nullptr;
-    for (size_t add = 0; add < AddKeys.size(); ++add)
+    for (size_t add = 0; add < ItemOptionAddKeys.size(); ++add)
     {
-        const auto found = json.find(AddKeys[add]);
+        const auto found = json.find(ItemOptionAddKeys[add]);
         if (found == json.end())
         {
             continue;
@@ -377,7 +335,11 @@ void ItemOptionsReader::ReadAdd(const OrderedJson& json, const std::string& fiel
         AddFatal(field, R"(needs its value as "add", "addFinal" or "percent")");
         return;
     }
-    ReadValue(*value, field + "." + AddKeys[static_cast<size_t>(option.add)], option.value);
+    Json::ReadOptionValue(
+        *value, field + "." + ItemOptionAddKeys[static_cast<size_t>(option.add)], option.value,
+        [this](const std::string& errorField, const std::string& message) { AddFatal(errorField, message); },
+        [this](const std::string& unknown, const std::string& message)
+        { AddIssue(ItemDataIssueSeverity::Warning, unknown, message); });
 }
 
 void ItemOptionsReader::ReadOption(const OrderedJson& json, const std::string& field, ItemOptionType type,
@@ -414,7 +376,7 @@ void ItemOptionsReader::ReadOptions(const OrderedJson& json, const std::string& 
     }
     if (HasOneOption(definition.type) && options->size() > 1)
     {
-        AddFatal(optionsField, std::string("a ") + FindEnumName(definition.type) + " definition has one option");
+        AddFatal(optionsField, WithArticle(FindEnumName(definition.type)) + " definition has one option");
     }
     std::set<int> numbers;
     for (size_t index = 0; index < options->size(); ++index)
@@ -422,7 +384,7 @@ void ItemOptionsReader::ReadOptions(const OrderedJson& json, const std::string& 
         const std::string optionField = optionsField + "[" + std::to_string(index) + "]";
         ItemOption option;
         ReadOption((*options)[index], optionField, definition.type, option);
-        if (HasNumbers(definition.type) && !numbers.insert(option.number).second)
+        if (HasOptionNumbers(definition.type) && !numbers.insert(option.number).second)
         {
             AddFatal(optionField + "." + Keys::Number,
                      std::to_string(option.number) + " is the number of an option before it");
@@ -452,29 +414,15 @@ bool ItemOptionsReader::ReadDefinition(const OrderedJson& json, const std::strin
 
 // ---------------------------------------------------------------- writing
 
-OrderedJson WriteValue(const ItemOptionValue& value)
-{
-    OrderedJson json;
-    if (value.isList)
-    {
-        json[Keys::Values] = value.values;
-    }
-    else
-    {
-        json[Keys::Values] = value.values.empty() ? 0 : value.values.front();
-    }
-    return json;
-}
-
 OrderedJson WriteOption(const ItemOption& option, ItemOptionType type)
 {
     OrderedJson json;
-    if (HasNumbers(type))
+    if (HasOptionNumbers(type))
     {
         json[Keys::Number] = option.number;
     }
     json[Keys::Attribute] = option.attribute;
-    json[AddKeys[static_cast<size_t>(option.add)]] = WriteValue(option.value);
+    json[ItemOptionAddKeys[static_cast<size_t>(option.add)]] = Json::WriteOptionValue(option.value);
     json[Keys::Text] = option.texts.size() == 1 ? OrderedJson(option.texts.front()) : OrderedJson(option.texts);
     return json;
 }
@@ -563,5 +511,25 @@ std::string WriteItemOptionsJson(std::span<const ItemOptionDefinition> definitio
     text = Json::PutObjectsOnOneLine(text, Keys::OpenMu);
     text = Json::PutObjectsOnOneLine(text, Keys::Server);
     return Json::PutListEntriesOnOneLine(text, Keys::Options) + "\n";
+}
+
+void AddDefinitionFiles(std::span<const ItemOptionDefinition> definitions, std::vector<std::string>& files)
+{
+    for (const ItemOptionDefinition& definition : definitions)
+    {
+        if (std::ranges::find(files, definition.file) == files.end())
+        {
+            files.push_back(definition.file);
+        }
+    }
+}
+
+std::vector<ItemOptionDefinition> FindDefinitionsInFile(std::span<const ItemOptionDefinition> definitions,
+                                                        std::string_view file)
+{
+    std::vector<ItemOptionDefinition> inFile;
+    std::ranges::copy_if(definitions, std::back_inserter(inFile),
+                         [file](const ItemOptionDefinition& definition) { return definition.file == file; });
+    return inFile;
 }
 } // namespace Data::Items

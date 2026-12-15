@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "GameLogic/Buffs/PartyBuffs.h"
 #include "GameLogic/Automation/Attack.h"
 #include "GameLogic/Automation/HelperPickupFilter.h"
 #include "GameLogic/Automation/Movement.h"
@@ -26,6 +27,7 @@
 #include "Scenes/SceneCore.h"
 
 #include "MuHelper.h"
+#include "Data/GameData/SkillData/SkillDatabase.h"
 
 constexpr int MAX_ACTIONABLE_DISTANCE = 10;
 constexpr int DEFAULT_DURABILITY_THRESHOLD = 50;
@@ -117,7 +119,7 @@ namespace MUHelper
 
         m_attackSkills.Reset();
         m_iTotalCost = 0;
-        m_iComboState = 0;
+        m_combo.Reset();
         m_iCurrentBuffIndex = 0;
         m_iCurrentBuffPartyIndex = 0;
         m_iCurrentHealPartyIndex = 0;
@@ -186,6 +188,10 @@ namespace MUHelper
         {
             g_ConsoleDebug->Write(MCD_NORMAL, L"[MU Helper] Entered safezone. Stopping.");
             TriggerStop();
+
+            // As in Toggle(): do not wait for the server's answer, which does
+            // not come when the server has no helper running for this session.
+            Stop();
             return;
         }
 
@@ -397,10 +403,10 @@ namespace MUHelper
         return iClosestMonsterId;
     }
 
-    int CMuHelper::GetFarthestAttackingTarget()
+    int CMuHelper::GetNearestAttackingTarget()
     {
-        int iFarthestMonsterId = -1;
-        int iMaxDistance = -1;
+        int iClosestMonsterId = -1;
+        int iMinDistance = -1;
 
         std::set<int> setTargets;
         {
@@ -420,14 +426,14 @@ namespace MUHelper
             }
 
             int iDistance = ComputeDistanceFromTarget(pTarget);
-            if (iDistance > iMaxDistance)
+            if (iMinDistance == -1 || iDistance < iMinDistance)
             {
-                iMaxDistance = iDistance;
-                iFarthestMonsterId = iMonsterId;
+                iMinDistance = iDistance;
+                iClosestMonsterId = iMonsterId;
             }
         }
 
-        return iFarthestMonsterId;
+        return iClosestMonsterId;
     }
 
     void CMuHelper::CleanupTargets()
@@ -573,10 +579,21 @@ namespace MUHelper
             return 1;
         };
 
+        // Expansion of Wizardry only ever lands on its caster: a party member never has it, and looking for it on one
+        // cast it again on every pass.
+        const bool bCasterOnly = iBuffSkill == AT_SKILL_EXPANSION_OF_WIZARDRY ||
+                                 iBuffSkill == AT_SKILL_EXPANSION_OF_WIZARDRY_STR ||
+                                 iBuffSkill == AT_SKILL_EXPANSION_OF_WIZARDRY_MASTERY;
+        if (bCasterOnly && pTargetChar != Hero)
+        {
+            return 1;
+        }
+
         switch (iBuffSkill)
         {
         case AT_SKILL_ATTACK:
         case AT_SKILL_ATTACK_STR:
+        case AT_SKILL_ATTACK_MASTERY:
             return CastIfMissing(g_isCharacterBuff(obj, eBuff_Attack), true, true);
 
         case AT_SKILL_DEFENSE:
@@ -593,28 +610,36 @@ namespace MUHelper
         case AT_SKILL_SOUL_BARRIER_PROFICIENCY:
             return CastIfMissing(g_isCharacterBuff(obj, eBuff_WizDefense), true, true);
 
+        // Some master skills give a buff of their own, not the one of the skill they strengthen.
         case AT_SKILL_SWELL_LIFE:
         case AT_SKILL_SWELL_LIFE_STR:
         case AT_SKILL_SWELL_LIFE_PROFICIENCY:
-            if (m_iComboState == 2)
+            if (m_combo.Step() == 2)
             {
                 return 1;
             }
-            return CastIfMissing(g_isCharacterBuff(obj, eBuff_Life), true, false);
+            return CastIfMissing(g_isCharacterBuff(obj, iBuffSkill == AT_SKILL_SWELL_LIFE_PROFICIENCY
+                                                            ? EFFECT_GREATER_LIFE_ENHANCED
+                                                            : eBuff_Life),
+                                 true, false);
 
         case AT_SKILL_EXPANSION_OF_WIZARDRY:
-        case AT_SKILL_EXPANSION_OF_WIZARDRY_STR:
-        case AT_SKILL_EXPANSION_OF_WIZARDRY_MASTERY:
             return CastIfMissing(g_isCharacterBuff(obj, eBuff_SwellOfMagicPower), false, false);
+        case AT_SKILL_EXPANSION_OF_WIZARDRY_STR:
+            return CastIfMissing(g_isCharacterBuff(obj, EFFECT_MAGIC_CIRCLE_IMPROVED), false, false);
+        case AT_SKILL_EXPANSION_OF_WIZARDRY_MASTERY:
+            return CastIfMissing(g_isCharacterBuff(obj, EFFECT_MAGIC_CIRCLE_ENHANCED), false, false);
 
         case AT_SKILL_ADD_CRITICAL:
         case AT_SKILL_ADD_CRITICAL_STR1:
         case AT_SKILL_ADD_CRITICAL_STR2:
-        case AT_SKILL_ADD_CRITICAL_STR3:
             return CastIfMissing(g_isCharacterBuff(obj, eBuff_AddCriticalDamage), false, false);
+        case AT_SKILL_ADD_CRITICAL_STR3:
+            return CastIfMissing(g_isCharacterBuff(obj, EFFECT_GREATER_CRITICAL_DAMAGE_MASTERED), false, false);
 
         case AT_SKILL_ALICE_BERSERKER:
         case AT_SKILL_ALICE_BERSERKER_STR:
+        case AT_SKILL_BerserkerProficiency:
             return CastIfMissing(g_isCharacterBuff(obj, eBuff_Berserker), false, false);
 
         case AT_SKILL_ALICE_THORNS:
@@ -626,12 +651,12 @@ namespace MUHelper
 
         case AT_SKILL_HP_UP_OURFORCES:
         case AT_SKILL_HP_UP_OURFORCES_STR:
-            return CastIfMissing(g_isCharacterBuff(obj, eBuff_Hp_up_Ourforces), true, false);
+            return CastIfMissing(GameLogic::Buffs::HasIncreaseHealth(obj), true, false);
 
         case AT_SKILL_DEF_UP_OURFORCES:
         case AT_SKILL_DEF_UP_OURFORCES_STR:
         case AT_SKILL_DEF_UP_OURFORCES_MASTERY:
-            return CastIfMissing(g_isCharacterBuff(obj, eBuff_Def_up_Ourforces), true, false);
+            return CastIfMissing(GameLogic::Buffs::HasIncreaseBlock(obj), true, false);
 
         default:
             return 1;
@@ -829,10 +854,11 @@ namespace MUHelper
             else
                 m_iCurrentTarget = -1; // Still tracked, but no longer chased out of hunting range.
         }
-        if (m_config.bLongRangeCounterAttack)
-            m_iCurrentTarget = GetFarthestAttackingTarget();
-        if (m_iCurrentTarget == -1)
-            m_iCurrentTarget = GetNearestTarget();
+        // A monster in hunting range comes first; the counterattack only reaches out when there is none, and then
+        // to the nearest attacker. Going for the farthest one left a surrounded hero walking instead of fighting.
+        m_iCurrentTarget = GetNearestTarget();
+        if (m_iCurrentTarget == -1 && m_config.bLongRangeCounterAttack)
+            m_iCurrentTarget = GetNearestAttackingTarget();
         return m_iCurrentTarget != -1;
     }
 
@@ -841,7 +867,7 @@ namespace MUHelper
         if (!SelectAttackTarget())
         {
             if (m_setTargets.empty())
-                m_iComboState = 0;
+                m_combo.Reset();
             return 0;
         }
 
@@ -887,23 +913,15 @@ namespace MUHelper
     {
         for (int i = 0; i < m_config.aiSkill.size(); i++)
         {
-            if (m_config.aiSkill[i] <= AT_SKILL_UNDEFINED || m_config.aiSkill[i] >= MAX_SKILLS)
+            if (m_config.aiSkill[i] <= AT_SKILL_UNDEFINED || g_SkillDatabase.Find(m_config.aiSkill[i]) == nullptr)
             {
                 return 0;
             }
         }
 
-        if (SimulateAttack((ActionSkillType)m_config.aiSkill[m_iComboState]))
-        {
-            m_iComboState = (m_iComboState + 1) % 3;
-        }
+        m_combo.Complete(CastSkill((ActionSkillType)m_config.aiSkill[m_combo.Step()], true, m_iCurrentTarget));
 
         return 1;
-    }
-
-    int CMuHelper::SimulateAttack(ActionSkillType iSkill)
-    {
-        return SimulateSkill(iSkill, true, m_iCurrentTarget);
     }
 
     int CMuHelper::SimulateSkill(ActionSkillType iSkill, bool bTargetRequired, int iTarget)
@@ -973,7 +991,7 @@ namespace MUHelper
             return 1;
 
         m_iSecondsAway = 0;
-        m_iComboState = 0;
+        m_combo.Reset();
         m_iCurrentTarget = -1;
 
         return 1;

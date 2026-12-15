@@ -1,7 +1,6 @@
 // Portable Winsock shim (issue #462, Phase 3).
 //
-// The reconnect reachability probe is the only Winsock user. Most of what it
-// needs (socket/connect/getsockopt/select/sockaddr_in/AF_INET/...) is standard
+// Most of what its users need (socket/connect/getsockopt/select/sockaddr_in/AF_INET/...) is standard
 // on POSIX, so on Windows this includes <ws2tcpip.h> and elsewhere it provides
 // just the Winsock-specific names mapped onto BSD sockets.
 #pragma once
@@ -21,7 +20,7 @@
 #include <sys/ioctl.h>    // ioctl, FIONBIO
 #include <sys/select.h>   // select, fd_set
 #include <cerrno>
-#include <cwchar>         // wcstombs
+#include <cstdlib> // wcstombs
 
 #include "Core/Platform/WinCompat.h"  // WORD, MAKEWORD
 

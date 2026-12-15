@@ -40,9 +40,8 @@ function(require_shader_load_assignment handle asset stage stage_enum)
 endfunction()
 
 string(FIND "${renderer_source}" "[[nodiscard]] static bool Init(void* pNativeWindow, std::string_view fontFamily" init_start)
-string(FIND "${renderer_source}" "[[nodiscard]] static bool LoadShaders(const char* driverName)" load_start)
+string(FIND "${renderer_source}" "[[nodiscard]] static bool LoadShaders()" load_start)
 string(FIND "${renderer_source}" "static void ReleaseShaders()" release_start)
-string(FIND "${renderer_source}" "[[nodiscard]] static SDL_GPUDepthStencilState MakeDepthStencilState" depth_state_start)
 string(FIND "${renderer_source}" "[[nodiscard]] static PipelineBuildResult BuildBlendPipeline" build_start)
 string(FIND "${renderer_source}" "static void LogPipelineFailure" log_start)
 string(FIND "${renderer_source}" "[[nodiscard]] static bool CreatePipelines()" create_start)
@@ -50,8 +49,6 @@ string(FIND "${renderer_source}" "static void DestroyPipelines()" destroy_start)
 if(init_start EQUAL -1
         OR load_start EQUAL -1
         OR release_start EQUAL -1
-        OR depth_state_start EQUAL -1
-        OR build_start LESS depth_state_start
         OR log_start EQUAL -1
         OR create_start EQUAL -1
         OR destroy_start EQUAL -1)
@@ -59,13 +56,11 @@ if(init_start EQUAL -1
 endif()
 
 math(EXPR load_length "${release_start} - ${load_start}")
-math(EXPR depth_state_length "${build_start} - ${depth_state_start}")
 math(EXPR build_length "${log_start} - ${build_start}")
 math(EXPR log_length "${create_start} - ${log_start}")
 math(EXPR init_length "${create_start} - ${init_start}")
 math(EXPR create_length "${destroy_start} - ${create_start}")
 string(SUBSTRING "${renderer_source}" ${load_start} ${load_length} load_source)
-string(SUBSTRING "${renderer_source}" ${depth_state_start} ${depth_state_length} depth_state_source)
 string(SUBSTRING "${renderer_source}" ${build_start} ${build_length} build_source)
 string(SUBSTRING "${renderer_source}" ${log_start} ${log_length} log_source)
 string(SUBSTRING "${renderer_source}" ${init_start} ${init_length} init_source)
@@ -200,14 +195,10 @@ require_source("${renderer_source}"
 require_source("${renderer_source}"
     "case FragmentShader::Textured:[ \t\r\n]*break;[ \t\r\n]*\\}[ \t\r\n]*return s_fragShaderTex;"
     "the Textured fragment shader must remain basic_textured.frag")
-# The classic client compares depth with GL_LEQUAL. With strict LESS, a later depth-writing pass
-# over the same mesh (the Bill of Balrog's textured body over its chrome body) loses every
-# equal-depth fragment.
+# The depth state itself (LESS_OR_EQUAL, as the classic client's GL_LEQUAL) is covered by sdl_gpu_depth_state_tests.
 require_source("${build_source}"
-    "pipelineInfo\\.depth_stencil_state[ \t\r\n]*=[ \t\r\n]*MakeDepthStencilState[ \t\r\n]*\\([ \t\r\n]*description[ \t\r\n]*\\)"
+    "pipelineInfo\\.depth_stencil_state[ \t\r\n]*=[ \t\r\n]*Render::MakeDepthStencilState[ \t\r\n]*\\([ \t\r\n]*description\\.depthTestEnabled[ \t\r\n]*,[ \t\r\n]*description\\.depthWriteEnabled[ \t\r\n]*\\)"
     "every pipeline must take its depth state from MakeDepthStencilState")
-require_source("${depth_state_source}" "\\.compare_op[ \t\r\n]*=[ \t\r\n]*SDL_GPU_COMPAREOP_LESS_OR_EQUAL;"
-    "pipelines must compare depth with LESS_OR_EQUAL, as the classic client's GL_LEQUAL")
 reject_source("${renderer_source}" "SDL_GPU_COMPAREOP_LESS([^_]|$)"
     "no pipeline may compare depth with strict LESS")
 require_source("${log_source}"
@@ -273,3 +264,74 @@ math(EXPR skinned_length "${skinned_pipeline_end} - ${skinned_start}")
 string(SUBSTRING "${renderer_source}" ${skinned_start} ${skinned_length} skinned_source)
 require_source("${skinned_source}" "if[ \t\r\n]*\\(!pipeline\\)[ \t\r\n]*\\{[ \t\r\n]*return false;"
     "RenderSkinnedTriangles must reject missing required pipelines")
+# A frame whose vertices or strip indices could not reach the GPU draws nothing that would read them.
+require_source("${renderer_source}"
+    "if \\(!EnsureVertexBufferCapacity\\(s_vtxOffset\\)\\)[ \t\r\n]*\\{[ \t\r\n]*s_drawDataStaged = false;"
+    "a vertex buffer that cannot grow must stop the frame's draws")
+# Every pass draws through ReplayDrawCommand (the scene, the UI model atlas, offscreen captures, render targets).
+require_source("${renderer_source}"
+    "static void ReplayDrawCommand\\([^)]*\\)[ \t\r\n]*\\{[ \t\r\n]*if \\(!s_drawDataStaged\\)[ \t\r\n]*\\{[ \t\r\n]*return;"
+    "every draw must be skipped while the frame's vertices are not staged")
+require_source("${renderer_source}"
+    "s_stripIdxTransfer = nullptr;[ \t\r\n]*\\}[ \t\r\n]*s_stripIdxCapacity = 0u;"
+    "a strip index buffer that was released must not keep its old capacity")
+# The needs read only at replay follow this frame's scene lighting: EndFrame resolves them again before anything is
+# replayed, and never after a flush already replayed part of the frame.
+require_source("${renderer_source}" "s_frameActive = false;[ \t\r\n]*ResolveReplayNeeds\\(\\);"
+    "EndFrame must resolve the replay-only needs before staging and replaying")
+require_source("${renderer_source}"
+    "if \\(s_replayedCmdCount != 0u \\|\\| s_mainColorPassOpenedThisFrame \\|\\|"
+    "the replay-only needs must not change after a flush")
+require_source("${renderer_source}" "if \\(!\\(others == s_frame\\)"
+    "the replay-only needs must not change anything recording already read")
+require_source("${renderer_source}" "others\\.bloomSource = s_frame\\.bloomSource;"
+    "the bloom source must be one of the needs resolved at the end of the frame")
+# The frame extensions' passes run after the scene and its bloom sources, before the composite, which takes the
+# occlusion from their layer at its own strength. A frame without those passes tells them so.
+function(require_order first second failure_message)
+    string(FIND "${renderer_source}" "${first}" first_position)
+    string(FIND "${renderer_source}" "${second}" second_position)
+    if(first_position EQUAL -1 OR second_position LESS first_position)
+        message(FATAL_ERROR "${failure_message}")
+    endif()
+endfunction()
+require_order("RenderBloomSources(sceneEnd, boneDataReady, s_frame.bloom);" "mu::RenderAfterSceneFor(passContext"
+    "the extensions' passes after the scene must follow the bloom sources")
+require_order("mu::RenderAfterSceneFor(passContext" "const mu::SdlGpuCompositeOcclusion occlusion{"
+    "the extensions' passes after the scene must run before the composite takes their layers")
+require_source("${renderer_source}"
+    "const mu::SdlGpuCompositeOcclusion occlusion\\{compositeLayers\\.Occlusion\\(\\), compositeLayers\\.OcclusionStrength\\(\\)\\};"
+    "the composite's occlusion must be the layer at its own strength")
+require_order("const mu::SdlGpuCompositeOcclusion occlusion{" "RunFinalPasses(look, occlusion)"
+    "the final passes must composite the occlusion layer")
+# The ambient occlusion is a frame extension (Render::Lighting::AmbientOcclusion): the core neither draws it nor
+# loads its shaders, and the composite's occlusion comes only from the extensions' layer.
+foreach(core_occlusion IN ITEMS "SdlGpuAmbientOcclusion" "\"post_ao\"" "\"post_ao_blur\"" "\"post_ao_upsample\""
+        "ambientOcclusion")
+    string(FIND "${renderer_source}" "${core_occlusion}" core_occlusion_position)
+    if(NOT core_occlusion_position EQUAL -1)
+        message(FATAL_ERROR "the renderer core must not draw the ambient occlusion itself (${core_occlusion})")
+    endif()
+endforeach()
+require_source("${renderer_source}"
+    "if \\(!s_scenePassesRan\\)[ \t\r\n]*\\{[ \t\r\n]*mu::FrameWithoutSceneFor\\(mu::FrameExtensions\\(\\)\\);"
+    "a frame without the scene's passes must tell the extensions")
+require_source("${renderer_source}"
+    "SDL_CancelGPUCommandBuffer\\(s_cmdBuf\\);[ \t\r\n]*s_cmdBuf = nullptr;[ \t\r\n]*\\}[ \t\r\n]*mu::FrameWithoutSceneFor\\(mu::FrameExtensions\\(\\)\\);[ \t\r\n]*return;"
+    "a frame that was never started must tell the extensions too")
+require_order("if (s_sceneLightingSetThisFrame)" "mu::FramePassContext passContext{"
+    "the extensions' passes must not read an earlier frame's camera and lighting")
+# Without an extension asking for anything the frame resolved at BeginFrame stands.
+require_source("${renderer_source}"
+    "if \\(s_replayedCmdCount != 0u \\|\\| s_mainColorPassOpenedThisFrame \\|\\| request == s_frameRequest\\)[ \t\r\n]*\\{[ \t\r\n]*return;"
+    "unchanged needs must leave the frame as BeginFrame resolved it")
+# The extensions' resources live within the device: made once it and the shared buffers exist, released before it goes.
+require_order("if (!LoadShaders())" "extension->CreateResources(resources);"
+    "the extensions' resources must be made after the shader blobs load")
+require_order("CreateStorageRebindDummyBuffer(driverName);" "extension->CreateResources(resources);"
+    "the extensions' resources must be made after the device's shared buffers")
+string(FIND "${renderer_source}" "extension->ReleaseResources();" release_resources)
+string(FIND "${renderer_source}" "SDL_DestroyGPUDevice" destroy_after_release REVERSE)
+if(release_resources EQUAL -1 OR destroy_after_release LESS release_resources)
+    message(FATAL_ERROR "the extensions' resources must be released before the device is destroyed")
+endif()

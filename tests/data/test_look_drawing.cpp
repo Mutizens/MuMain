@@ -7,11 +7,16 @@
 
 #include "Core/Globals/_enum.h"
 #include "Core/Utilities/Random.h"
+#include "Data/GameData/EffectData/EffectTypeCatalogue.h"
 #include "Data/GameData/EffectData/GlowColorList.h"
 #include "Data/GameData/ItemData/ItemModelDatabase.h"
 #include "Data/GameData/ItemData/ItemModelDefinition.h"
+#include "Data/GameData/ItemData/PartModel.h"
 #include "Data/GameData/LookData/LookEffects.h"
 #include "Data/GameData/LookData/LookStore.h"
+#include "Engine/Object/ZzzCharacter.h"
+#include "Render/Effects/ZzzEffect.h"
+#include "Render/Items/ItemEffects.h"
 #include "Render/Items/ItemRenderStyles.h"
 #include "Render/Items/LookDrawing.h"
 #include "Render/Models/DrawLook.h"
@@ -24,6 +29,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -102,7 +108,7 @@ std::vector<int> Meshes(const std::vector<MeshDraw>& draws)
 class TestSword
 {
 public:
-    explicit TestSword(const char* style)
+    explicit TestSword(const char* style, std::map<std::string, std::string> values = {})
     {
         Data::Items::ItemModelDefinition entry;
         entry.group = 0;
@@ -110,6 +116,7 @@ public:
         // A model entry needs a file to count (ItemModelDefinition::Exists).
         entry.file = "Data/Item/Sword01.bmd";
         entry.renderStyle = style;
+        entry.renderStyleValues = std::move(values);
         g_ItemModelDatabase.Build(std::span(&entry, 1), Data::Effects::GlowColorList{});
 
         REQUIRE(m_glowing.parsingTScriptA(m_glowingName));
@@ -383,6 +390,25 @@ TEST_CASE("Values that change over time take the clock, as the looks in code wro
     CHECK(look.blendMeshLight == pulse);
 }
 
+TEST_CASE("A zigzag folds back at its To, a falling one the same way downwards, and one from a value to the same "
+          "value stays there [looks]")
+{
+    const Shape up{.kind = ShapeKind::Zigzag, .from = 0.0, .to = 1.0, .seconds = 2.0};
+    const Shape down{.kind = ShapeKind::Zigzag, .from = 0.0, .to = -1.0, .seconds = 2.0};
+    const Shape flat{.kind = ShapeKind::Zigzag, .from = 0.5, .to = 0.5, .seconds = 2.0};
+    CHECK(Render::Items::Looks::ShapeAtClock(up, 500.0) == doctest::Approx(0.25));
+    CHECK(Render::Items::Looks::ShapeAtClock(up, 2500.0) == doctest::Approx(0.75));
+    for (const double time : {0.0, 500.0, 1500.0, 2500.0, 3999.0, TestTime})
+    {
+        CAPTURE(time);
+        const float rising = Render::Items::Looks::ShapeAtClock(up, time);
+        CHECK(rising >= 0.f);
+        CHECK(rising <= 1.f);
+        CHECK(Render::Items::Looks::ShapeAtClock(down, time) == -rising);
+        CHECK(Render::Items::Looks::ShapeAtClock(flat, time) == 0.5f);
+    }
+}
+
 TEST_CASE("A random value takes Random::DrawRand of the object, with the next salt for each one [looks]")
 {
     const Shape random{.kind = ShapeKind::Random, .from = 0.0, .to = 0.9, .step = 0.1};
@@ -418,6 +444,49 @@ TEST_CASE("A layer's light stays for the layers after it, and a tint takes the m
     CHECK(sword.model.BodyLight[0] == 0.4f);
 }
 
+TEST_CASE("A look drawn mesh by mesh starts each mesh in the drawing's light, and a layer's light stays for the "
+          "layers after it also on a mesh it doesn't draw [looks]")
+{
+    const LayerLight red{.color = {1.f, 0.f, 0.f}};
+    const auto light = [](const MeshDraw& draw)
+    { return std::make_tuple(draw.mesh, draw.bodyLight[0], draw.bodyLight[1], draw.bodyLight[2]); };
+    SUBCASE("The light a layer leaves on one mesh doesn't reach the first layers of the next")
+    {
+        const LookStoreScope looks(
+            {{"testLook",
+              {Layer{.meshes = {{0, 1}}}, Layer{.meshes = {{0}}, .light = red},
+               Layer{.kind = LayerKind::Reflection, .where = Where::UnderHoles, .meshes = {{0, 1}}}},
+              {}}});
+        TestSword sword("testLook");
+        Vector(0.5f, 0.5f, 0.5f, sword.model.BodyLight);
+        DrawLook look;
+        const std::vector<MeshDraw> draws = sword.Draw(look);
+        REQUIRE(draws.size() == 5);
+        CHECK(light(draws[0]) == std::make_tuple(0, 0.5f, 0.5f, 0.5f));
+        CHECK(light(draws[1]) == std::make_tuple(0, 1.f, 0.f, 0.f));
+        CHECK(light(draws[2]) == std::make_tuple(0, 1.f, 0.f, 0.f));
+        CHECK(light(draws[3]) == std::make_tuple(1, 0.5f, 0.5f, 0.5f));
+        CHECK(light(draws[4]) == std::make_tuple(1, 1.f, 0.f, 0.f));
+    }
+    SUBCASE("A layer's light reaches the layers after it on a mesh it doesn't draw, also when it draws nothing")
+    {
+        Layer none{.light = red};
+        none.meshes.none = true;
+        const LookStoreScope looks(
+            {{"testLook",
+              {none, Layer{.meshes = {{0}}},
+               Layer{.kind = LayerKind::Reflection, .where = Where::UnderHoles, .meshes = {{0}}}},
+              {}}});
+        TestSword sword("testLook");
+        Vector(0.5f, 0.5f, 0.5f, sword.model.BodyLight);
+        DrawLook look;
+        const std::vector<MeshDraw> draws = sword.Draw(look);
+        REQUIRE(draws.size() == 2);
+        CHECK(light(draws[0]) == std::make_tuple(0, 1.f, 0.f, 0.f));
+        CHECK(light(draws[1]) == std::make_tuple(0, 1.f, 0.f, 0.f));
+    }
+}
+
 TEST_CASE("A layer's scrolling mesh is the model's while it draws, and the item values can leave one [looks]")
 {
     const LookStoreScope looks(
@@ -439,6 +508,349 @@ TEST_CASE("A layer's scrolling mesh is the model's while it draws, and the item 
         DrawLook look;
         sword.Draw(look);
         CHECK(sword.model.StreamMesh == 1);
+    }
+}
+
+TEST_CASE("An effect that is data sets the item values of its entries whose Only when holds, in their order, "
+          "and the object's light in the update (design L13, L45) [looks]")
+{
+    LookDefinition effect{"byLevel", {}, {}};
+    effect.valuesBefore = {
+        {.onlyWhen = {.level = std::pair<int, int>{1, 15}}, .glowsLikeLevel = 7},
+        // Reads the level the entry before set.
+        {.onlyWhen = {.level = std::pair<int, int>{7, 7}}, .values = {.glowMesh = 1, .glowStrength = 0.5f}},
+        {.onlyWhen = {.level = std::pair<int, int>{0, 0}}, .values = {.hiddenMesh = 1}, .drawingOpacity = 2.f}};
+    effect.objectLight = std::array<Number, 3>{0.5f, 0.25f, 1.f};
+    BMD model;
+    OBJECT object;
+    {
+        DrawLook look;
+        float alpha = 1.f;
+        int level = 3;
+        Render::Items::Looks::ApplyItemEffect(effect, &model, &object, look, alpha, level);
+        CHECK(level == 7);
+        CHECK(look.level == 7);
+        CHECK(look.blendMesh == 1);
+        CHECK(look.blendMeshLight == 0.5f);
+        CHECK(look.hiddenMesh == -1);
+        CHECK(alpha == 1.f);
+    }
+    {
+        DrawLook look;
+        float alpha = 1.f;
+        int level = 0;
+        Render::Items::Looks::ApplyItemEffect(effect, &model, &object, look, alpha, level);
+        CHECK(level == 0);
+        CHECK(look.hiddenMesh == 1);
+        CHECK(alpha == 2.f);
+    }
+    Render::Items::Looks::SpawnItemEffect(effect, {}, &model, &object, nullptr);
+    CHECK(object.Light[0] == 0.5f);
+    CHECK(object.Light[1] == 0.25f);
+    CHECK(object.Light[2] == 1.f);
+}
+
+TEST_CASE("An effect creates its things on bones at the item's posed bones, between pairs and at the origin, "
+          "and nothing of a type the catalogue doesn't have or at a bone the model doesn't have (section 7b) [looks]")
+{
+    const auto clear = []
+    {
+        for (int i = 0; i < MAX_SPRITES; ++i)
+        {
+            Sprites[i].Live = false;
+        }
+        for (int i = 0; i < MAX_JOINTS; ++i)
+        {
+            Joints[i].Live = false;
+        }
+    };
+    clear();
+    LookDefinition effect{"wings", {}, {}};
+    OnBones lights;
+    lights.places.bones = {1, 0};
+    lights.things.push_back({.kind = BoneThingKind::Sprite,
+                             .type = "light",
+                             .scale = 0.5f,
+                             .color = {0.25f, 0.5f, 0.75f},
+                             .rotation = 0.5f});
+    OnBones spark;
+    spark.places.origin = true;
+    spark.things.push_back({.kind = BoneThingKind::Sprite, .type = "spark3", .scale = 2.5f});
+    spark.things.push_back({.kind = BoneThingKind::Sprite, .type = "noSuchSprite"});
+    OnBones lightning;
+    lightning.together = true;
+    lightning.places.between = {{1, 0}};
+    lightning.chance = Chance{.oneIn = 1, .draw = ChanceDraw::Plain};
+    lightning.things.push_back({.kind = BoneThingKind::Joint, .type = "jointThunder", .subType = 14});
+    lightning.things.push_back({.kind = BoneThingKind::Joint, .type = "jointSpirit", .subType = 4, .reversed = true});
+    effect.onBones = {lights, spark, lightning};
+    // No catalogue is built here; the numbers are the game's.
+    CHECK(Render::Items::Looks::ResolveBoneThingTypes(effect)[1][1] == -1);
+    const Render::Items::Looks::BoneThingTypes types{
+        {BITMAP_LIGHT}, {BITMAP_SPARK + 1, -1}, {BITMAP_JOINT_THUNDER, BITMAP_JOINT_SPIRIT}};
+
+    BMD model;
+    model.NumBones = 2;
+    model.BodyScale = 2.f;
+    Vector(100.f, 0.f, 0.f, model.BodyOrigin);
+    float bones[2][3][4] = {};
+    for (int bone = 0; bone < 2; ++bone)
+    {
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            bones[bone][axis][axis] = 1.f;
+        }
+        bones[bone][2][3] = 10.f * static_cast<float>(bone + 1);
+    }
+    OBJECT object;
+    Vector(7.f, 8.f, 9.f, object.Position);
+    Render::Items::Looks::SpawnItemEffect(effect, types, &model, &object, bones);
+
+    // Bone 1 is at height 20, bone 0 at 10, scaled by 2 and moved by the model's origin.
+    std::vector<const OBJECT*> lightSprites;
+    const OBJECT* sparkSprite = nullptr;
+    for (int i = 0; i < MAX_SPRITES; ++i)
+    {
+        if (!Sprites[i].Live)
+        {
+            continue;
+        }
+        CHECK(Sprites[i].Owner == &object);
+        if (Sprites[i].Type == BITMAP_LIGHT)
+        {
+            lightSprites.push_back(&Sprites[i]);
+        }
+        else
+        {
+            CHECK(Sprites[i].Type == BITMAP_SPARK + 1);
+            sparkSprite = &Sprites[i];
+        }
+    }
+    REQUIRE(lightSprites.size() == 2);
+    CHECK(lightSprites[0]->Position[0] == doctest::Approx(100.f));
+    CHECK(lightSprites[0]->Position[2] == doctest::Approx(40.f));
+    CHECK(lightSprites[1]->Position[2] == doctest::Approx(20.f));
+    CHECK(lightSprites[0]->Scale == doctest::Approx(0.5f));
+    CHECK(lightSprites[0]->Light[2] == doctest::Approx(0.75f));
+    CHECK(lightSprites[0]->Angle[2] == doctest::Approx(0.5f));
+    REQUIRE(sparkSprite != nullptr);
+    CHECK(sparkSprite->Position[1] == doctest::Approx(8.f));
+
+    // Thunder from bone 1 to bone 0, the spirit the other way.
+    std::vector<const JOINT*> joints;
+    for (int i = 0; i < MAX_JOINTS; ++i)
+    {
+        if (Joints[i].Live)
+        {
+            joints.push_back(&Joints[i]);
+        }
+    }
+    REQUIRE(joints.size() == 2);
+    const auto byType = [&joints](int type)
+    { return *std::ranges::find(joints, type, [](const JOINT* joint) { return joint->Type; }); };
+    CHECK(byType(BITMAP_JOINT_THUNDER)->SubType == 14);
+    CHECK(byType(BITMAP_JOINT_THUNDER)->Target == &object);
+    // As the game's own calls with those places create them.
+    const JOINT thunder = *byType(BITMAP_JOINT_THUNDER);
+    const JOINT spirit = *byType(BITMAP_JOINT_SPIRIT);
+    for (int i = 0; i < MAX_JOINTS; ++i)
+    {
+        Joints[i].Live = false;
+    }
+    vec3_t from{100.f, 0.f, 40.f};
+    vec3_t to{100.f, 0.f, 20.f};
+    CreateJoint(BITMAP_JOINT_THUNDER, from, to, object.Angle, 14, &object, 1.f);
+    CreateJoint(BITMAP_JOINT_SPIRIT, to, from, object.Angle, 4, &object, 1.f);
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        CHECK(thunder.Position[axis] == doctest::Approx(Joints[0].Position[axis]));
+        CHECK(thunder.TargetPosition[axis] == doctest::Approx(Joints[0].TargetPosition[axis]));
+        CHECK(spirit.Position[axis] == doctest::Approx(Joints[1].Position[axis]));
+        CHECK(spirit.TargetPosition[axis] == doctest::Approx(Joints[1].TargetPosition[axis]));
+    }
+
+    const auto liveThings = []
+    {
+        int live = 0;
+        for (int i = 0; i < MAX_SPRITES; ++i)
+        {
+            live += Sprites[i].Live ? 1 : 0;
+        }
+        for (int i = 0; i < MAX_JOINTS; ++i)
+        {
+            live += Joints[i].Live ? 1 : 0;
+        }
+        return live;
+    };
+    // Without bones only the things at the origin.
+    clear();
+    Render::Items::Looks::SpawnItemEffect(effect, types, &model, &object, nullptr);
+    CHECK(liveThings() == 1);
+
+    // A bone the model doesn't have, or a pair with one, creates nothing: the pose holds nothing there.
+    clear();
+    model.NumBones = 1;
+    Render::Items::Looks::SpawnItemEffect(effect, types, &model, &object, bones);
+    CHECK(liveThings() == 2);
+    clear();
+}
+
+TEST_CASE("A thing on bones whose type the effect catalogue doesn't have is logged when the looks load, the others "
+          "not (section 7b) [looks]")
+{
+    const std::vector<Data::Effects::EffectTypeEntry> sprites{{"light", "BITMAP_LIGHT"}};
+    g_EffectTypeCatalogue.Build(Data::Effects::EffectKind::Sprite, sprites);
+    LookDefinition effect{"wings", {}, {}};
+    OnBones lights;
+    lights.places.bones = {1};
+    lights.together = true;
+    lights.things.push_back({.kind = BoneThingKind::Sprite, .type = "light"});
+    lights.things.push_back({.kind = BoneThingKind::Sprite, .type = "noSuchSprite"});
+    effect.onBones = {lights};
+    g_LookStore.SetEffects({effect});
+    {
+        const LogCapture log("data");
+        Render::Items::Looks::LogUnknownBoneThingTypes();
+        const std::string line = log.LineWith("noSuchSprite");
+        // Named as Data Checks names it.
+        CHECK(line.find("wings: onBones[0].things[1].sprite") != std::string::npos);
+        CHECK(log.LineWith("\"light\"").empty());
+    }
+    g_LookStore.SetEffects({});
+    g_EffectTypeCatalogue.Build(Data::Effects::EffectKind::Sprite, {});
+}
+
+TEST_CASE("An item says whether its render style draws alone (design L47) [looks]")
+{
+    LookDefinition alone{"alone", {Layer{}}, {}};
+    alone.drawsAlone = true;
+    const LookStoreScope looks({alone, {"withOthers", {Layer{}}, {}}});
+    {
+        TestSword sword("alone");
+        CHECK(Render::Items::Styles::DrawsAlone(MODEL_SWORD));
+    }
+    {
+        TestSword sword("withOthers");
+        CHECK_FALSE(Render::Items::Styles::DrawsAlone(MODEL_SWORD));
+    }
+    CHECK_FALSE(Render::Items::Styles::DrawsAlone(MODEL_PLAYER));
+
+    // A part model's style too (design L28).
+    const ItemModelDatabaseScope restoreModels;
+    Data::Items::PartModel head;
+    head.model.name = "grade15Head";
+    head.model.file = "Data/Item/Sword01.bmd";
+    head.renderStyle = "alone";
+    g_ItemModelDatabase.SetPartModels(std::span(&head, 1));
+    CHECK(Render::Items::Styles::DrawsAlone(MODEL_15GRADE_ARMOR_OBJ_HEAD));
+    g_ItemModelDatabase.SetPartModels({});
+}
+
+TEST_CASE("A layer of no mesh draws nothing until an item's values give it meshes (design L12) [looks]")
+{
+    const LookStoreScope looks(
+        {{"someItems",
+          {Layer{.meshes = {{0}}}, Layer{.meshes = {.none = true}, .eachItem = {{"meshes", "more"}}}},
+          {}}});
+    {
+        TestSword sword("someItems");
+        DrawLook look;
+        CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0});
+    }
+    {
+        TestSword sword("someItems", {{"more", "[1]"}});
+        DrawLook look;
+        CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0, 1});
+    }
+}
+
+TEST_CASE("A layer can draw in the model's light at a brightness, a grey of it for a black light (design L16) "
+          "[looks]")
+{
+    const LookStoreScope looks(
+        {{"cloak", {Layer{.meshes = {{0}}, .light = LayerLight{.brightness = Number{0.8f}}}}, {}}});
+    TestSword sword("cloak");
+    Vector(0.5f, 0.25f, 0.f, sword.model.BodyLight);
+    DrawLook look;
+    std::vector<MeshDraw> draws = sword.Draw(look);
+    REQUIRE(draws.size() == 1);
+    CHECK(draws[0].bodyLight[0] == 0.5f * (0.8f / 0.5f));
+    CHECK(draws[0].bodyLight[1] == 0.25f * (0.8f / 0.5f));
+    Vector(0.f, 0.f, 0.f, sword.model.BodyLight);
+    draws = sword.Draw(look);
+    CHECK(draws[0].bodyLight[2] == 0.8f);
+}
+
+TEST_CASE("A layer's value can be the item's times a shape (design L16) [looks]")
+{
+    const Shape twice{.kind = ShapeKind::Ramp, .from = 2.0, .to = 2.0, .seconds = 1.0, .timesItem = true};
+    const LookStoreScope looks({{"times", {Layer{.meshes = {{0}}, .opacity = twice}}, {}}});
+    TestSword sword("times");
+    DrawLook look;
+    look.alpha = 0.25f;
+    const std::vector<MeshDraw> draws = sword.Draw(look);
+    REQUIRE(draws.size() == 1);
+    CHECK(draws[0].alpha == 0.5f);
+}
+
+TEST_CASE("A layer can be only for a character without a buff (design L11) [looks]")
+{
+    const LookStoreScope looks({{"arrows",
+                                 {Layer{.meshes = {{0}}, .onlyWhen = {.buff = LookBuff::InfinityArrow}},
+                                  Layer{.meshes = {{1}}, .onlyWhen = {.withoutBuff = LookBuff::InfinityArrow}}},
+                                 {}}});
+    TestSword sword("arrows");
+    DrawLook look;
+    CHECK(Meshes(sword.Draw(look)) == std::vector<int>{1});
+    sword.object.m_BuffMap.RegisterBuff(eBuff_InfinityArrow);
+    CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0});
+    sword.object.m_BuffMap.UnRegisterBuff(eBuff_InfinityArrow);
+}
+
+TEST_CASE("A layer's opacity conditions read the drawing's opacity, as its light times the opacity does [looks]")
+{
+    const LookStoreScope looks({{"fading",
+                                 {Layer{.meshes = {{0}}, .onlyWhen = {.opacityAbove = 0.8}},
+                                  Layer{.meshes = {{1}}, .onlyWhen = {.opacityAtMost = 0.8}}},
+                                 {}}});
+    TestSword sword("fading");
+    DrawLook look;
+    look.alpha = 1.f;
+    CHECK(Meshes(sword.Draw(look, 0.5f)) == std::vector<int>{1});
+    look.alpha = 0.5f;
+    CHECK(Meshes(sword.Draw(look, 1.f)) == std::vector<int>{0});
+}
+
+TEST_CASE("A look can leave a light on the model, a color or a tint of the light it was handed (design L46) "
+          "[looks]")
+{
+    const LookStoreScope looks({{"gray",
+                                 {Layer{.meshes = {{0}}, .light = LayerLight{.color = {1.f, 0.7f, 0.4f}}}},
+                                 {.light = LayerLight{.color = {0.7f, 0.7f, 0.7f}}}},
+                                {"tinted",
+                                 {Layer{.meshes = {{0}}, .light = LayerLight{.color = {1.f, 0.7f, 0.4f}}}},
+                                 {.light = LayerLight{.tint = true, .color = {1.f, 1.f, 0.5f}}}}});
+    {
+        TestSword sword("gray");
+        Vector(0.5f, 0.5f, 0.5f, sword.model.BodyLight);
+        DrawLook look;
+        const std::vector<MeshDraw> draws = sword.Draw(look);
+        REQUIRE(draws.size() == 1);
+        // The layer draws in its own light; the look leaves its gray after it.
+        CHECK(draws[0].bodyLight[1] == 0.7f);
+        CHECK(draws[0].bodyLight[2] == 0.4f);
+        CHECK(sword.model.BodyLight[0] == 0.7f);
+        CHECK(sword.model.BodyLight[1] == 0.7f);
+        CHECK(sword.model.BodyLight[2] == 0.7f);
+    }
+    {
+        TestSword sword("tinted");
+        Vector(0.5f, 0.5f, 0.5f, sword.model.BodyLight);
+        DrawLook look;
+        sword.Draw(look);
+        CHECK(sword.model.BodyLight[0] == 0.5f);
+        CHECK(sword.model.BodyLight[1] == 0.5f);
+        CHECK(sword.model.BodyLight[2] == 0.25f);
     }
 }
 
@@ -507,4 +919,118 @@ TEST_CASE("A texture missing when its look was prepared is found when the look i
     }
     Bitmaps.UnloadImage(texture, true);
     Render::Sprites::SetGpuUploadsSkipped(false);
+}
+
+// A map loads its own textures and drops the last map's (CMapManager::LoadWorld): the looks find theirs again then,
+// so a texture the map has is drawn from where the map loaded it (MN8).
+TEST_CASE("A texture loaded again elsewhere, as a map loads its textures, is drawn from there after the looks find "
+          "theirs again [looks]")
+{
+    Render::Sprites::SetGpuUploadsSkipped(true);
+    const LookDefinition style{"testLook", {Layer{.meshes = {{0}}, .texture = "Item/test_look_map.jpg"}}, {}};
+    const LookStoreScope looks({style});
+    TestSword sword("testLook");
+    std::vector<std::uint8_t> rgba(static_cast<std::size_t>(ImageSize) * ImageSize * 4, 255);
+    const GLuint first = Bitmaps.LoadImagePixels(L"Data\\Item\\test_look_map.jpg", rgba, ImageSize, ImageSize, true);
+    Render::Items::Looks::PrepareTextures(style);
+    DrawLook look;
+    REQUIRE(sword.Draw(look).size() == 1);
+    CHECK(sword.Draw(look)[0].texture == static_cast<int>(first));
+
+    // The texture goes and comes back under another index, as a map drops and loads its own.
+    Bitmaps.UnloadImage(first, true);
+    const GLuint again = Bitmaps.LoadImagePixels(L"Data\\Item\\test_look_map.jpg", rgba, ImageSize, ImageSize, true);
+    REQUIRE(again != first);
+    Render::Items::Looks::RefindTextures();
+    const std::vector<MeshDraw> draws = sword.Draw(look);
+    REQUIRE(draws.size() == 1);
+    CHECK(draws[0].texture == static_cast<int>(again));
+    Bitmaps.UnloadImage(again, true);
+    Render::Sprites::SetGpuUploadsSkipped(false);
+}
+
+TEST_CASE("A render style not for a drawing leaves the item to the plain drawing, and one only for a monster's hands "
+          "draws without the mark (design L11) [looks]")
+{
+    LookDefinition notForCopies{"notForCopies", {Layer{}}, {}};
+    notForCopies.notFor.doppelganger = true;
+    LookDefinition inHands{"inHands", {Layer{.blend = Blend::AsDrawing}}, {}};
+    inHands.notFor.outsideMonsterHands = true;
+    const LookStoreScope looks({notForCopies, inHands});
+    const auto drawsOf = [](TestSword& sword, int renderType, bool& drawn)
+    {
+        RecordingDrawer drawer;
+        DrawLook look;
+        {
+            const DrawerScope scope(drawer);
+            drawn = Render::Items::Styles::Render(&sword.model, &sword.object, look, MODEL_SWORD, 1.f, renderType);
+        }
+        return drawer.draws;
+    };
+    bool drawn = false;
+    {
+        TestSword sword("notForCopies");
+        CHECK_FALSE(drawsOf(sword, RENDER_TEXTURE, drawn).empty());
+        CHECK(drawn);
+        CHECK(drawsOf(sword, RENDER_TEXTURE | RENDER_DOPPELGANGER, drawn).empty());
+        CHECK_FALSE(drawn);
+    }
+    {
+        TestSword sword("inHands");
+        CHECK(drawsOf(sword, RENDER_TEXTURE, drawn).empty());
+        CHECK_FALSE(drawn);
+        const std::vector<MeshDraw> draws = drawsOf(sword, RENDER_TEXTURE | RENDER_EXTRA, drawn);
+        CHECK(drawn);
+        REQUIRE_FALSE(draws.empty());
+        for (const MeshDraw& draw : draws)
+        {
+            CHECK((draw.flags & RENDER_EXTRA) == 0);
+        }
+    }
+}
+
+TEST_CASE("A layer draws only while its Only when holds: the place, the level, the item's hidden mesh and a buff "
+          "(design L11) [looks]")
+{
+    const LookStoreScope looks({{"conditions",
+                                 {Layer{.meshes = {{0}}, .onlyWhen = {.place = Place::Worn}},
+                                  Layer{.meshes = {{1}}, .onlyWhen = {.place = Place::InventoryAndGround}},
+                                  Layer{.meshes = {{0}}, .onlyWhen = {.level = std::pair<int, int>{7, 9}}},
+                                  Layer{.meshes = {{1}}, .onlyWhen = {.hiddenMesh = 1}},
+                                  Layer{.meshes = {{0}}, .onlyWhen = {.buff = LookBuff::InfinityArrow}}},
+                                 {}}});
+    TestSword sword("conditions");
+    DrawLook look;
+    // Worn, at +0, without a hidden mesh or a buff.
+    CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0});
+    sword.model.HideSkin = true;
+    CHECK(Meshes(sword.Draw(look)) == std::vector<int>{1});
+    sword.model.HideSkin = false;
+    look.level = 8;
+    CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0, 0});
+    look.level = 10;
+    CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0});
+    look.level = 0;
+    look.hiddenMesh = 1;
+    CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0, 1});
+    look.hiddenMesh = -1;
+    sword.object.m_BuffMap.RegisterBuff(eBuff_InfinityArrow);
+    CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0, 0});
+    sword.object.m_BuffMap.UnRegisterBuff(eBuff_InfinityArrow);
+}
+
+TEST_CASE("An item that sets values of its look draws the look with them, another item with the look's own (design "
+          "L12) [looks]")
+{
+    const LookStoreScope looks({{"partsPerItem", {Layer{.meshes = {{0}}, .eachItem = {{"meshes", "parts"}}}}, {}}});
+    {
+        TestSword sword("partsPerItem", {{"parts", "[1, 2]"}});
+        DrawLook look;
+        CHECK(Meshes(sword.Draw(look)) == std::vector<int>{1, 2});
+    }
+    {
+        TestSword sword("partsPerItem");
+        DrawLook look;
+        CHECK(Meshes(sword.Draw(look)) == std::vector<int>{0});
+    }
 }

@@ -4,6 +4,7 @@
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInfomation.h"
 #include "GameLogic/Skills/SkillManager.h"
+#include "../data/SkillTableScope.h"
 #include "GameLogic/Automation/AttackSkillRotation.h"
 #include "GameLogic/Combat/ClassAttack.h"
 #include "GameLogic/Combat/SkillCast.h"
@@ -27,11 +28,15 @@
 #ifdef MU_TEST_COMBAT_AOT_TRANSPORT
 #include <winsock2.h>
 #include "Dotnet/Connection.h"
+#include "Dotnet/SymbolSources/ManagedLibrarySource.h"
 #include "Render/Models/ZzzBMD.h"
 #include "Render/Sprites/GpuUploadSkip.h"
 #include "Render/Textures/TextureFailure.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Options/OptionWindow.h"
+#include "Core/Input/KeyState.h"
+#include "Engine/Object/Movement/WasdWalk.h"
+#include "Engine/Object/WasdMovement.h"
 #include "World/MapInfra/MapManager.h"
 #include <chrono>
 #include <filesystem>
@@ -67,11 +72,10 @@ struct SkillFixture
 {
     CHARACTER hero;
     CHARACTER_MACHINE machine{};
-    std::array<SKILL_ATTRIBUTE, MAX_SKILLS> attributes{};
+    SkillTableScope attributes;
     CHARACTER* previousHero = Hero;
     CHARACTER_MACHINE* previousMachine = CharacterMachine;
     CHARACTER_ATTRIBUTE* previousCharacter = CharacterAttribute;
-    SKILL_ATTRIBUTE* previousAttributes = SkillAttribute;
     EGameScene previousScene = SceneFlag;
     MovementSkill previousMovementSkill = g_MovementSkill;
     int previousSelectedCharacter = SelectedCharacter;
@@ -88,7 +92,6 @@ struct SkillFixture
         hero.Class = CLASS_KNIGHT;
         CharacterMachine = &machine;
         CharacterAttribute = &machine.Character;
-        SkillAttribute = attributes.data();
         machine.Character.Mana = 100;
         machine.Character.SkillMana = 100;
         machine.Character.Strength = 500;
@@ -105,7 +108,6 @@ struct SkillFixture
         Hero = previousHero;
         CharacterMachine = previousMachine;
         CharacterAttribute = previousCharacter;
-        SkillAttribute = previousAttributes;
         SceneFlag = previousScene;
         g_MovementSkill = previousMovementSkill;
         SelectedCharacter = previousSelectedCharacter;
@@ -374,10 +376,11 @@ struct AcceptedCastFixture : SkillFixture
         characters[0].Dead = 1;
         characters[0].Object.Position[0] = hero.Object.Position[0];
         characters[0].Object.Position[1] = hero.Object.Position[1];
+        InitializeDotNetBridge(DotNetBridge::TargetManagedSymbolSource());
         REQUIRE(munique_client_library_handle != nullptr);
         connection = std::make_unique<Connection>(u"127.0.0.1", peer.port, false, nullptr);
         SocketClient = connection.get();
-        REQUIRE(connection->IsConnected());
+        REQUIRE(connection->State() != Network::ConnectionState::Closed);
         peer.Accept();
         restore.ownsHeadlessServices = true;
         Render::Sprites::SetGpuUploadsSkipped(true);
@@ -484,7 +487,7 @@ TEST_CASE("Unconditioned additional attacks rotate with the primary [helper_rota
 TEST_CASE("Automatic selection reads real cooldowns without consuming them [helper_rotation]")
 {
     SkillFixture fixture;
-    SkillAttribute[ExtraOne].Delay = 500;
+    g_SkillDatabase.GetRows()[ExtraOne].Delay = 500;
     CharacterAttribute->SkillDelay[1] = 50;
     CHECK_FALSE(GameLogic::Automation::IsAttackSkillAvailable(ExtraOne));
     CHECK(CharacterAttribute->SkillDelay[1] == 50);
@@ -502,7 +505,7 @@ TEST_CASE("Automatic selection reads real cooldowns without consuming them [help
     CHECK(fixture.Select() == ExtraOne);
     CHECK(CharacterAttribute->SkillDelay[1] == 0);
 
-    SkillAttribute[AT_SKILL_NOVA].Delay = 500;
+    g_SkillDatabase.GetRows()[AT_SKILL_NOVA].Delay = 500;
     CharacterAttribute->Skill[2] = AT_SKILL_NOVA;
     CharacterAttribute->SkillDelay[2] = 5;
     CHECK_FALSE(GameLogic::Automation::IsAttackSkillAvailable(AT_SKILL_NOVA_BEGIN));
@@ -584,6 +587,85 @@ TEST_CASE("Unsupported Knight dispatch cannot complete a cast [helper_execution]
 }
 
 #ifdef MU_TEST_COMBAT_AOT_TRANSPORT
+// Holds W through the key-press edges IsKeyDown reads and puts the globals of the walk back.
+struct HeldWasdForward
+{
+    bool wasd = Engine::Characters::WasdMovementEnabled();
+    bool input = InputEnable;
+    EGameScene scene = SceneFlag;
+
+    HeldWasdForward()
+    {
+        SDL_Event press{};
+        press.type = SDL_EVENT_KEY_DOWN;
+        press.key.scancode = SDL_SCANCODE_W;
+        Core::Input::RecordPressEdge(press);
+        Engine::Characters::SetWasdMovementEnabled(true);
+        InputEnable = false;
+        SceneFlag = MAIN_SCENE;
+    }
+
+    ~HeldWasdForward()
+    {
+        Core::Input::ClearPressEdges();
+        Engine::Characters::ResetWasdWalk();
+        Engine::Characters::SetWasdMovementEnabled(wasd);
+        InputEnable = input;
+        SceneFlag = scene;
+    }
+};
+
+// Stands for the Chaos Machine's window, which the headless UI doesn't create: open while it is registered.
+class OpenMixWindow final : public mu::ui::window::CObject
+{
+public:
+    OpenMixWindow()
+    {
+        g_pNewUIMng->AddUIObj(mu::ui::window::INTERFACE_MIXINVENTORY, this);
+    }
+    ~OpenMixWindow() override
+    {
+        g_pNewUIMng->RemoveUIObj(mu::ui::window::INTERFACE_MIXINVENTORY);
+    }
+    bool Render() override
+    {
+        return true;
+    }
+    bool UpdateMouseEvent() override
+    {
+        return true;
+    }
+    bool UpdateKeyEvent() override
+    {
+        return true;
+    }
+    float GetLayerDepth() override
+    {
+        return 1.0f;
+    }
+};
+
+TEST_CASE("A window that forbids moving ends the queued WASD route [wasd_movement]")
+{
+    AcceptedCastFixture fixture;
+    HeldWasdForward keys;
+    InitPath(); // the walk searches a path (PathFinding2)
+    Hero->Object.Live = true;
+    Hero->Object.Alpha = 1.f;
+
+    REQUIRE(Engine::Characters::UpdateWasdWalk(Hero, &Hero->Object));
+    REQUIRE(Hero->Movement);
+    REQUIRE_FALSE(fixture.peer.Collect().empty());
+
+    // The Chaos Machine reply opens its window while the hero is still walking.
+    const OpenMixWindow mixWindow;
+    REQUIRE(g_pNewUISystem->IsImpossibleSendMoveInterface());
+
+    CHECK_FALSE(Engine::Characters::UpdateWasdWalk(Hero, &Hero->Object));
+    CHECK_FALSE(Hero->Movement);
+    CHECK_FALSE(fixture.peer.Collect().empty()); // the stop reaches the server
+}
+
 TEST_CASE("MG Inferno completes ExecuteSkill and emits its area packet [helper_accepted_transport]")
 {
     AcceptedCastFixture fixture;
@@ -645,8 +727,8 @@ TEST_CASE("Shield Blocking completes after a refusal and emits its targeted pack
 TEST_CASE("Resource shortages reach execution while unlearned skills are skipped [helper_rotation]")
 {
     SkillFixture fixture;
-    SkillAttribute[ExtraOne].Mana = 10;
-    SkillAttribute[ExtraOne].AbilityGuage = 5;
+    g_SkillDatabase.GetRows()[ExtraOne].Mana = 10;
+    g_SkillDatabase.GetRows()[ExtraOne].AbilityGuage = 5;
     CharacterAttribute->Mana = 9;
     CHECK(GameLogic::Automation::IsAttackSkillAvailable(ExtraOne));
     CharacterAttribute->Mana = 10;
@@ -660,19 +742,19 @@ TEST_CASE("Resource shortages reach execution while unlearned skills are skipped
     fixture.rotation.Complete(SkillResult::Cast);
     CHECK(fixture.Select() == ExtraTwo);
     CHECK_FALSE(GameLogic::Automation::IsAttackSkillAvailable(AT_SKILL_UNDEFINED));
-    CHECK_FALSE(GameLogic::Automation::IsAttackSkillAvailable(static_cast<ActionSkillType>(MAX_SKILLS)));
+    CHECK_FALSE(GameLogic::Automation::IsAttackSkillAvailable(static_cast<ActionSkillType>(g_SkillDatabase.Count())));
 }
 
 TEST_CASE("Automatic eligibility retains attributes and skill-use conditions [helper_rotation]")
 {
     SkillFixture fixture;
-    SkillAttribute[ExtraOne].Strength = 501;
+    g_SkillDatabase.GetRows()[ExtraOne].Strength = 501;
     gSkillManager.InvalidateSkillAttributeRequirementsCache();
     CHECK_FALSE(GameLogic::Automation::IsAttackSkillAvailable(ExtraOne));
-    SkillAttribute[ExtraOne].Strength = 500;
+    g_SkillDatabase.GetRows()[ExtraOne].Strength = 500;
     gSkillManager.InvalidateSkillAttributeRequirementsCache();
     CHECK(GameLogic::Automation::IsAttackSkillAvailable(ExtraOne));
-    SkillAttribute[ExtraOne].SkillUseType = SKILL_USE_TYPE_BRAND;
+    g_SkillDatabase.GetRows()[ExtraOne].SkillUseType = SKILL_USE_TYPE_BRAND;
     CHECK_FALSE(GameLogic::Automation::IsAttackSkillAvailable(ExtraOne));
 }
 
@@ -816,7 +898,7 @@ TEST_CASE("Saved unconditioned slots rotate despite inactive condition subfields
 TEST_CASE("Selected extra retains its actual slot after a skipped primary [helper_rotation]")
 {
     SkillFixture fixture;
-    SkillAttribute[Primary].Delay = 500;
+    g_SkillDatabase.GetRows()[Primary].Delay = 500;
     CharacterAttribute->SkillDelay[0] = 50;
     CHECK(fixture.Select() == ExtraOne);
     fixture.rotation.Complete(SkillResult::Approaching);
@@ -916,7 +998,7 @@ TEST_CASE("Helper timer feeds real execution outcomes back into rotation [helper
     fixture.config.iHuntingRange = 6;
     fixture.config.bFallbackBasicAttack = false;
     for (auto skill : fixture.config.aiSkill)
-        SkillAttribute[skill].Distance = 6;
+        g_SkillDatabase.GetRows()[skill].Distance = 6;
     MUHelper::g_MuHelper.Load(fixture.config);
     MUHelper::g_MuHelper.Start();
     MUHelper::g_MuHelper.AddTarget(target.Key, false);
@@ -928,12 +1010,12 @@ TEST_CASE("Helper timer feeds real execution outcomes back into rotation [helper
     }
     // The real admission check refuses insufficient AG and advances once.
     Hero->Object.CurrentAction = PLAYER_STOP_MALE;
-    SkillAttribute[Primary].AbilityGuage = 101;
+    g_SkillDatabase.GetRows()[Primary].AbilityGuage = 101;
     MUHelper::CMuHelper::TimerProc(nullptr, 0, 0, 0);
     Hero->Object.CurrentAction = PLAYER_SKILL_CHAIN_LIGHTNING;
     MUHelper::CMuHelper::TimerProc(nullptr, 0, 0, 0);
     CHECK(MUHelper::g_MuHelper.GetCurrentSkill() == ExtraOne);
-    SkillAttribute[Primary].AbilityGuage = 0;
+    g_SkillDatabase.GetRows()[Primary].AbilityGuage = 0;
     MUHelper::g_MuHelper.Load(fixture.config);
     MUHelper::CMuHelper::TimerProc(nullptr, 0, 0, 0);
     CHECK(MUHelper::g_MuHelper.GetCurrentSkill() == Primary);
@@ -956,12 +1038,12 @@ TEST_CASE("Helper timer feeds real execution outcomes back into rotation [helper
     MUHelper::CMuHelper::TimerProc(nullptr, 0, 0, 0);
     CHECK(MUHelper::g_MuHelper.GetCurrentSkill() == Primary);
     Hero->Object.CurrentAction = PLAYER_STOP_MALE;
-    SkillAttribute[Primary].AbilityGuage = 101;
+    g_SkillDatabase.GetRows()[Primary].AbilityGuage = 101;
     MUHelper::CMuHelper::TimerProc(nullptr, 0, 0, 0);
     Hero->Object.CurrentAction = PLAYER_SKILL_CHAIN_LIGHTNING;
     MUHelper::CMuHelper::TimerProc(nullptr, 0, 0, 0);
     CHECK(MUHelper::g_MuHelper.GetCurrentSkill() == ExtraOne);
-    SkillAttribute[Primary].AbilityGuage = 0;
+    g_SkillDatabase.GetRows()[Primary].AbilityGuage = 0;
     MUHelper::g_MuHelper.Stop();
     MUHelper::g_MuHelper.Start();
     MUHelper::CMuHelper::TimerProc(nullptr, 0, 0, 0);
@@ -974,8 +1056,8 @@ TEST_CASE("Helper timer feeds real execution outcomes back into rotation [helper
 TEST_CASE("Unaffordable primary reaches the normal mana-potion path [helper_rotation]")
 {
     SkillFixture fixture;
-    SkillAttribute[Primary].Mana = 100;
-    SkillAttribute[ExtraOne].Mana = 10;
+    g_SkillDatabase.GetRows()[Primary].Mana = 100;
+    g_SkillDatabase.GetRows()[ExtraOne].Mana = 10;
     CharacterAttribute->Mana = 50;
     CHECK(fixture.Select() == Primary);
     CHECK(CharacterAttribute->Mana == 50);
@@ -985,7 +1067,7 @@ TEST_CASE("Unaffordable primary reaches the normal mana-potion path [helper_rota
 TEST_CASE("Zero-delay skills ignore stale delay counters as execution does [helper_rotation]")
 {
     SkillFixture fixture;
-    SkillAttribute[ExtraOne].Delay = 0;
+    g_SkillDatabase.GetRows()[ExtraOne].Delay = 0;
     CharacterAttribute->SkillDelay[1] = 50;
     CHECK(GameLogic::Automation::IsAttackSkillAvailable(ExtraOne));
     CHECK(CharacterAttribute->SkillDelay[1] == 50);
@@ -1024,4 +1106,40 @@ TEST_CASE("A refused conditional skill yields to the rotation for a helper secon
         fixture.rotation.Complete(SkillResult::NotReady);
     }
     CHECK(fixture.Select(4, 5) != ExtraOne);
+}
+
+TEST_CASE("A refused combo step gives its turn to the next one [helper_rotation]")
+{
+    using GameLogic::Automation::ComboSequence;
+    using GameLogic::Automation::SkillResult;
+
+    ComboSequence combo;
+    combo.Complete(SkillResult::Cast);
+    REQUIRE(combo.Step() == 1);
+    // Refused for good (range, weapon, cooldown): retried alone, it stood the hero among the monsters.
+    combo.Complete(SkillResult::Refused);
+    CHECK(combo.Step() == 2);
+    combo.Complete(SkillResult::Cast);
+    CHECK(combo.Step() == 0);
+}
+
+TEST_CASE("A combo step waits for a swing or a walk, and gives up on one that never casts [helper_rotation]")
+{
+    using GameLogic::Automation::ComboSequence;
+    using GameLogic::Automation::SkillResult;
+
+    ComboSequence combo;
+    for (int i = 0; i < 10; ++i)
+    {
+        combo.Complete(SkillResult::Busy);
+        combo.Complete(SkillResult::Approaching);
+    }
+    CHECK(combo.Step() == 0);
+    for (int i = 0; i < 3; ++i)
+        combo.Complete(SkillResult::NotReady);
+    CHECK(combo.Step() == 0);
+    combo.Complete(SkillResult::NotReady);
+    CHECK(combo.Step() == 1);
+    combo.Reset();
+    CHECK(combo.Step() == 0);
 }

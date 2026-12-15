@@ -84,40 +84,6 @@ void CGM_PK_Field::Destroy()
     //n/a
 }
 
-CHARACTER* CGM_PK_Field::CreateMonster(int type, int positionX, int positionY, int key)
-{
-    if (!gMapManager.IsPKField())
-    {
-        return nullptr;
-    }
-
-    const MonsterDefinition* definition = FindMonsterDefinition(type);
-    if (definition == nullptr)
-    {
-        return nullptr;
-    }
-
-    OpenMonsterModel(definition->monsterModelId);
-
-    CHARACTER* character = CreateCharacter(key, definition->objectModelId, positionX, positionY);
-    if (character == nullptr)
-    {
-        return nullptr;
-    }
-
-    character->Object.Scale = definition->scale;
-    character->Object.m_iAnimation = 0;
-    character->Weapon[0].Type = -1;
-    character->Weapon[1].Type = -1;
-
-    if (definition->assignLifetime)
-    {
-        character->Object.LifeTime = definition->lifetime;
-    }
-
-    return character;
-}
-
 void CGM_PK_Field::MoveBlurEffect(CHARACTER* c, OBJECT* o, BMD* b)
 {
     if (!gMapManager.IsPKField())
@@ -454,20 +420,14 @@ bool CGM_PK_Field::UpdateObjectEffects(OBJECT* o, BMD* b)
     return false;
 }
 
-bool CGM_PK_Field::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool CGM_PK_Field::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (!gMapManager.IsPKField())
     {
         return false;
     }
 
-    if (o->Type >= MODEL_ZOMBIE_FIGHTER && o->Type <= MODEL_BURNING_LAVA_GIANT)
-    {
-        RenderMonster(o, look, b, ExtraMon);
-
-        return true;
-    }
-    else if (o->Type == 15)
+    if (o->Type == 15)
     {
         b->StreamMesh = 0;
         b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
@@ -510,7 +470,7 @@ bool CGM_PK_Field::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, boo
     return false;
 }
 
-void CGM_PK_Field::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+void CGM_PK_Field::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (!gMapManager.IsPKField())
         return;
@@ -816,167 +776,6 @@ bool CGM_PK_Field::UpdateMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b)
             }
             CreateParticle(BITMAP_SMOKE, Position, o->Angle, o->Light, 61);
         }
-    }
-    return true;
-    }
-    return false;
-}
-
-bool CGM_PK_Field::RenderMonster(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
-{
-    if (!gMapManager.IsPKField())
-    {
-        return false;
-    }
-
-    float fAngle = (sinf(WorldTime * 0.004f) + 1.0f) * 0.4f + 0.2f;
-
-    switch (o->Type)
-    {
-    case MODEL_ZOMBIE_FIGHTER:
-    {
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        DisableDepthTest();
-        b->RenderMesh(0, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 0, look.blendMeshLight * fAngle, look.blendMeshU,
-                      look.blendMeshV);
-        EnableDepthTest();
-    }
-    return true;
-    case MODEL_GLADIATOR:
-    {
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        DisableDepthTest();
-        b->RenderMesh(0, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 0, look.blendMeshLight * fAngle, look.blendMeshU,
-                      look.blendMeshV);
-        EnableDepthTest();
-    }
-    return true;
-    case MODEL_SLAUGHTERER:
-    {
-        float fBlendMeshLight = 0.0f;
-        fBlendMeshLight = (sinf(WorldTime * 0.003f) + 1.0f) * 0.5f;
-
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(0, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 0, fBlendMeshLight, look.blendMeshU,
-                      look.blendMeshV, BITMAP_BUGBEAR_R);
-    }
-    return true;
-    case MODEL_BLOOD_ASSASSIN:
-    case MODEL_CRUEL_BLOOD_ASSASSIN:
-    {
-        if (o->CurrentAction != MONSTER01_DIE)
-        {
-            float fBlendMeshLight = 0.0f;
-            fBlendMeshLight = (sinf(WorldTime * 0.005f) + 1.0f) * 0.3f + 0.3f;
-
-            b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                          look.blendMeshV);
-
-            switch (o->Type)
-            {
-            case MODEL_BLOOD_ASSASSIN:
-            {
-                b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                              look.blendMeshV);
-                b->RenderMesh(1, RENDER_TEXTURE, look.alpha, 1, fBlendMeshLight, look.blendMeshU, look.blendMeshV,
-                              BITMAP_PKMON02);
-
-                b->RenderMesh(3, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                              look.blendMeshV);
-                b->RenderMesh(3, RENDER_TEXTURE, look.alpha, 3, fBlendMeshLight, look.blendMeshU, look.blendMeshV,
-                              BITMAP_PKMON01);
-            }
-            break;
-            case MODEL_CRUEL_BLOOD_ASSASSIN:
-            {
-                b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                              look.blendMeshV);
-                b->RenderMesh(1, RENDER_TEXTURE, look.alpha, 1, fBlendMeshLight, look.blendMeshU, look.blendMeshV,
-                              BITMAP_PKMON04);
-
-                b->RenderMesh(3, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                              look.blendMeshV);
-                b->RenderMesh(3, RENDER_TEXTURE, look.alpha, 3, fBlendMeshLight, look.blendMeshU, look.blendMeshV,
-                              BITMAP_PKMON03);
-            }
-            break;
-            }
-            Vector(b->BodyLight[0] * 0.65f, b->BodyLight[0] * 0.65f, b->BodyLight[0] * 0.65f, b->BodyLight);
-            b->RenderMesh(2, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, look.blendMesh, look.blendMeshLight,
-                          look.blendMeshU, look.blendMeshV);
-
-            Vector(b->BodyLight[0] * 2.0f, b->BodyLight[0] * 1.0f, b->BodyLight[0] * 0.4f, b->BodyLight);
-            b->RenderMesh(2, RENDER_BRIGHT | RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight,
-                          look.blendMeshU, look.blendMeshV);
-        }
-    }
-    return true;
-    case MODEL_LAVA_GIANT:
-    case MODEL_BURNING_LAVA_GIANT:
-    {
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        float fBlendMeshLight = 0.0f;
-        fBlendMeshLight = (sinf(WorldTime * 0.001f));
-
-        switch (o->Type)
-        {
-        case MODEL_LAVA_GIANT:
-        case MODEL_BURNING_LAVA_GIANT:
-        {
-            float fAlpha = 1.0f;
-            b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                          look.blendMeshV);
-
-            int iTexture = (o->Type == MODEL_LAVA_GIANT) ? BITMAP_PKMON06 : BITMAP_PKMON05;
-
-            if (fBlendMeshLight < 0)
-            {
-                //fBlendMeshLight = fabs(fBlendMeshLight);
-                fBlendMeshLight = -(fBlendMeshLight);
-                // b->RenderMesh(0,RENDER_TEXTURE|RENDER_DARK, fAlpha,
-                // 0,fBlendMeshLight,look.blendMeshU,look.blendMeshV, iTexture);
-                b->RenderMesh(0, RENDER_TEXTURE, fAlpha, 0, fBlendMeshLight, look.blendMeshU, look.blendMeshV,
-                              iTexture);
-            }
-            else
-            {
-                for (int i = 0; i < 3; ++i)
-                    b->RenderMesh(0, RENDER_TEXTURE | RENDER_BRIGHT, fAlpha, 0, fBlendMeshLight, look.blendMeshU,
-                                  look.blendMeshV, iTexture);
-            }
-        }
-        break;
-        }
-    }
-    return true;
-    case MODEL_PKFIELD_ASSASSIN_EFFECT_GREEN_HEAD:
-    case MODEL_PKFIELD_ASSASSIN_EFFECT_RED_HEAD:
-    {
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-    }
-    return true;
-    case MODEL_PKFIELD_ASSASSIN_EFFECT_GREEN_BODY:
-    case MODEL_PKFIELD_ASSASSIN_EFFECT_RED_BODY:
-    {
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
     }
     return true;
     }

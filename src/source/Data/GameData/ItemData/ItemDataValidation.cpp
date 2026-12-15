@@ -5,9 +5,13 @@
 #include "ItemDescriptionPlaceholders.h"
 #include "ItemEnumNames.h"
 #include "ItemJsonFormat.h"
+#include "ItemOptionDatabase.h"
+#include "ItemModelJsonFormat.h"
 #include "ItemTooltipLines.h"
 #include "ItemType.h"
+#include "PartModelSlots.h"
 #include "Core/Text/Utf8.h"
+#include "Data/GameData/SkillData/SkillNumber.h"
 
 #include <algorithm>
 #include <iterator>
@@ -223,6 +227,31 @@ void ValidateExcellentBonus(const ItemDefinition& definition, std::vector<ItemDa
     }
 }
 
+// An item holds at most MAX_SOCKETS seed spheres (ITEM::SocketSeedID).
+void ValidateMaximumSockets(const ItemDefinition& definition, std::vector<ItemDataIssue>& issues)
+{
+    if (definition.maximumSockets > MAX_SOCKETS)
+    {
+        AddIssue(issues, ItemDataIssueSeverity::Error, definition,
+                 std::to_string(definition.maximumSockets) + " sockets, more than an item holds (" +
+                     std::to_string(MAX_SOCKETS) + ")",
+                 "maximumSockets");
+    }
+}
+
+// attackType picks the item's ancient bonus definition (AncientBonusNames, 1 to 4) until the item sets link one.
+void ValidateAttackType(const ItemDefinition& definition, std::vector<ItemDataIssue>& issues)
+{
+    if (definition.attackType > AncientBonusNames.size())
+    {
+        AddIssue(
+            issues, ItemDataIssueSeverity::Warning, definition,
+            std::to_string(definition.attackType) +
+                " picks no ancient bonus (0: none, 1 strength, 2 agility, 3 energy, 4 vitality): the item has none",
+            "attackType");
+    }
+}
+
 // Item files saved before the stat profiles have none; the item then has the
 // default until an edit or a bmd import gives it the profile its data gives.
 void ValidateStatProfileGiven(const ItemDefinition& definition, const ItemStatProfiles& profiles,
@@ -278,6 +307,52 @@ void ValidatePotionPriority(const ItemDefinition& definition, std::vector<ItemDa
                  "has a potion priority, but no healingPotion, manaPotion, complexPotion or shieldPotion tag",
                  "potionPriority");
     }
+}
+
+// A pet stat formula's divisors and shares: a divisor below 0, a level term without a divisor and a negative share
+// give no meaningful value; the minimum damage cannot take a share of itself.
+void ValidatePetStatFormula(const ItemDefinition& definition, const PetStatFormula& formula, const char* field,
+                            bool isMinimumDamage, std::vector<ItemDataIssue>& issues)
+{
+    if (formula.strengthDivisor < 0 || formula.commandDivisor < 0 || formula.petLevelDivisor < 0 ||
+        formula.minimumPercent < 0)
+    {
+        AddIssue(issues, ItemDataIssueSeverity::Warning, definition, "has a negative divisor or percent", field);
+    }
+    if (formula.perPetLevel != 0 && formula.petLevelDivisor == 0)
+    {
+        AddIssue(issues, ItemDataIssueSeverity::Warning, definition, "has a per pet level term with a divisor of 0",
+                 field);
+    }
+    if (isMinimumDamage && formula.minimumPercent != 0)
+    {
+        AddIssue(issues, ItemDataIssueSeverity::Warning, definition,
+                 "takes a share of the minimum damage in the minimum damage itself", field);
+    }
+}
+
+// Only the Dark Lord's pets have pet stats: the game reads them for the Dark Raven and the Dark Horse.
+void ValidatePetStats(const ItemDefinition& definition, std::vector<ItemDataIssue>& issues)
+{
+    const bool isDarkLordPet = definition.tags.Has(ItemTag::DarkLordPet);
+    if (definition.petStats.IsEmpty())
+    {
+        if (isDarkLordPet)
+        {
+            AddIssue(issues, ItemDataIssueSeverity::Warning, definition, "has a darkLordPet tag but no pet stats",
+                     "petStats");
+        }
+        return;
+    }
+    if (!isDarkLordPet)
+    {
+        AddIssue(issues, ItemDataIssueSeverity::Warning, definition, "has pet stats, but no darkLordPet tag",
+                 "petStats");
+    }
+    ValidatePetStatFormula(definition, definition.petStats.minimumDamage, "petStats.minimumDamage", true, issues);
+    ValidatePetStatFormula(definition, definition.petStats.maximumDamage, "petStats.maximumDamage", false, issues);
+    ValidatePetStatFormula(definition, definition.petStats.attackSpeed, "petStats.attackSpeed", false, issues);
+    ValidatePetStatFormula(definition, definition.petStats.attackSuccess, "petStats.attackSuccess", false, issues);
 }
 
 // The highest level an item can need of a class: its third class.
@@ -361,9 +436,12 @@ void ValidateItems(std::span<const ItemDefinition> items, std::vector<ItemDataIs
         ValidateDescription(definition, issues);
         ValidateSlot(definition, issues);
         ValidatePotionPriority(definition, issues);
+        ValidatePetStats(definition, issues);
         ValidateClassRequirements(definition, issues);
         ValidateExcellentBonus(definition, issues);
+        ValidateMaximumSockets(definition, issues);
         ValidateExcellentRaisesLevel(definition, issues);
+        ValidateAttackType(definition, issues);
         ValidateRequirementsByLevel(definition, issues);
     }
 }
@@ -480,8 +558,8 @@ void ValidateDescriptionPlaceholders(std::span<const ItemDefinition> items, cons
                                  "\"" + value +
                                      "\" names no skill or monster: \"skillMana:\" and \"skillName:\" "
                                      "take a skill's number below " +
-                                     std::to_string(MAX_SKILLS) + ", \"monsterName:\" a monster's below " +
-                                     std::to_string(MAX_MONSTER));
+                                     std::to_string(Skills::MaxSkillNumber + 1) +
+                                     ", \"monsterName:\" a monster's below " + std::to_string(MAX_MONSTER));
                     }
                 }
                 else if (!isValue(value))
@@ -1189,7 +1267,7 @@ void ApplySharedItemModels(std::vector<ItemModelDefinition>& models, std::span<c
 }
 
 void ValidateItemModelLooks(std::span<const ItemModelDefinition> models, LookNameExists renderStyleExists,
-                            LookNameExists itemEffectExists, std::vector<ItemDataIssue>& issues)
+                            LookNameExists effectExists, std::vector<ItemDataIssue>& issues)
 {
     const auto check =
         [&](const ItemModelDefinition& model, const char* field, const std::string& name, LookNameExists exists)
@@ -1203,7 +1281,43 @@ void ValidateItemModelLooks(std::span<const ItemModelDefinition> models, LookNam
     for (const ItemModelDefinition& model : models)
     {
         check(model, "renderStyle", model.renderStyle, renderStyleExists);
-        check(model, "itemEffect", model.itemEffect, itemEffectExists);
+        check(model, "effect", model.effect, effectExists);
+    }
+}
+
+void ValidatePartModels(std::span<const PartModel> parts, LookNameExists renderStyleExists,
+                        std::vector<ItemDataIssue>& issues)
+{
+    const auto warn = [&issues](const std::string& field, std::string message)
+    {
+        issues.push_back({ItemDataIssueSeverity::Warning, PartModelsFileName, ItemDataIssue::NoItem,
+                          ItemDataIssue::NoItem, field, std::move(message)});
+    };
+    for (const PartModel& part : parts)
+    {
+        const std::string& name = part.model.name;
+        if (std::ranges::find(PartModelSlots, std::string_view(name), &PartModelSlot::name) == std::end(PartModelSlots))
+        {
+            warn(name + ".name", "is no part model slot; the game draws no model of this name");
+        }
+        if (renderStyleExists != nullptr && !part.renderStyle.empty() && !renderStyleExists(part.renderStyle))
+        {
+            warn(name + ".renderStyle",
+                 "there is no look named \"" + part.renderStyle + "\"; the model is drawn plainly");
+        }
+    }
+    // Without a list (no models loaded) every slot would be missing.
+    if (parts.empty())
+    {
+        return;
+    }
+    for (const PartModelSlot& slot : PartModelSlots)
+    {
+        if (std::ranges::find(parts, slot.name,
+                              [](const PartModel& part) { return std::string_view(part.model.name); }) == parts.end())
+        {
+            warn(std::string(slot.name), "has no entry; the game draws nothing in this slot");
+        }
     }
 }
 
@@ -1258,6 +1372,21 @@ void ValidateItemModelGlowColors(std::span<const ItemModelDefinition> models,
                 issues.push_back({ItemDataIssueSeverity::Fatal, "", model.group, model.number, field,
                                   "\"" + *name + "\" is not in " + colorList});
             }
+        }
+    }
+}
+
+void ValidateItemModelShines(std::span<const ItemModelDefinition> models, std::span<const Effects::Shine> shines,
+                             std::vector<ItemDataIssue>& issues)
+{
+    for (const ItemModelDefinition& model : models)
+    {
+        const std::string& name = model.glow.shineBelowPlus3;
+        if (!name.empty() &&
+            std::ranges::none_of(shines, [&](const Effects::Shine& shine) { return shine.name == name; }))
+        {
+            issues.push_back({ItemDataIssueSeverity::Fatal, "", model.group, model.number, "glow.shineBelowPlus3",
+                              "\"" + name + "\" is not in " + Effects::ShinesFile});
         }
     }
 }

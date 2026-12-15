@@ -66,7 +66,6 @@ void ClearInput(BOOL bClearWhisperTarget = TRUE);
 // area forgets them.
 void CollectCrownSwitchLines(std::wstring (&lines)[2]);
 
-
 //  HotKey
 int  FindHotKey(int Skill);
 
@@ -86,6 +85,7 @@ bool FindText(const wchar_t* Text, const wchar_t* Token, bool First = false);
 bool FindTextABS(const wchar_t* Text, const wchar_t* Token, bool First = false);
 bool CheckAbuseFilter(wchar_t* Text, bool bCheckSlash = true);
 bool CheckAbuseNameFilter(wchar_t* Text);
+bool CanUseChatEmote();
 bool CheckCommand(wchar_t* Text, bool bMacroText = false);
 void SetActionClass(CHARACTER* c, OBJECT* o, int Action, int ActionType);
 void RenderBar(float x, float y, float Width, float Height, float Bar, bool Disabled = false, bool clipping = true);

@@ -45,17 +45,6 @@ bool CGMDuelArena::CreateObject(OBJECT* o)
     return false;
 }
 
-CHARACTER* CGMDuelArena::CreateMonster(int iType, int PosX, int PosY, int Key)
-{
-    CHARACTER* pCharacter = NULL;
-
-    // 	switch (iType)
-    // 	{
-    // 	}
-
-    return pCharacter;
-}
-
 bool CGMDuelArena::MoveObject(OBJECT* o)
 {
     if (IsDuelArena() == false)
@@ -102,7 +91,7 @@ void CGMDuelArena::MoveBlurEffect(CHARACTER* c, OBJECT* o, BMD* b)
     // 	}
 }
 
-bool CGMDuelArena::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool CGMDuelArena::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (IsDuelArena() == false)
         return false;
@@ -169,7 +158,7 @@ bool CGMDuelArena::RenderMonsterVisual(const CHARACTER* c, const OBJECT* o, BMD*
     return true;
 }
 
-void CGMDuelArena::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon) {}
+void CGMDuelArena::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b) {}
 
 bool IsDuelArena()
 {

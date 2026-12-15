@@ -5,10 +5,13 @@
 #include "stdafx.h"
 #include "App/Control/DrawPurityCheck.h"
 #include "Core/Utilities/DrawSpawnCheck.h"
+#include "Render/Renderer/PresentedFrameStats.h"
 #include "Audio/SoundSource.h"
 #include "Core/Input/KeyState.h"
 #include "Core/Input/SyntheticInput.h"
+#include "Core/Platform/UserFolder.h"
 #include <cstdio>
+#include <filesystem>
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -16,9 +19,12 @@
 #include <cmath>
 #include <iterator>
 #include <thread>
+#include <SDL3/SDL_timer.h>
 #include "SceneManager.h"
 #include "Core/Utilities/FrameProfiler.h"
 #include "UI/Diagnostics/DiagnosticsOverlay.h"
+#include "UI/Diagnostics/PingOverlay.h"
+#include "Network/RoundTripMeter.h"
 #include "Core/Utilities/Log/MuLogger.h"
 #include "Core/Utilities/PlatformInfo.h"
 #include "Core/Text/Utf8.h"
@@ -91,6 +97,7 @@ extern CTimer* g_pTimer;
 extern DWORD g_dwMouseUseUIID;
 extern wchar_t GrabFileName[256];
 extern CHARACTER* Hero;
+extern BOOL g_bGameServerConnected;
 extern int HeroTile;
 extern bool Destroy;
 extern double WorldTime;
@@ -105,7 +112,7 @@ namespace
         MouseLButtonPush = false;
         MouseRButtonPush = false;
         MouseMButtonPush = false;
-        Core::Input::ClearLeftMouseButtonPressEdge();
+        Core::Input::ClearPressEdges();
     }
 }
 
@@ -235,29 +242,67 @@ void SetTargetFps(double targetFps)
     g_frameTiming.SetTargetFps(targetFps);
 }
 
+namespace
+{
+Uint64 s_framesPausedUntilMs = 0;
+} // namespace
+
+void PauseFrames(unsigned int seconds)
+{
+    s_framesPausedUntilMs = SDL_GetTicks() + seconds * Uint64{1000};
+}
+
+bool FramesPaused()
+{
+    return SDL_GetTicks() < s_framesPausedUntilMs;
+}
+
 double GetTargetFps()
 {
     return g_frameTiming.GetTargetFps();
 }
 
+// Where a screenshot without a path of its own goes, in the user folder.
+static constexpr char ScreenshotFolderName[] = "Screenshots";
+// "Screen(11_15-14_05)-0001.jpg" and its terminator, with room to spare.
+static constexpr std::size_t ScreenshotNameCapacity = 64;
+
+static std::wstring InScreenshotFolder(const wchar_t* fileName)
+{
+    const std::filesystem::path folder = Core::Platform::UserFolder() / ScreenshotFolderName;
+    std::error_code error;
+    std::filesystem::create_directories(folder, error);
+    return (folder / fileName).wstring();
+}
+
 /**
- * @brief Generates a timestamped filename and message for screenshot capture.
- * @param outFileName Buffer to receive the filename
+ * @brief Generates a timestamped file path and message for screenshot capture.
+ * @param outFileName Buffer to receive the file's path
+ * @param fileNameSize Its size, in characters
  * @param outMessage Buffer to receive the log message
  * @param messageSize Its size, in characters
+ * @return false when the path doesn't fit the buffer
  */
-static void GenerateScreenshotFilename(wchar_t* outFileName, wchar_t* outMessage, size_t messageSize)
+static bool GenerateScreenshotFilename(wchar_t* outFileName, size_t fileNameSize, wchar_t* outMessage,
+                                       size_t messageSize)
 {
     SYSTEMTIME st;
     GetLocalTime(&st);
-    mu_swprintf(outFileName, L"Screen(%02d_%02d-%02d_%02d)-%04d.jpg",
-        st.wMonth, st.wDay, st.wHour, st.wMinute, GrabScreen);
-    mu_swprintf(outMessage, I18N::Game::SScreenshotSaved, outFileName);
+    wchar_t name[ScreenshotNameCapacity];
+    mu_swprintf(name, L"Screen(%02d_%02d-%02d_%02d)-%04d.jpg", st.wMonth, st.wDay, st.wHour, st.wMinute, GrabScreen);
+    outFileName[0] = L'\0';
+    if (!Core::Text::AppendWideString(outFileName, fileNameSize, InScreenshotFolder(name).c_str()))
+    {
+        mu::log::Get("core")->warn("Screenshot: the screenshot folder's path is too long");
+        return false;
+    }
+    mu_swprintf(outMessage, I18N::Game::SScreenshotSaved, name);
 
     // The server list's screenshot template, " [Valhalla / MaxiDK]", as much of it as fits.
     const std::wstring server =
         L" " + g_ServerListManager->GetSelectServerTitle(Data::ServerList::ChannelNamePlace::Screenshot, Hero->ID);
     Core::Text::AppendWideString(outMessage, messageSize, server.c_str());
+    return true;
 }
 
 /**
@@ -279,7 +324,7 @@ static std::wstring GenerateScriptedScreenshotFilename()
                 st.wSecond, scriptedCaptureCount);
     scriptedCaptureCount = (scriptedCaptureCount + 1) % 10000;
 
-    return fileName;
+    return InScreenshotFolder(fileName);
 }
 
 static ScreenshotCaptureState g_screenshotCapture;
@@ -369,6 +414,10 @@ static void ConsumeScreenshot()
     const int height = static_cast<int>(pixels.height);
     std::wstring writtenName = fileName;
     const bool saved = WriteJpeg(writtenName.data(), width, height, pixels.rgb.data(), g_screenshotQuality);
+    if (saved)
+    {
+        Core::Platform::UserFilesChanged();
+    }
 
     // A scripted capture has no message: the system log belongs to the player's
     // own Print Screen, and so does the rolling screenshot counter.
@@ -415,7 +464,10 @@ static bool BeginScreenshotCapture(const std::wstring& fileName, const std::wstr
 static void RequestScreenshot()
 {
     wchar_t screenshotText[256];
-    GenerateScreenshotFilename(GrabFileName, screenshotText, std::size(screenshotText));
+    if (!GenerateScreenshotFilename(GrabFileName, std::size(GrabFileName), screenshotText, std::size(screenshotText)))
+    {
+        return;
+    }
 
     if (BeginScreenshotCapture(GrabFileName, screenshotText))
     {
@@ -737,7 +789,9 @@ static void UpdateDiagnostics()
     summary.details = g_bShowDebugInfo;
     summary.counters = g_bShowGLStatsOverlay;
     summary.fpsOnly = g_bShowFpsCounter;
-    summary.fps = FPS_AVG;
+    // Presented frames, not loop turns; FPS_AVG until the renderer has a full second of them.
+    const double presentedFps = Render::FrameStatsOfRenderer().Rate();
+    summary.fps = presentedFps > 0.0 ? presentedFps : FPS_AVG;
     summary.averageFps = s_avgFps;
     summary.lowFps = s_onePercentLow;
     summary.slowestFps = s_slowestFrameFps;
@@ -753,6 +807,19 @@ static void UpdateDiagnostics()
     summary.history = std::span<const float>(s_frameTimesMs, static_cast<size_t>(s_frameCount));
     summary.oldestSample = s_frameCount < FRAME_HISTORY_SIZE ? 0 : s_frameIndex;
     UI::Diagnostics::Update(summary);
+}
+
+// The ping after $ping: requests go to the game server only, the connect server doesn't know them.
+static void UpdatePing()
+{
+    Network::RoundTripMeter& meter = Network::Ping();
+    const auto now = Network::RoundTripMeter::Clock::now();
+    if (SocketClient != nullptr && g_bGameServerConnected && SocketClient->State() == Network::ConnectionState::Open)
+    {
+        if (const std::optional<uint32_t> token = meter.NextRequest(now))
+            SocketClient->ToGameServer()->SendRoundTripRequest(*token);
+    }
+    UI::Diagnostics::PingOverlay::Update(meter.Read(now));
 }
 
 static void UpdateLoginSceneReconnect()
@@ -773,7 +840,12 @@ static void UpdateLoginSceneReconnect()
  */
 static void CheckServerConnection()
 {
-    if (SocketClient != nullptr && SocketClient->IsConnected())
+    if (SocketClient != nullptr && SocketClient->State() != Network::ConnectionState::Closed)
+    {
+        return;
+    }
+
+    if (SocketClient != nullptr && SocketClient->FailedToOpen() && FinishFailedConnect())
     {
         return;
     }
@@ -1147,6 +1219,7 @@ static void LogFrameTiming()
 {
     static bool enabled = std::getenv("MU_RENDER_TIMING") != nullptr;
     static unsigned frameCounter = 0;
+    FrameProfiler::g_TimingForLog = enabled;
     constexpr unsigned kLogInterval = 60;
     if (!enabled || ++frameCounter % kLogInterval != 0)
         return;
@@ -1231,6 +1304,7 @@ void MainScene(HDC hDC)
         {
             FRAME_PROFILE(Overlay);
             UpdateDiagnostics();
+            UpdatePing();
             UI::Reconnect::RenderDialog();
         }
 
@@ -1259,6 +1333,26 @@ void MainScene(HDC hDC)
         wchar_t errorMessage[256] = {};
         mbstowcs(errorMessage, e.what(), 255);
         g_ErrorReport.Write(L"Exception in MainScene: %ls\r\n", errorMessage);
+    }
+}
+
+void PrepareSceneBeforeFrame()
+{
+    PumpWebzenScene();
+    // Deleting textures inside a frame drops that frame's game draws, so the title goes before it begins.
+    if (SceneFlag != WEBZEN_SCENE)
+    {
+        EndWebzenScene();
+    }
+    if (SceneFlag == LOG_IN_SCENE && !InitLogIn)
+    {
+        InitLogIn = true;
+        CreateLogInScene();
+    }
+    else if (SceneFlag == CHARACTER_SCENE && !InitCharacterScene && CurrentProtocolState >= RECEIVE_CHARACTERS_LIST)
+    {
+        InitCharacterScene = true;
+        CreateCharacterScene();
     }
 }
 

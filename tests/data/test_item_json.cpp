@@ -728,6 +728,26 @@ TEST_CASE("An item's excellent bonus is kept through write and read, and warns w
     CHECK_FALSE(HasIssue(issues, ItemDataIssueSeverity::Warning, "excellentBonus"));
 }
 
+TEST_CASE("An item's maximum sockets are kept through write and read, and more than an item holds is an error "
+          "[data][items]")
+{
+    ItemDefinition sword = MakeKris();
+    sword.maximumSockets = MAX_SOCKETS;
+    const ReadResult result = Read(WriteItemGroupJson(0, std::vector<ItemDefinition>{sword}));
+    REQUIRE(result.issues.empty());
+    REQUIRE(result.items.size() == 1);
+    CHECK(result.items.front().maximumSockets == MAX_SOCKETS);
+
+    std::vector<ItemDataIssue> issues;
+    ValidateItems(std::vector<ItemDefinition>{sword}, issues);
+    CHECK_FALSE(HasIssue(issues, ItemDataIssueSeverity::Error, "maximumSockets"));
+
+    sword.maximumSockets = MAX_SOCKETS + 1;
+    issues.clear();
+    ValidateItems(std::vector<ItemDefinition>{sword}, issues);
+    CHECK(HasIssue(issues, ItemDataIssueSeverity::Error, "maximumSockets"));
+}
+
 TEST_CASE("An item's excellentRaisesLevel is kept through write and read, and warns without a level requirement "
           "[data][items]")
 {
@@ -817,6 +837,21 @@ TEST_CASE("Item validation checks the stat profiles against the stat file [data]
     CHECK(HasIssue(issues, ItemDataIssueSeverity::Warning, "profiles.sceptre"));
     CHECK_FALSE(HasIssue(issues, ItemDataIssueSeverity::Warning, "profiles.shield"));
     CHECK(issues.size() == 2);
+}
+
+// attackType picks the ancient bonus (1 to 4) until the item sets link one: a value above 4 picks none.
+TEST_CASE("Item validation warns about an attackType that picks no ancient bonus [data][items]")
+{
+    ItemDefinition vitality = MakeKris();
+    vitality.attackType = 4;
+    ItemDefinition unknown = MakeKris();
+    unknown.attackType = 5;
+    std::vector<ItemDataIssue> issues;
+    ValidateItems(std::vector<ItemDefinition>{vitality}, issues);
+    CHECK_FALSE(HasIssue(issues, ItemDataIssueSeverity::Warning, "attackType"));
+    ValidateItems(std::vector<ItemDefinition>{unknown}, issues);
+    CHECK(HasIssue(issues, ItemDataIssueSeverity::Warning, "attackType"));
+    CHECK_FALSE(HasFatal(issues));
 }
 
 TEST_CASE("Item validation warns about an excellent bonus the stat profile has no term for [data][items]")
@@ -1024,6 +1059,21 @@ TEST_CASE("Rental rules are kept through write and read [data][items]")
     CHECK(result.items.front().sellableWhenRentalExpired);
     CHECK_FALSE(result.items.front().IsAllowed(ItemAction::DropWhileRented));
     CHECK(result.items.front().IsAllowed(ItemAction::SellWhenRentalExpired));
+}
+
+TEST_CASE("The mix window stacking flag is kept through write and read [data][items]")
+{
+    ItemDefinition kris = MakeKris();
+    CHECK(WriteItemGroupJson(0, std::vector<ItemDefinition>{kris}).find("mixStackable") == std::string::npos);
+
+    kris.mixStackable = true;
+    const std::string text = WriteItemGroupJson(0, std::vector<ItemDefinition>{kris});
+    CHECK(text.find(R"("mixStackable": true)") != std::string::npos);
+
+    const ReadResult result = Read(text);
+    REQUIRE(result.items.size() == 1);
+    CHECK(result.items.front().mixStackable);
+    CHECK(result.items.front().IsAllowed(ItemAction::StackInMix));
 }
 
 TEST_CASE("A slot saved as a number before phase 3 still loads [data][items]")

@@ -85,6 +85,19 @@ The generator takes two flags:
   `char*`. Today: `Game,Dialog`. Add a new group here if it needs wide chars
   (most do; the `Editor` group is the only narrow one).
 
+## Overriding texts without editing these files
+
+A distribution or a fork can keep its own wording, or add texts of a locale, outside `src/Localization`:
+put `.resx` files with the same names in a folder and configure with
+`-DMU_LOCALIZATION_OVERLAY_DIR=<folder>`. Each file holds only the entries it changes or adds:
+
+- an entry with a key of the file of the same name replaces that text;
+- a locale file the input folder doesn't have adds the locale to the group;
+- a key the default locale doesn't have is warned about and skipped, as in the input files;
+- a group the input folder doesn't have is an error.
+
+The same checks as for the other files apply to the merged texts.
+
 ## Generated C++ API
 
 ### Per-group accessors
@@ -117,7 +130,7 @@ that slug to the same identifier are a build error from the loader.
 ### Texts chosen by a number
 
 Some texts are still chosen by a number that comes from outside the code: a
-server packet's message number, or a recipe's name in `mix.bmd`. The code
+server packet's message number, or a recipe's name in `MixRecipes.json`. The code
 turns that number into a key where it arrives, with a table of slots, and
 shows no text for a number outside the table:
 
@@ -319,9 +332,10 @@ names stay English; items that teach a skill name it after a colon
    menu lists every locale from `GetAvailableLocales` by itself.
 4. Build. `ResxGen` picks up the new locale automatically from the filename;
    `GetAvailableLocales` will include it next run.
-5. To show item, monster and NPC names in the new language, add them to the
-   item data and the monster list; see [Item names](#item-names) and
-   [Monster and NPC names](#monster-and-npc-names).
+5. To show item, monster and NPC names and buff names and descriptions in the
+   new language, add them to the item data, the monster list and the buffs;
+   see [Item names](#item-names), [Monster and NPC names](#monster-and-npc-names)
+   and [Buff names](#buff-names).
 
 ## Item names
 
@@ -469,9 +483,9 @@ for items whose name changes with the level, such as Box of Kundun +1 (`14,11+8`
   language stayed. Before the item data is loaded a text shows `{item:...}`
   as written (no such text is shown that early). A number no item has, or a
   level above +15, stays as written, and the rest of the text is still filled
-  in; so does a name with `%` in a Game or Dialog text, a printf format that
-  would read it as a conversion.
-- **Grammar:** languages that decline names (German, Polish) can ask for a form
+  in. When the English or displayed resource value contains a printf conversion,
+  item-name percent signs are escaped so the formatted text shows them literally.
+- **Grammar:** languages that decline names, such as German and Polish can ask for a form
   with `:gen`, `:dat`, `:acc`, `:ins` or `:loc`. The forms are part of the item
   data (`nameForms`, [item-data.md](item-data.md#name-forms)) and edited in Item
   Translations; `Tooltips/NameCases.json` gives each language its cases. A
@@ -479,7 +493,7 @@ for items whose name changes with the level, such as Box of Kundun +1 (`14,11+8`
 - **Translations** of an item's own text must name the same items as the English
   text; the case may differ (`{item:14,25}` in English, `{item:14,25:acc}` in
   Polish). The UI texts may spell a name in a language that has no item names
-  yet (Russian, Japanese, ...): a reference there would show the English name.
+  yet: a reference there would show the English name.
 
 A malformed reference in a `.resx` file (`{item:14;13}`, an unknown case) stops
 the build with the file, key and text, and so does a reference in the texts of
@@ -544,6 +558,30 @@ Chinese damage, defense, durability, resistance and requirement labels, includin
 missing attribute amounts. These shared tooltips also appear in shops and other
 item windows. Item names still depend on **Translate item names** and the item's
 available name translations.
+
+The storage and expanded-vault windows translate their titles, fees, Zen deposit
+and withdrawal controls, vault locking and password prompts, and related error
+messages.
+
+The player-trade window translates its title, partner and item warnings, Zen
+offer prompt, incoming request, cancellation reasons and reinforced-item
+restriction.
+
+Personal stores translate their owner labels, opening and closing controls,
+price and currency dialogs, sale and purchase confirmations, restrictions and
+status notices.
+
+NPC shops translate the merchant title, purchase confirmation, real-time tax
+rate and reinforced-item selling restriction; their repair and ordinary selling
+messages reuse the inventory translations.
+
+The main HUD translates life, mana, AG, SD and experience tooltips, its character,
+friends, party, guild, command, menu and item-shop buttons, the MU Helper controls,
+and buff duration and cancellation prompts.
+
+The character information window translates level and reset counts, available
+points, combat, defense, magic and curse statistics, HP and MP, and its quest,
+pet and master-skill controls.
 
 Add future translations to `Game.zh-CN.resx` by screen or feature. Keep English
 resource keys, formatting arguments and command tokens unchanged.
@@ -635,6 +673,31 @@ export writes the names of every monster, in English where a language has
 none. Names in other languages exist only in the monster list. The rules
 are in
 [monster-data.md → Import and export of NpcName txt](monster-data.md#import-and-export-of-npcname-txt).
+
+## Buff names
+
+Buff names and descriptions are not in the `.resx` files either. They are in
+`src/bin/Data/Buffs/Buffs.json` ([buff-data.md](buff-data.md)): each buff's
+`displayName` and `description` hold the texts by language code. The game
+shows them in the UI language and falls back to English.
+
+## Skill names
+
+Skill names are in `src/bin/Data/Skills/Skills.json`
+([skill-data.md](skill-data.md)): each skill's `displayName` holds the names by
+language code (`en`, `es` and `pt`, from the original client's skill files).
+The game shows them in the UI language and falls back to English; the skill
+table is renamed when the language changes.
+
+## Warp names
+
+The names of the M window's warps are in `src/bin/Data/Maps/Warps.json`
+([warp-list.md](warp-list.md)): each warp's `name` holds the names by
+language code (`en`, `es` and `pt`, from the original client's movereq
+files). The game shows them in the UI language and falls back to English;
+the list is renamed when the language changes. `/move` and `/warp` take the
+shown name or the English `command`. The **Warp List** window of the editor
+edits the names in every UI language.
 
 ## Migration history
 

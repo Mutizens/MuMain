@@ -122,7 +122,6 @@ void CMonkSystem::LoadModelItem()
     gLoadData.AccessModel(MODEL_ARMORINVEN_60, L"Data\\player\\", L"Armor_inventory60");
     gLoadData.AccessModel(MODEL_ARMORINVEN_61, L"Data\\player\\", L"ArmorMale61_inventory");
     gLoadData.AccessModel(MODEL_ARMORINVEN_62, L"Data\\player\\", L"ArmorMale62_inventory");
-    gLoadData.AccessModel(MODEL_ARMORINVEN_74, L"Data\\player\\", L"ArmorMale74_inven");
 }
 
 void CMonkSystem::LoadModelItemTexture()
@@ -144,7 +143,6 @@ void CMonkSystem::LoadModelItemTexture()
     gLoadData.OpenTexture(MODEL_ARMORINVEN_60, L"player\\");
     gLoadData.OpenTexture(MODEL_ARMORINVEN_61, L"player\\");
     gLoadData.OpenTexture(MODEL_ARMORINVEN_62, L"player\\");
-    gLoadData.OpenTexture(MODEL_ARMORINVEN_74, L"player\\");
 }
 
 int CMonkSystem::GetSubItemType(int _Type, int _Left)
@@ -494,6 +492,9 @@ bool CMonkSystem::SetRageSkillAni(int _nSkill, OBJECT* _pObj)
         return true;
     case AT_SKILL_DRAGON_KICK:
         SetAction(_pObj, PLAYER_SKILL_DRAGONKICK);
+        return true;
+    case AT_SKILL_PHOENIX_SHOT:
+        SetAction(_pObj, PLAYER_SKILL_PHOENIX_SHOT);
         return true;
     case AT_SKILL_ATT_UP_OURFORCES:
     case AT_SKILL_HP_UP_OURFORCES:
@@ -1494,13 +1495,20 @@ bool CMonkSystem::RageCreateEffect(OBJECT* _pObj, int _nSkill)
         if (_pObj->m_sTargetIndex < 0)
             return true;
 
-        vec3_t Position, vAngle, Light;
-        _pObj->Owner = &CharactersClient[_pObj->m_sTargetIndex].Object;
-        VectorCopy(CharactersClient[_pObj->m_sTargetIndex].Object.Position, Position);
-        VectorCopy(_pObj->Angle, vAngle);
-        vAngle[2] = CreateAngle2D(_pObj->Position, Position);
-        Vector(1.f, 1.f, 1.f, Light);
-        CreateEffect(MODEL_PHOENIX_SHOT, Position, vAngle, Light, 0, _pObj, -1, 0, 0, 0, 1.f);
+        {
+            // The rig plays at the caster's feet; its arms meet along its x, so it's turned a
+            // quarter away from the target.
+            constexpr float RigTurn = 90.f;
+            vec3_t Position, vAngle, Light;
+            VectorCopy(_pObj->Position, Position);
+            VectorCopy(_pObj->Angle, vAngle);
+            vAngle[2] =
+                CreateAngle2D(_pObj->Position, CharactersClient[_pObj->m_sTargetIndex].Object.Position) - RigTurn;
+            Vector(1.f, 1.f, 1.f, Light);
+            PlayBuffer(SOUND_RAGESKILL_PHOENIXSHOT);
+            CreateEffect(MODEL_PHOENIX_SHOT, Position, vAngle, Light, 0, _pObj, -1, 0, 0, 0, 1.f,
+                         _pObj->m_sTargetIndex);
+        }
         break;
     default:
         break;

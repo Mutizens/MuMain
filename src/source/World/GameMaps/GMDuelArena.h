@@ -17,11 +17,10 @@ public:
     virtual bool CreateObject(OBJECT* o);
     virtual bool MoveObject(OBJECT* o);
     virtual bool UpdateObjectEffects(OBJECT* o, BMD* b);
-    virtual bool RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon = 0);
-    virtual void RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon = 0);
+    virtual bool RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b);
+    virtual void RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b);
 
 public:
-    virtual CHARACTER* CreateMonster(int iType, int PosX, int PosY, int Key);
     virtual bool MoveMonsterVisual(OBJECT* o, BMD* b);
     virtual void MoveBlurEffect(CHARACTER* c, OBJECT* o, BMD* b);
     virtual bool RenderMonsterVisual(const CHARACTER* c, const OBJECT* o, BMD* b);

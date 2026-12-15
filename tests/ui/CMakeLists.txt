@@ -25,6 +25,14 @@ target_compile_definitions(map_name_tests PRIVATE
 mu_allow_gcc13_stringop_overflow(map_name_tests test_map_name.cpp)
 
 mu_add_test(
+    NAME held_item_update_tests
+    SOURCES
+        test_held_item_update.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
+
+mu_add_test(
     NAME cursed_temple_skill_tests
     SOURCES
         test_cursed_temple_skill.cpp
@@ -57,6 +65,22 @@ mu_add_test(
 )
 
 mu_add_test(
+    NAME trade_worse_offers_tests
+    SOURCES
+        test_trade_worse_offers.cpp
+        test_additional_option_comparison.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/UI/Inventory/TradeWorseOffers.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Engine/Object/AdditionalOptionComparison.cpp
+)
+
+mu_add_test(
+    NAME trade_change_warning_tests
+    SOURCES
+        test_trade_change_warning.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Items/TradeChangeWarning.cpp
+)
+
+mu_add_test(
     NAME jewel_unmix_selection_tests
     SOURCES
         test_jewel_unmix_selection.cpp
@@ -75,6 +99,12 @@ mu_add_test(
     SOURCES
         test_storage_item_selection.cpp
         ${CMAKE_SOURCE_DIR}/src/source/GameShop/StorageItemSelection.cpp
+)
+
+mu_add_test(
+    NAME shop_pages_tests
+    SOURCES
+        test_shop_pages.cpp
 )
 
 mu_add_test(
@@ -154,9 +184,18 @@ mu_add_test(
     SOURCES
         test_rml_stacking_order.cpp
         ${CMAKE_SOURCE_DIR}/src/source/UI/RmlBridge/RmlStackingOrder.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/UI/Core/UiExtension.cpp
 )
 target_compile_definitions(rml_stacking_order_tests PRIVATE
     MU_CLIENT_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src/source"
+)
+
+mu_add_test(
+    NAME ui_extension_tests
+    SOURCES
+        test_ui_extension.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/UI/Core/UiExtension.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/UI/RmlBridge/RmlStackingOrder.cpp
 )
 
 mu_add_test(
@@ -196,12 +235,14 @@ mu_add_test(
     NAME ui_scaling_tests
     SOURCES
         test_ui_scaling.cpp
-        ${CMAKE_SOURCE_DIR}/tests/data/ExecutableConfigFile.cpp
+        ${CMAKE_SOURCE_DIR}/tests/data/UserConfigFile.cpp
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS MuClient
     # Saves the config.ini beside the executable, as theme_file_interface_tests does.
     RESOURCE_LOCK ui_executable_config_ini
 )
+# config.ini.template, the config a new player starts with.
+target_compile_definitions(ui_scaling_tests PRIVATE MU_BIN_DIR="${CMAKE_SOURCE_DIR}/src/bin")
 
 mu_add_test(
     NAME mu_helper_tests
@@ -257,6 +298,14 @@ target_compile_definitions(window_placement_layout_tests PRIVATE
 mu_add_test(
     NAME rml_model_binder_tests
     SOURCES test_rml_model_binder.cpp
+    LINK_LIBS MuClient
+)
+
+mu_add_test(
+    NAME dance_command_tests
+    SOURCES
+        test_dance_command.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS MuClient
 )
 
@@ -387,6 +436,7 @@ mu_add_test(
     NAME rml_styling_regression_tests
     SOURCES
         test_rml_styling_regressions.cpp
+        test_rml_in_game_shop_hits.cpp
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS MuClient mu_test_rml_layout_fixture
 )
@@ -402,3 +452,29 @@ mu_add_test(
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS MuClient mu_test_rml_layout_fixture
 )
+
+mu_add_test(
+    NAME npc_window_handler_tests
+    SOURCES
+        test_npc_window_handlers.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
+
+# An event category of the cash shop starts on its first page (#1089).
+mu_add_test(
+    NAME shop_event_category_page_tests
+    SOURCES
+        test_shop_event_category_page.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
+# The inventory's drop preview decides like its release (#1158).
+mu_add_test(
+    NAME inventory_drop_rules_tests
+    SOURCES
+        test_inventory_drop_rules.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
+target_compile_definitions(inventory_drop_rules_tests PRIVATE MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data")

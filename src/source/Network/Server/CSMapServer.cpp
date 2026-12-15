@@ -104,9 +104,10 @@ void CSMServer::ConnectChangeMapServer(MServerInfo sInfo)
         return;
     }
 
+    // SaveOptions sends through the socket, so it goes before DeleteSocket.
+    SaveOptionsBeforeLeaving();
+    SaveMacro();
     DeleteSocket();
-    SaveOptions();
-    SaveMacro(L"Data\\Macro.txt");
 
     std::this_thread::sleep_for(kReconnectDelay);
 

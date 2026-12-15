@@ -6,6 +6,7 @@
 #include "LogCapture.h"
 #include "TemporaryMonsterFolder.h"
 
+#include "Data/DataHandler/ItemData/ItemDataHandler.h"
 #include "Data/DataHandler/MonsterData/MonsterDataHandler.h"
 #include "Data/DataHandler/MonsterData/MonsterJsonStorage.h"
 #include "Data/DataHandler/TextFile.h"
@@ -65,7 +66,7 @@ TEST_CASE("Shipped monster list: written in the writer's format [data][monsters]
     const auto text = Data::ReadTextFile(file);
 
     REQUIRE(text.has_value());
-    CHECK(Data::Monsters::WriteMonstersJson(loaded.groups) == *text);
+    CHECK(Data::Monsters::WriteMonstersJson(loaded.groups, loaded.unknown, loaded.talkTexts) == *text);
 }
 
 TEST_CASE("Shipped monster list: the names the old name file test asked for [data][monsters]")
@@ -109,7 +110,10 @@ TEST_CASE("Shipped monster list: names are plain text, the Kalima gates too [dat
     CHECK(FindMonster(loaded.monsters, 158)->names.GetNeutral() == "Gate to Kalima 7");
 }
 
-TEST_CASE("Shipped monster list: OpenMU's statues 658-668 have its English names and their old kind [data][monsters]")
+// The renewed Illusion Temple's statues (P2, Q-MN42b): the Cursed Statue 658
+// is attacked, the ten Stone Statues are NPCs.
+TEST_CASE("Shipped monster list: OpenMU's statues 658-668 have its English names, 658 the monster kind "
+          "[data][monsters]")
 {
     const Data::Monsters::MonsterDataLoadResult loaded =
         Data::Monsters::LoadMonstersFile(ClientData / "Monsters" / "Monsters.json");
@@ -122,7 +126,8 @@ TEST_CASE("Shipped monster list: OpenMU's statues 658-668 have its English names
         CAPTURE(number);
         const MonsterDefinition* monster = FindMonster(loaded.monsters, number);
         REQUIRE(monster != nullptr);
-        CHECK(Data::Monsters::ToObjectKind(monster->kind) == Data::Monsters::GetLegacyObjectKind(number));
+        CHECK(monster->kind ==
+              (number == 658 ? Data::Monsters::MonsterKind::Monster : Data::Monsters::MonsterKind::Npc));
     }
 }
 
@@ -168,6 +173,22 @@ TEST_CASE("Monster data: the game's load fills the table, errors stop it [data][
     }
 }
 
+TEST_CASE("Item data loaded in a ClientDataScope fills no item table once the scope ends [data][items]")
+{
+    {
+        ClientDataScope scope(ClientData.parent_path());
+        std::string errorMessage;
+        REQUIRE(g_ItemDataHandler.Load(errorMessage));
+    }
+    REQUIRE(ItemAttribute == nullptr);
+    // Each would write the item names through the null ItemAttribute if the item data still counted as loaded.
+    I18N::SetLocale("pt");
+    g_ItemDataHandler.SetTranslateItemNames(false);
+    g_ItemDataHandler.SetTranslateItemNames(true);
+    I18N::SetLocale("en");
+    CHECK(ItemAttribute == nullptr);
+}
+
 TEST_CASE("Monster data: the game's load names the file in the problems it logs [data][monsters]")
 {
     TemporaryMonsterFolder folder;
@@ -195,12 +216,12 @@ TEST_CASE("Monster data: saving writes what loads back, and refuses errors [data
     std::vector<MonsterDefinition> monsters = {monster};
     std::vector<ItemDataIssue> issues;
 
-    CHECK(Data::Monsters::SaveMonstersFile(file, Data::Monsters::MakeOneNumberGroups(monsters), issues));
+    CHECK(Data::Monsters::SaveMonstersFile(file, Data::Monsters::MakeOneNumberGroups(monsters), {}, {}, issues));
     CHECK(Data::Monsters::LoadMonstersFile(file).monsters == monsters);
 
     monsters[0].names.Set("en", "Budge||Dragon");
     issues.clear();
-    CHECK_FALSE(Data::Monsters::SaveMonstersFile(file, Data::Monsters::MakeOneNumberGroups(monsters), issues));
+    CHECK_FALSE(Data::Monsters::SaveMonstersFile(file, Data::Monsters::MakeOneNumberGroups(monsters), {}, {}, issues));
     CHECK(HasFatal(issues));
     CHECK(Data::Monsters::LoadMonstersFile(file).monsters[0].names.GetNeutral() == "Budge Dragon");
     CHECK_FALSE(std::filesystem::exists(file.string() + ".tmp"));

@@ -84,12 +84,15 @@ struct TuningRow
 [[nodiscard]] TuningRowState TuningStateOf(const Render::Look::TuningSession& session,
                                            Render::Look::TuningControlId control);
 
-// The label of each group's "More settings", reset and "Reset all tuning" actions.
+// The label of each group's "Advanced", reset and "Reset all tuning" actions.
 [[nodiscard]] std::string TuningMoreSettingsLabel();
 [[nodiscard]] std::string TuningResetLabel();
 [[nodiscard]] std::string TuningResetGroupLabel();
 [[nodiscard]] std::string TuningResetAllLabel();
 // The visible failure of the last save, empty while what applies is saved or about to be.
 [[nodiscard]] std::string TuningSaveMessage(const Render::Look::TuningSession& session);
+// Above the tuning while a developer previews the look as authored, which leaves these values out; empty
+// otherwise (always in players' builds).
+[[nodiscard]] std::string TuningPreviewNote(Render::Look::LookPreview preview);
 
 } // namespace UI::Options

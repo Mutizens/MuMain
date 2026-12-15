@@ -4,6 +4,7 @@
 
 #include "TestModelSlots.h"
 
+#include "Core/Globals/_enum.h"
 #include "Core/Utilities/Random.h"
 #include "Data/DataHandler/ItemData/ItemJsonStorage.h"
 #include "Data/DataHandler/ItemData/ItemModelLoader.h"
@@ -11,9 +12,13 @@
 #include "Data/GameData/ItemData/ItemModelDatabase.h"
 #include "Data/GameData/ItemData/ItemModelSlots.h"
 #include "Data/GameData/ItemData/ItemType.h"
+#include "Data/GameData/ItemData/PartModelSlots.h"
 #include "Data/GameData/LookData/LookStore.h"
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzOpenData.h"
+#include "Render/Effects/ZzzEffect.h"
+#include "Render/Items/ItemEffects.h"
+#include "Render/Items/ItemRenderStyles.h"
 #include "Render/Items/LookDrawing.h"
 #include "Render/Drawing/DrawCallLog.h"
 #include "Render/Models/ModelDraw.h"
@@ -33,9 +38,13 @@
 #include <cstring>
 #include <iterator>
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <tuple>
 #include <vector>
 
 namespace LookRecorder
@@ -73,6 +82,14 @@ std::vector<Field> FieldsOf(const MeshDraw& draw)
     // BMD::DrawMesh reads the texture bit only for a pass without a reflection, and the light map bit only for one
     // with a reflection.
     flags &= (flags & ReflectionFlags) != 0 ? ~RENDER_TEXTURE : ~RENDER_LIGHTMAP;
+    // Nor for a pass on its glow mesh (ResolveMaterial draws it so before it reads the bit): such a pass counts as one
+    // with the bit.
+    const bool onGlowMesh = (flags & (ReflectionFlags | RENDER_COLOR)) == 0 && draw.model != nullptr &&
+                            (draw.blendMesh <= -2 || draw.model->Meshs[draw.mesh].Texture == draw.blendMesh);
+    if (onGlowMesh)
+    {
+        flags |= RENDER_TEXTURE;
+    }
     return {
         {"mesh", std::to_string(draw.mesh)},
         {"flags", Hex(static_cast<unsigned>(flags))},
@@ -183,12 +200,32 @@ bool Close(const std::string& a, const std::string& b, int steps)
 // a number a float step off near 1 crosses a given grid's edge about once in a thousand.
 constexpr double GridStep = 0.0001;
 constexpr std::array<double, 5> GridOffsets{0.5, 0.7, 0.9, 0.1, 0.3};
+static_assert(GridOffsets.size() == LookRecorder::RelativeFirstEdges.size());
+
+// The size of a number's step on the relative grid `gridIndex`, in steps of GridStep: 1 up to the grid's first edge,
+// then the power of two at most twice the number over that edge, so a step is 0.7 to 1.5 ten-thousandths of the
+// number. Each grid's edges between those sizes sit at its first edge (RelativeFirstEdges) times powers of two: a fifth
+// of a power of two (a factor of 1.15) from the other grids' edges, so a number a float step from one grid's edge
+// (computed, as a bone's height above the item) changes that grid's step only. frexp is exact on every platform.
+double RelativeScale(double value, std::size_t gridIndex)
+{
+    const double size = std::fabs(value) / LookRecorder::RelativeFirstEdges[gridIndex];
+    if (!(size > 1.0) || !std::isfinite(size))
+    {
+        return 1.0;
+    }
+    int exponent = 0;
+    std::frexp(size, &exponent);
+    return std::ldexp(1.0, exponent);
+}
 
 // Every number of the text as a whole number of steps on the grid. Another platform's sine, or a multiply and add the
 // compiler fuses (ARM64), moves a number by a last float step of the sine (about 1e-7 near 1, also for a small number
-// the sine was scaled to), far below a fifth of a step: a number near one grid's edge is far from the others'.
-std::string Rounded(const std::string& text, double offset)
+// the sine was scaled to), far below a fifth of a step: a number near one grid's edge is far from the others'. On the
+// relative grid a large number (a place in the world, near 13000) has a step its own float steps stay far below too.
+std::string Rounded(const std::string& text, std::size_t gridIndex, LookRecorder::Grid grid)
 {
+    const double offset = GridOffsets[gridIndex];
     std::string result;
     size_t i = 0;
     while (i < text.size())
@@ -206,7 +243,9 @@ std::string Rounded(const std::string& text, double offset)
         const double value = std::strtod(text.c_str() + i, &end);
         // Beyond this the steps don't fit a whole number; no look's number comes near it.
         constexpr double MaxSteps = 1.0e15;
-        const double steps = std::floor(value / GridStep + offset);
+        const double step =
+            grid == LookRecorder::Grid::Relative ? GridStep * RelativeScale(value, gridIndex) : GridStep;
+        const double steps = std::floor(value / step + offset);
         result += std::isfinite(steps) && std::fabs(steps) < MaxSteps ? std::to_string(static_cast<long long>(steps))
                                                                       : Number(value, 6);
         i = static_cast<size_t>(end - text.c_str());
@@ -237,6 +276,22 @@ std::string Situation::Describe() const
     if (excellent)
     {
         text += ", excellent";
+    }
+    if (infinityArrow)
+    {
+        text += ", infinity arrow";
+    }
+    if (turn != 0.f)
+    {
+        text += ", turned " + Number(turn, 3);
+    }
+    if (light != 1.f)
+    {
+        text += ", lit " + Number(light, 3);
+    }
+    if (inInventory)
+    {
+        text += ", in the inventory";
     }
     return text;
 }
@@ -279,6 +334,88 @@ std::vector<Situation> Situations()
     return situations;
 }
 
+std::vector<Situation> SituationsFor(std::string_view renderStyle, Data::Looks::LookKind kind)
+{
+    std::vector<Situation> situations = Situations();
+    const Data::Looks::LookDefinition* look = Data::Looks::g_LookStore.Find(kind, renderStyle);
+    if (look == nullptr)
+    {
+        return situations;
+    }
+    // The conditions of the layers and of the item values before the drawing.
+    std::vector<Data::Looks::OnlyWhen> conditions;
+    for (const Data::Looks::Layer& layer : look->layers)
+    {
+        conditions.push_back(layer.onlyWhen);
+    }
+    for (const Data::Looks::ValuesBefore& entry : look->valuesBefore)
+    {
+        conditions.push_back(entry.onlyWhen);
+    }
+    const auto any = [&conditions](auto&& condition) { return std::ranges::any_of(conditions, condition); };
+    const Situation plain = situations.front();
+    if (any([](const Data::Looks::OnlyWhen& when) { return when.buff || when.withoutBuff; }))
+    {
+        Situation buffed = plain;
+        buffed.infinityArrow = true;
+        situations.push_back(buffed);
+        buffed.level = 9;
+        situations.push_back(buffed);
+    }
+    // A value of the turning angle: the item also turned a sixth and two thirds round.
+    const auto turns = [](const Data::Looks::Value& value)
+    {
+        const auto* shape = std::get_if<Data::Looks::Shape>(&value);
+        return shape != nullptr && shape->kind == Data::Looks::ShapeKind::Turn;
+    };
+    if (std::ranges::any_of(look->layers,
+                            [&turns](const Data::Looks::Layer& layer)
+                            {
+                                return turns(layer.opacity) || turns(layer.glowStrength) || turns(layer.scrollU) ||
+                                       turns(layer.scrollV);
+                            }))
+    {
+        for (const float turn : {60.f, 240.f})
+        {
+            Situation turned = plain;
+            turned.turn = turn;
+            situations.push_back(turned);
+        }
+    }
+    const bool inventoryOrGround =
+        any([](const Data::Looks::OnlyWhen& when)
+            { return when.place == Data::Looks::Place::Inventory || when.place == Data::Looks::Place::Ground; });
+    if (inventoryOrGround)
+    {
+        for (const int level : {0, 1, 3, 7})
+        {
+            Situation inventory = plain;
+            inventory.level = level;
+            inventory.hideSkin = true;
+            inventory.inInventory = true;
+            situations.push_back(inventory);
+        }
+    }
+    if (any([](const Data::Looks::OnlyWhen& when) { return when.level || when.hiddenMesh; }))
+    {
+        for (int level = 1; level <= 6; ++level)
+        {
+            Situation s = plain;
+            s.level = level;
+            situations.push_back(s);
+        }
+    }
+    if (inventoryOrGround)
+    {
+        // Only the inventory draws in white light.
+        for (Situation& situation : situations)
+        {
+            situation.light = situation.inInventory ? 1.f : 0.8f;
+        }
+    }
+    return situations;
+}
+
 struct ShippedItems::State
 {
     TestModelSlots slots;
@@ -294,11 +431,16 @@ ShippedItems::ShippedItems() : m_state(new State)
     Data::Effects::GlowColorList glowColors;
     glowColors.Build(colors.colors);
     g_ItemModelDatabase.Build(ShippedModels().models, glowColors);
+    g_ItemModelDatabase.SetPartModels(ShippedModels().partModels);
+    // The shines below +3 the glow of the models names.
+    g_Shines.Build(Data::Items::LoadShinesFile(Data::Items::GetShinesFile()).shines);
 }
 
 ShippedItems::~ShippedItems()
 {
     g_ItemModelDatabase.Build({}, Data::Effects::GlowColorList{});
+    g_ItemModelDatabase.SetPartModels({});
+    g_Shines.Build({});
     Data::Items::ModelLoader::TakeProblemMessage();
     Render::Sprites::SetGpuUploadsSkipped(false);
     std::filesystem::current_path(m_state->previousDirectory);
@@ -317,11 +459,35 @@ struct BasicTexture
 constexpr BasicTexture BasicTextures[] = {
     {L"Effect\\Chrome01.jpg", BITMAP_CHROME, GL_REPEAT},
     {L"Effect\\bab2.jpg", BITMAP_CHROME + 1, GL_REPEAT},
+    {L"Effect\\Chrome06.jpg", BITMAP_CHROME6, GL_CLAMP_TO_EDGE},
+    {L"Effect\\Chrome07.jpg", BITMAP_CHROME7, GL_CLAMP_TO_EDGE},
+    {L"Effect\\energy01.jpg", BITMAP_CHROME_ENERGY, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenArmorMale40.tga", BITMAP_INVEN_ARMOR, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenArmorMale41.tga", BITMAP_INVEN_ARMOR + 1, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenArmorMale42.tga", BITMAP_INVEN_ARMOR + 2, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenArmorMale43.tga", BITMAP_INVEN_ARMOR + 3, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenArmorMale44.tga", BITMAP_INVEN_ARMOR + 4, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenArmorMale45.tga", BITMAP_INVEN_ARMOR + 5, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenPantsMale40.tga", BITMAP_INVEN_PANTS, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenPantsMale41.tga", BITMAP_INVEN_PANTS + 1, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenPantsMale42.tga", BITMAP_INVEN_PANTS + 2, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenPantsMale43.tga", BITMAP_INVEN_PANTS + 3, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenPantsMale44.tga", BITMAP_INVEN_PANTS + 4, GL_CLAMP_TO_EDGE},
+    {L"Player\\InvenPantsMale45.tga", BITMAP_INVEN_PANTS + 5, GL_CLAMP_TO_EDGE},
+    {L"Player\\Item312_Armoritem.tga", BITMAP_SKIN_ARMOR_DEVINE, GL_CLAMP_TO_EDGE},
+    {L"Player\\Item312_Pantitem.tga", BITMAP_SKIN_PANTS_DEVINE, GL_CLAMP_TO_EDGE},
+    {L"Player\\SkinClass706_upperitem.tga", BITMAP_SKIN_ARMOR_SUCCUBUS, GL_CLAMP_TO_EDGE},
+    {L"Player\\SkinClass706_loweritem.tga", BITMAP_SKIN_PANTS_SUCCUBUS, GL_CLAMP_TO_EDGE},
+    {L"Item\\Ingameshop\\kacama_R.jpg", BITMAP_CHARACTERCARD_R_MA, GL_CLAMP_TO_EDGE},
+    {L"Item\\Ingameshop\\kacada_R.jpg", BITMAP_CHARACTERCARD_R_DA, GL_CLAMP_TO_EDGE},
     {L"Effect\\Lava.jpg", BITMAP_LAVA, GL_CLAMP_TO_EDGE},
     {L"Item\\soketmagic_stape02.jpg", BITMAP_SOCKETSTAFF, GL_CLAMP_TO_EDGE},
     {L"Item\\partCharge1\\entrance_R.jpg", BITMAP_FREETICKET_R, GL_CLAMP_TO_EDGE},
     {L"Item\\partCharge1\\juju_R.jpg", BITMAP_CHAOSCARD_R, GL_CLAMP_TO_EDGE},
     {L"Item\\partCharge1\\bujuck01alpa.jpg", BITMAP_LUCKY_CHARM_EFFECT53, GL_CLAMP_TO_EDGE},
+    {L"Item\\partCharge1\\monmark01a.jpg", BITMAP_LUCKY_SEAL_EFFECT43, GL_CLAMP_TO_EDGE},
+    {L"Item\\partCharge1\\monmark02a.jpg", BITMAP_LUCKY_SEAL_EFFECT44, GL_CLAMP_TO_EDGE},
+    {L"Item\\partCharge1\\monmark03a.jpg", BITMAP_LUCKY_SEAL_EFFECT45, GL_CLAMP_TO_EDGE},
     {L"Item\\partCharge1\\expensiveitem01_R.jpg", BITMAP_RAREITEM1_R, GL_CLAMP_TO_EDGE},
     {L"Item\\partCharge1\\expensiveitem02a_R.jpg", BITMAP_RAREITEM2_R, GL_CLAMP_TO_EDGE},
     {L"Item\\partCharge1\\expensiveitem02b_R.jpg", BITMAP_RAREITEM3_R, GL_CLAMP_TO_EDGE},
@@ -348,8 +514,21 @@ constexpr BasicTexture BasicTextures[] = {
 
 void ShippedItems::Open(std::span<const int> itemTypes)
 {
-    Data::Items::ModelLoader::ReopenModels(itemTypes, {});
-    // As the game loads them before the looks find theirs: the textures of OpenBasicData and the item effect textures
+    std::vector<int> items;
+    for (const int drawn : itemTypes)
+    {
+        if (drawn >= 0)
+        {
+            items.push_back(drawn);
+        }
+        else
+        {
+            Data::Items::ModelLoader::OpenPartModel(
+                PartModelDrawn(drawn), {Render::Items::Styles::Exists, Render::Items::ItemEffects::Exists});
+        }
+    }
+    Data::Items::ModelLoader::ReopenModels(items, {});
+    // As the game loads them before the looks find theirs: the textures of OpenBasicData and the effect textures
     // at their indices, which looks in code name; then the textures the looks in data name.
     static const bool effectTexturesLoaded = []
     {
@@ -357,65 +536,105 @@ void ShippedItems::Open(std::span<const int> itemTypes)
         {
             LoadBitmap(texture.file, texture.index, GL_LINEAR, texture.wrap);
         }
-        OpenItemEffectTextures();
+        OpenEffectTextures();
         return true;
     }();
     (void)effectTexturesLoaded;
     Render::Items::Looks::PrepareTextures();
 }
 
-std::vector<int> ItemsUsing(std::string_view renderStyle)
+std::vector<int> ItemsUsing(std::string_view renderStyle, Data::Looks::LookKind kind)
 {
     std::vector<int> items;
     for (const Data::Items::ItemModelDefinition& model : ShippedModels().models)
     {
-        if (model.renderStyle == renderStyle)
+        if ((kind == Data::Looks::LookKind::Effect ? model.effect : model.renderStyle) == renderStyle)
         {
             items.push_back(Data::Items::MakeItemType(model.group, model.number));
         }
     }
     std::ranges::sort(items);
+    if (kind == Data::Looks::LookKind::RenderStyle)
+    {
+        for (const Data::Items::PartModelSlot& slot : Data::Items::PartModelSlots)
+        {
+            const auto part = std::ranges::find_if(ShippedModels().partModels, [&](const Data::Items::PartModel& entry)
+                                                   { return entry.model.name == slot.name; });
+            if (part != ShippedModels().partModels.end() && part->renderStyle == renderStyle)
+            {
+                items.push_back(PartModelDrawn(slot.modelType));
+            }
+        }
+    }
     return items;
 }
 
 std::string DescribeItem(int itemType)
 {
+    if (itemType < 0)
+    {
+        return "(" + std::string(Data::Items::PartModelNameOf(PartModelDrawn(itemType)).value_or("?")) + ")";
+    }
     return "(" + std::to_string(itemType / MAX_ITEM_INDEX) + "," + std::to_string(itemType % MAX_ITEM_INDEX) + ")";
 }
 
 Record RecordItem(int itemType, const Situation& situation)
 {
-    const int slot = Data::Items::ToModelSlot(itemType);
+    const int slot = itemType >= 0 ? Data::Items::ToModelSlot(itemType) : PartModelDrawn(itemType);
     BMD& model = Models[slot];
     OBJECT& object = DrawnObject();
-    object.Initialize();
-    object.Type = slot;
-    ItemObjectAttribute(&object);
-    object.Alpha = situation.alpha;
-
-    // Each drawing starts from the scrolling mesh the model loads with: a look that leaves one would otherwise draw the
-    // next drawing differently.
-    model.StreamMesh = -1;
     // Random::DrawRand keys on the object's address, which changes from run to run: the object is keyed as a fixed
     // address, so the baseline holds the same random values in every run (and no draw frame starts in these tests).
     const Random::DrawnAs fixedKey(&object, FixedDrawKey());
     const double previousWorldTime = WorldTime;
     WorldTime = situation.worldTime;
+    // Set up at the pinned clock and key, as a held, worn or inventory item is for each drawing: its glow values
+    // (ItemObjectAttribute) read both.
+    object.Initialize();
+    object.Type = slot;
+    ItemObjectAttribute(&object);
+    object.Alpha = situation.alpha;
+    object.Angle[1] = situation.turn;
+    object.m_BuffMap.ClearBuff();
+    if (situation.infinityArrow)
+    {
+        object.m_BuffMap.RegisterBuff(eBuff_InfinityArrow);
+    }
+
+    // Each drawing starts from the scrolling mesh the model loads with: a look that leaves one would otherwise draw the
+    // next drawing differently.
+    model.StreamMesh = -1;
     model.Animation(BoneTransform, 0.f, 0.f, 0, object.Angle, object.HeadAngle, false, false);
 
+    const vec3_t light = {situation.light, situation.light, situation.light};
+    std::optional<Render::Items::Looks::InventoryDrawing> inventory;
+    if (situation.inInventory)
+    {
+        inventory.emplace();
+    }
+    Record record = RecordDrawing(model,
+                                  [&]
+                                  {
+                                      RenderPartObject(&object, slot, nullptr, light, situation.alpha, situation.level,
+                                                       situation.excellent ? 1 : 0, 0, true, situation.hideSkin, false,
+                                                       0, situation.renderType);
+                                  });
+    WorldTime = previousWorldTime;
+    return record;
+}
+
+Record RecordDrawing(const BMD& model, const std::function<void()>& draw)
+{
     RecordingDrawer drawer;
     Render::Drawing::DrawCallLog log;
     Render::ModelDrawing::SetModelDrawer(&drawer);
     mu::SetRendererOverride(&log);
     Render::Drawing::ResetLegacyState();
     log.calls.clear();
-    const vec3_t light = {1.f, 1.f, 1.f};
-    RenderPartObject(&object, slot, nullptr, light, situation.alpha, situation.level, situation.excellent ? 1 : 0, 0,
-                     true, situation.hideSkin, false, 0, situation.renderType);
+    draw();
     log.NoteFinalState();
     mu::SetRendererOverride(nullptr);
     Render::ModelDrawing::SetModelDrawer(nullptr);
-    WorldTime = previousWorldTime;
 
     Record record;
     record.meshDraws = std::move(drawer.draws);
@@ -428,17 +647,196 @@ Record RecordItem(int itemType, const Situation& situation)
     return record;
 }
 
-Record RecordItemWithCode(int itemType, const Situation& situation, std::string_view renderStyle)
+Record RecordItemWithCode(int itemType, const Situation& situation, std::string_view renderStyle,
+                          Data::Looks::LookKind kind)
 {
     using Data::Looks::g_LookStore;
-    const std::vector<Data::Looks::LookDefinition> looks(g_LookStore.GetRenderStyles().begin(),
-                                                         g_LookStore.GetRenderStyles().end());
+    const std::vector<Data::Looks::LookDefinition> looks(g_LookStore.GetLooks(kind).begin(),
+                                                         g_LookStore.GetLooks(kind).end());
     std::vector<Data::Looks::LookDefinition> withoutStyle;
     std::ranges::copy_if(looks, std::back_inserter(withoutStyle),
                          [renderStyle](const Data::Looks::LookDefinition& look) { return look.name != renderStyle; });
-    g_LookStore.SetRenderStyles(std::move(withoutStyle));
+    g_LookStore.SetLooks(kind, std::move(withoutStyle));
     Record record = RecordItem(itemType, situation);
-    g_LookStore.SetRenderStyles(looks);
+    g_LookStore.SetLooks(kind, looks);
+    return record;
+}
+
+namespace
+{
+std::string Numbers(const float* values, int count)
+{
+    std::string text;
+    for (int i = 0; i < count; ++i)
+    {
+        text += (i == 0 ? "" : " ") + Number(values[i]);
+    }
+    return text;
+}
+
+// Every live slot of the lists a look creates things in, one entry each, its fields in a fixed order.
+std::vector<std::vector<Field>> LiveThings(const OBJECT& object)
+{
+    std::vector<std::vector<Field>> things;
+    const auto ownedBy = [&object](const OBJECT* owner)
+    {
+        return owner == &object ? "item" : owner ? "other" : "none";
+    };
+    for (int i = 0; i < MAX_SPRITES; ++i)
+    {
+        const OBJECT& o = Sprites[i];
+        if (o.Live)
+        {
+            things.push_back({{"kind", "sprite"},
+                              {"type", std::to_string(o.Type)},
+                              {"subType", std::to_string(o.SubType)},
+                              {"position", Numbers(o.Position, 3)},
+                              {"scale", Number(o.Scale)},
+                              {"light", Numbers(o.Light, 3)},
+                              {"angle", Numbers(o.Angle, 3)},
+                              {"owner", ownedBy(o.Owner)}});
+        }
+    }
+    for (int i = 0; i < MAX_PARTICLES; ++i)
+    {
+        const PARTICLE& o = Particles[i];
+        if (o.Live)
+        {
+            things.push_back({{"kind", "particle"},
+                              {"type", std::to_string(o.Type)},
+                              {"subType", std::to_string(o.SubType)},
+                              {"position", Numbers(o.Position, 3)},
+                              {"scale", Number(o.Scale)},
+                              {"light", Numbers(o.Light, 3)},
+                              {"angle", Numbers(o.Angle, 3)},
+                              {"lifeTime", Number(o.LifeTime)},
+                              {"velocity", Numbers(o.Velocity, 3)},
+                              {"target", ownedBy(o.Target)}});
+        }
+    }
+    for (int i = 0; i < MAX_JOINTS; ++i)
+    {
+        const JOINT& o = Joints[i];
+        if (o.Live)
+        {
+            things.push_back({{"kind", "joint"},
+                              {"type", std::to_string(o.Type)},
+                              {"subType", std::to_string(o.SubType)},
+                              {"position", Numbers(o.Position, 3)},
+                              {"targetPosition", Numbers(o.TargetPosition, 3)},
+                              {"scale", Number(o.Scale)},
+                              {"light", Numbers(o.Light, 3)},
+                              {"angle", Numbers(o.Angle, 3)},
+                              {"lifeTime", Number(o.LifeTime)},
+                              {"target", ownedBy(o.Target)}});
+        }
+    }
+    for (int i = 0; i < MAX_EFFECTS; ++i)
+    {
+        const OBJECT& o = Effects[i];
+        if (o.Live)
+        {
+            things.push_back({{"kind", "effect"},
+                              {"type", std::to_string(o.Type)},
+                              {"subType", std::to_string(o.SubType)},
+                              {"position", Numbers(o.Position, 3)},
+                              {"scale", Number(o.Scale)},
+                              {"light", Numbers(o.Light, 3)},
+                              {"angle", Numbers(o.Angle, 3)},
+                              {"lifeTime", Number(o.LifeTime)},
+                              {"owner", ownedBy(o.Owner)}});
+        }
+    }
+    // By kind and type, and things of one kind and type in the order they were created (their slots): the order of
+    // their numbers can swap on another platform when two of them differ by a float step (sparks on a vertical chain of
+    // bones).
+    std::ranges::stable_sort(things, {},
+                             [](const std::vector<Field>& thing)
+                             {
+                                 return std::tuple(std::string_view(thing[0].second), std::stoi(thing[1].second),
+                                                   std::stoi(thing[2].second));
+                             });
+    return things;
+}
+
+void ClearThingLists()
+{
+    // Whole objects, not only Live: a create call leaves fields it doesn't set as the slot's last thing had them, so a
+    // record would depend on what ran before it.
+    for (int i = 0; i < MAX_SPRITES; ++i)
+    {
+        Sprites[i] = OBJECT{};
+    }
+    for (int i = 0; i < MAX_PARTICLES; ++i)
+    {
+        Particles[i] = PARTICLE{};
+    }
+    for (int i = 0; i < MAX_JOINTS; ++i)
+    {
+        Joints[i] = JOINT{};
+    }
+    for (int i = 0; i < MAX_EFFECTS; ++i)
+    {
+        Effects[i] = OBJECT{};
+    }
+}
+
+// A digest of the engine sequence's state: equal when both drew as many numbers. It is taken from the next numbers a
+// copy of the engine gives, which the standard fixes for std::mt19937, hashed with 64-bit FNV-1a: the same on every
+// platform, unlike the engine's written state and std::hash.
+std::string EngineState()
+{
+    std::mt19937 engine = Random::Snapshot();
+    std::string text;
+    for (int i = 0; i < 8; ++i)
+    {
+        text += std::to_string(engine()) + " ";
+    }
+    std::uint64_t hash = 14695981039346656037ull;
+    for (const char c : text)
+    {
+        hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ull;
+    }
+    return "x" + std::to_string(hash);
+}
+} // namespace
+
+Record RecordSpawn(int itemType, double worldTime, std::uint32_t seed)
+{
+    const int slot = Data::Items::ToModelSlot(itemType);
+    BMD& model = Models[slot];
+    OBJECT& object = DrawnObject();
+    const Random::DrawnAs fixedKey(&object, FixedDrawKey());
+    const double previousWorldTime = WorldTime;
+    const float previousFactor = FPS_ANIMATION_FACTOR;
+    WorldTime = worldTime;
+    FPS_ANIMATION_FACTOR = 1.f;
+    object.Initialize();
+    object.Type = slot;
+    object.Live = true;
+    ItemObjectAttribute(&object);
+    Vector(13120.25f, 12480.5f, 140.75f, object.Position);
+    ClearThingLists();
+    Random::Seed(seed);
+    Random::SeedRand(seed);
+
+    // As SpawnGroundItemEffects poses a ground item.
+    model.CurrentAction = object.CurrentAction;
+    model.Animation(BoneTransform, object.AnimationFrame, object.PriorAnimationFrame, object.PriorAction, object.Angle,
+                    object.HeadAngle, false, false);
+    model.BodyScale = object.Scale;
+    VectorCopy(object.Position, model.BodyOrigin);
+    SpawnPartObjectEffect(&model, &object, slot, BoneTransform);
+
+    Record record;
+    record.meshDraws = LiveThings(object);
+    record.modelAfter = {{"objectLight", Numbers(object.Light, 3)},
+                         {"animationFrame", Number(object.AnimationFrame)},
+                         {"randState", "x" + std::to_string(Random::RandState())},
+                         {"engineState", EngineState()}};
+    ClearThingLists();
+    WorldTime = previousWorldTime;
+    FPS_ANIMATION_FACTOR = previousFactor;
     return record;
 }
 
@@ -495,14 +893,32 @@ std::string FirstDifference(const Record& code, const Record& data)
 
 namespace
 {
-std::string HashOf(const Record& record, double offset)
+// The fields of a mesh draw or thing, their numbers on the grid. On the relative grid a thing's type and subType stay
+// exact: a type is a number near 32000 (BITMAP_SPARK), where a relative step is about 3, and one off is another type.
+std::string RoundedFields(const std::vector<Field>& fields, std::size_t gridIndex, Grid grid)
+{
+    if (grid == Grid::Fixed)
+    {
+        return Rounded(Join(fields), gridIndex, grid);
+    }
+    std::string text;
+    for (const auto& [name, value] : fields)
+    {
+        const std::string_view key = name;
+        text += text.empty() ? "" : " ";
+        text += std::string(key) + "=" + (key == "type" || key == "subType" ? value : Rounded(value, gridIndex, grid));
+    }
+    return text;
+}
+
+std::string HashOf(const Record& record, std::size_t gridIndex, Grid grid)
 {
     std::string text;
     for (const std::vector<Field>& draw : record.meshDraws)
     {
-        text += Rounded(Join(draw), offset) + "\n";
+        text += RoundedFields(draw, gridIndex, grid) + "\n";
     }
-    text += Rounded(Join(record.modelAfter), offset);
+    text += Rounded(Join(record.modelAfter), gridIndex, grid);
     const std::uint64_t hash = Render::Drawing::Hash(text.data(), text.size());
     char digest[24];
     std::snprintf(digest, sizeof(digest), "%016llx", static_cast<unsigned long long>(hash));
@@ -522,14 +938,24 @@ std::vector<std::string> Words(const std::string& text)
 }
 } // namespace
 
-std::string Digest(const Record& record)
+std::string Digest(const Record& record, Grid grid)
 {
     std::string digest = std::to_string(record.meshDraws.size());
-    for (const double offset : GridOffsets)
+    for (std::size_t gridIndex = 0; gridIndex < GridOffsets.size(); ++gridIndex)
     {
-        digest += " " + HashOf(record, offset);
+        digest += " " + HashOf(record, gridIndex, grid);
     }
     return digest;
+}
+
+std::string Describe(const Record& record)
+{
+    std::string text;
+    for (const std::vector<Field>& draw : record.meshDraws)
+    {
+        text += Join(draw) + "\n";
+    }
+    return text + "after " + Join(record.modelAfter);
 }
 
 bool SameDigest(const std::string& digest, const std::string& baseline)

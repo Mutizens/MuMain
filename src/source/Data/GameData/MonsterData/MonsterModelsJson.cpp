@@ -44,12 +44,14 @@ constexpr const char* HoldLastFrame = "holdLastFrame";
 constexpr const char* HeadBone = "headBone";
 constexpr const char* StreamMesh = "streamMesh";
 constexpr const char* NoneBlendMeshes = "noneBlendMeshes";
+constexpr const char* RenderStyle = "renderStyle";
 constexpr const char* Cues = "cues";
 constexpr const char* Name = "name";
 constexpr const char* Animation = "animation";
 constexpr const char* Frames = "frames";
 constexpr const char* Timers = "timers";
 constexpr const char* EveryMs = "everyMs";
+constexpr const char* NamedBones = "namedBones";
 constexpr const char* Bitmaps = "bitmaps";
 constexpr const char* Filter = "filter";
 constexpr const char* Wrap = "wrap";
@@ -88,8 +90,11 @@ const KeySet ModelKeys{Keys::Slot,
                        Keys::HeadBone,
                        Keys::StreamMesh,
                        Keys::NoneBlendMeshes,
+                       Keys::RenderStyle,
+                       Keys::Effect,
                        Keys::Cues,
                        Keys::Timers,
+                       Keys::NamedBones,
                        Keys::Bitmaps,
                        Keys::Parts,
                        Keys::BoundingBox,
@@ -593,6 +598,32 @@ void ReadTimers(const OrderedJson& json, std::vector<MonsterModelTimer>& timers,
     }
 }
 
+// The names the code finds bones by, in the order they are registered.
+void ReadNamedBones(const OrderedJson& json, std::vector<std::pair<std::string, int>>& bones, ModelIssues& issues)
+{
+    if (!json.is_object())
+    {
+        issues.Fatal(Keys::NamedBones, "must be an object of bones by name");
+        return;
+    }
+    for (const auto& [name, value] : json.items())
+    {
+        const std::string key = std::string(Keys::NamedBones) + "." + name;
+        if (name.empty())
+        {
+            issues.Fatal(Keys::NamedBones, "a name must not be empty");
+            return;
+        }
+        const std::optional<int> bone = ReadWholeIn(value, 0, std::numeric_limits<int>::max());
+        if (!bone)
+        {
+            issues.Fatal(key, RangeText(0, std::numeric_limits<int>::max()));
+            return;
+        }
+        bones.emplace_back(name, *bone);
+    }
+}
+
 void ReadModelFields(const OrderedJson& json, MonsterModelDefinition& model, ModelIssues& issues)
 {
     ReadLoad(json, model.load, issues);
@@ -612,6 +643,16 @@ void ReadModelFields(const OrderedJson& json, MonsterModelDefinition& model, Mod
     {
         ReadWholeList(*meshes, Keys::NoneBlendMeshes, 0, MaxMeshIndex, model.noneBlendMeshes, issues);
     }
+    // The looks of its monsters (MN8, ML1); a monster can name others.
+    for (const auto& [key, name] :
+         {std::pair{Keys::RenderStyle, &model.renderStyle}, std::pair{Keys::Effect, &model.effect}})
+    {
+        if (const auto look = json.find(key);
+            look != json.end() && ReadText(*look, key, *name, issues) && name->empty())
+        {
+            issues.Fatal(key, "must be the name of a look");
+        }
+    }
     RefuseSoundFields(json, issues);
     if (const auto cues = json.find(Keys::Cues); cues != json.end())
     {
@@ -620,6 +661,10 @@ void ReadModelFields(const OrderedJson& json, MonsterModelDefinition& model, Mod
     if (const auto timers = json.find(Keys::Timers); timers != json.end())
     {
         ReadTimers(*timers, model.timers, issues);
+    }
+    if (const auto bones = json.find(Keys::NamedBones); bones != json.end())
+    {
+        ReadNamedBones(*bones, model.namedBones, issues);
     }
     if (const auto bitmaps = json.find(Keys::Bitmaps); bitmaps != json.end())
     {
@@ -828,6 +873,14 @@ OrderedJson WriteModel(const MonsterModelDefinition& model)
     {
         json[Keys::NoneBlendMeshes] = model.noneBlendMeshes;
     }
+    if (!model.renderStyle.empty())
+    {
+        json[Keys::RenderStyle] = model.renderStyle;
+    }
+    if (!model.effect.empty())
+    {
+        json[Keys::Effect] = model.effect;
+    }
     if (!model.cues.empty())
     {
         json[Keys::Cues] = WriteCues(model.cues);
@@ -835,6 +888,15 @@ OrderedJson WriteModel(const MonsterModelDefinition& model)
     if (!model.timers.empty())
     {
         json[Keys::Timers] = WriteTimers(model.timers);
+    }
+    if (!model.namedBones.empty())
+    {
+        OrderedJson bones = OrderedJson::object();
+        for (const auto& [name, bone] : model.namedBones)
+        {
+            bones[name] = bone;
+        }
+        json[Keys::NamedBones] = std::move(bones);
     }
     if (!model.bitmaps.empty())
     {
@@ -867,7 +929,7 @@ std::string FormatText(std::string text)
     {
         text = PutListsOnOneLine(text, key);
     }
-    for (const char* key : {Keys::Animations, Keys::TextureNames, Keys::BoundingBox})
+    for (const char* key : {Keys::Animations, Keys::TextureNames, Keys::NamedBones, Keys::BoundingBox})
     {
         text = PutObjectsOnOneLine(text, key);
     }

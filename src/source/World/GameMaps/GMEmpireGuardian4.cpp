@@ -66,86 +66,19 @@ bool GMEmpireGuardian4::CreateObject(OBJECT* o)
     return false;
 }
 
-CHARACTER* GMEmpireGuardian4::CreateMonster(int iType, int PosX, int PosY, int Key)
+bool GMEmpireGuardian4::ResetRage(std::string_view boss)
 {
-    CHARACTER* pCharacter = g_EmpireGuardian1.CreateMonster(iType, PosX, PosY, Key);
-
-    if (NULL != pCharacter)
+    if (boss == "Gaion")
     {
-        return pCharacter;
-    }
-
-    switch (iType)
-    {
-    case MONSTER_GAYION_THE_GLADIATOR:
-    {
-        OpenMonsterModel(MONSTER_MODEL_GAYION);
-        pCharacter = CreateCharacter(Key, MODEL_GAYION, PosX, PosY);
-        memset(pCharacter->ID, 0, sizeof(pCharacter->ID));
-        std::wstring(L"Gayion The Gladiator").copy(pCharacter->ID, 19);
-
-        gLoadData.AccessModel(MODEL_SWORDLEFT01_EMPIREGUARDIAN_BOSS_GAION_, L"Data\\Monster\\",
-                              L"Boss_Karane_sword_left01");
-        gLoadData.AccessModel(MODEL_SWORDLEFT02_EMPIREGUARDIAN_BOSS_GAION_, L"Data\\Monster\\",
-                              L"Boss_Karane_sword_left02");
-        gLoadData.AccessModel(MODEL_SWORDRIGHT01_EMPIREGUARDIAN_BOSS_GAION_, L"Data\\Monster\\",
-                              L"Boss_Karane_sword_right01");
-        gLoadData.AccessModel(MODEL_SWORDRIGHT02_EMPIREGUARDIAN_BOSS_GAION_, L"Data\\Monster\\",
-                              L"Boss_Karane_sword_right02");
-        gLoadData.AccessModel(MODEL_SWORDMAIN01_EMPIREGUARDIAN_BOSS_GAION_, L"Data\\Monster\\",
-                              L"Boss_Karane_sword_main01");
-
-        gLoadData.OpenTexture(MODEL_SWORDLEFT01_EMPIREGUARDIAN_BOSS_GAION_, L"Monster\\");
-        gLoadData.OpenTexture(MODEL_SWORDLEFT02_EMPIREGUARDIAN_BOSS_GAION_, L"Monster\\");
-        gLoadData.OpenTexture(MODEL_SWORDRIGHT01_EMPIREGUARDIAN_BOSS_GAION_, L"Monster\\");
-        gLoadData.OpenTexture(MODEL_SWORDRIGHT02_EMPIREGUARDIAN_BOSS_GAION_, L"Monster\\");
-        gLoadData.OpenTexture(MODEL_SWORDMAIN01_EMPIREGUARDIAN_BOSS_GAION_, L"Monster\\");
-
-        pCharacter->Object.Scale = 1.40f;
-
         m_bCurrentIsRage_BossGaion = false;
+        return true;
     }
-    break;
-    case MONSTER_JERRY:
-    case MONSTER_ADVISER_JERINTEU:
+    if (boss == "Jerint")
     {
-        OpenMonsterModel(MONSTER_MODEL_JERRY);
-        pCharacter = CreateCharacter(Key, MODEL_JERRY, PosX, PosY);
-        memset(pCharacter->ID, 0, sizeof(pCharacter->ID));
-        std::wstring(L"Jerry The Adviseru").copy(pCharacter->ID, 19);
-        pCharacter->Object.Scale = 1.45f;
-
         m_bCurrentIsRage_Jerint = false;
+        return true;
     }
-    break;
-    case MONSTER_STAR_GATE:
-    {
-        OpenMonsterModel(MONSTER_MODEL_STAR_GATE);
-        pCharacter = CreateCharacter(Key, MODEL_STAR_GATE, PosX, PosY);
-        memset(pCharacter->ID, 0, sizeof(pCharacter->ID));
-        std::wstring(L"Star Gate").copy(pCharacter->ID, 10);
-        pCharacter->Object.m_bRenderShadow = false;
-        pCharacter->Object.Scale = 1.25f;
-    }
-    break;
-
-    case MONSTER_RUSH_GATE:
-    {
-        OpenMonsterModel(MONSTER_MODEL_RUSH_GATE);
-        pCharacter = CreateCharacter(Key, MODEL_RUSH_GATE, PosX, PosY);
-        memset(pCharacter->ID, 0, sizeof(pCharacter->ID));
-        std::wstring(L"Rush Gate").copy(pCharacter->ID, 10);
-        pCharacter->Object.m_bRenderShadow = false;
-        pCharacter->Object.LifeTime = 100;
-        pCharacter->Object.Scale = 1.25f;
-    }
-    break;
-
-    default:
-        return pCharacter;
-    }
-
-    return pCharacter;
+    return false;
 }
 
 bool GMEmpireGuardian4::MoveObject(OBJECT* o)
@@ -684,26 +617,18 @@ void GMEmpireGuardian4::MoveBlurEffect(CHARACTER* c, OBJECT* o, BMD* b)
     }
 }
 
-bool GMEmpireGuardian4::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool GMEmpireGuardian4::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (gMapManager.IsEmpireGuardian4() == false)
         return false;
 
-    if (true == g_EmpireGuardian1.RenderObjectMesh(o, look, b, ExtraMon))
+    if (true == g_EmpireGuardian1.RenderObjectMesh(o, look, b))
     {
         return true;
     }
 
     switch (o->Type)
     {
-    case MODEL_GAYION:
-    case MODEL_JERRY:
-    case MODEL_LUCAS:
-    {
-        RenderMonster(o, look, b, ExtraMon);
-
-        return true;
-    }
     case 96:
     case 97:
     case 100:
@@ -711,22 +636,6 @@ bool GMEmpireGuardian4::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b
         Vector(0.170382, 0.170382, 0.170382, b->BodyLight);
         b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
                       look.hiddenMesh);
-    }
-        return true;
-    case MODEL_STAR_GATE:
-    {
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-    }
-        return true;
-
-    case MODEL_RUSH_GATE:
-    {
-        if (o->CurrentAction != MONSTER01_DIE)
-        {
-            b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                          look.blendMeshV, look.hiddenMesh);
-        }
     }
         return true;
     }
@@ -1050,46 +959,6 @@ bool GMEmpireGuardian4::UpdateObjectEffects(OBJECT* o, BMD* b)
     return false;
 }
 
-bool GMEmpireGuardian4::RenderMonster(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
-{
-    switch (o->Type)
-    {
-    case MODEL_GAYION:
-    {
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-    }
-    break;
-    case MODEL_JERRY:
-    case MODEL_DEATH_ANGEL_3:
-    {
-        vec3_t v3LightBackup;
-
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        b->RenderMesh(3, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        Vector(b->BodyLight[0], b->BodyLight[1], b->BodyLight[2], v3LightBackup);
-        Vector(0.3f, 0.3f, 0.3f, b->BodyLight);
-
-        b->RenderMesh(3, RENDER_BRIGHT | RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV);
-
-        VectorCopy(v3LightBackup, b->BodyLight);
-    }
-        return true;
-    }
-    return false;
-}
-
 bool GMEmpireGuardian4::UpdateMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b)
 {
     if (g_EmpireGuardian1.UpdateMonsterEffects(c, o, b))
@@ -1274,7 +1143,7 @@ bool GMEmpireGuardian4::UpdateMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b)
     return false;
 }
 
-void GMEmpireGuardian4::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+void GMEmpireGuardian4::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (gMapManager.IsEmpireGuardian4() == false)
         return;

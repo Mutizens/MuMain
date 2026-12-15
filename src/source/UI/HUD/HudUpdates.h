@@ -21,6 +21,8 @@ void ShowExperienceGain(std::int64_t previous, std::int64_t gained, bool master)
 void ClearSkillHotkeys();
 // `skillIndex` is the slot in the character's skill list.
 void SetSkillHotkey(int hotkey, int skillIndex);
+// The slot in the character's skill list on `hotkey`, -1 when it's free.
+int GetSkillHotkey(int hotkey);
 
 enum class ItemHotkey : std::uint8_t
 {
@@ -30,6 +32,8 @@ enum class ItemHotkey : std::uint8_t
     R,
 };
 void SetItemHotkey(ItemHotkey hotkey, int itemType, int itemLevel);
+// Empties Q, W, E and R.
+void ClearItemHotkeys();
 
 // A scrolling notice across the top of the screen.
 void AddSlideNotice(int loopCount, int loopDelay, std::wstring_view text, int type, float speed,

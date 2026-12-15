@@ -8,6 +8,7 @@
 #include <cmath>
 #include <iomanip>
 #include <locale>
+#include <optional>
 #include <sstream>
 
 namespace Render::Look
@@ -34,12 +35,12 @@ struct ControlSpec
 };
 
 constexpr std::array<ControlSpec, TuningControlCount> Specs = {{
-    {TuningControlId::DiffuseScale, TuningGroup::Lighting, false, LookValue::DiffuseScale, 0.05, TuningUnit::None, 1.0,
+    {TuningControlId::DiffuseScale, TuningGroup::Lighting, true, LookValue::DiffuseScale, 0.05, TuningUnit::None, 1.0,
      TuningZero::Plain},
-    {TuningControlId::RimStrength, TuningGroup::Lighting, false, LookValue::RimStrength, 0.05, TuningUnit::None, 1.0,
+    {TuningControlId::RimStrength, TuningGroup::Lighting, true, LookValue::RimStrength, 0.05, TuningUnit::None, 1.0,
      TuningZero::Plain},
-    {TuningControlId::SpecularScale, TuningGroup::Lighting, false, LookValue::SpecularScale, 0.05, TuningUnit::None,
-     1.0, TuningZero::Plain},
+    {TuningControlId::SpecularScale, TuningGroup::Lighting, true, LookValue::SpecularScale, 0.05, TuningUnit::None, 1.0,
+     TuningZero::Plain},
     {TuningControlId::DiffuseAmbient, TuningGroup::Lighting, true, LookValue::DiffuseAmbient, 0.05, TuningUnit::None,
      1.0, TuningZero::Plain},
     {TuningControlId::DiffuseFloor, TuningGroup::Lighting, true, LookValue::DiffuseFloor, 0.05, TuningUnit::None, 1.0,
@@ -52,11 +53,11 @@ constexpr std::array<ControlSpec, TuningControlCount> Specs = {{
      TuningZero::Plain},
     {TuningControlId::EffectGain, TuningGroup::DynamicLights, false, LookValue::DynamicEffectGain, 0.1,
      TuningUnit::Times, 1.0, TuningZero::Plain},
-    {TuningControlId::EffectRange, TuningGroup::DynamicLights, false, LookValue::DynamicEffectRange, 0.1,
+    {TuningControlId::EffectRange, TuningGroup::DynamicLights, true, LookValue::DynamicEffectRange, 0.1,
      TuningUnit::Times, 1.0, TuningZero::Plain},
     {TuningControlId::EffectFade, TuningGroup::DynamicLights, false, LookValue::DynamicEffectFade, 0.05,
      TuningUnit::Seconds, 1.0, TuningZero::Immediate},
-    {TuningControlId::EffectCap, TuningGroup::DynamicLights, false, LookValue::DynamicEffectCap, 0.1, TuningUnit::None,
+    {TuningControlId::EffectCap, TuningGroup::DynamicLights, true, LookValue::DynamicEffectCap, 0.1, TuningUnit::None,
      1.0, TuningZero::NoCap},
     {TuningControlId::ShadowOpacity, TuningGroup::DynamicLights, false, LookValue::GroundShadowOpacity, 0.05,
      TuningUnit::Percent, 100.0, TuningZero::Plain},
@@ -72,19 +73,19 @@ constexpr std::array<ControlSpec, TuningControlCount> Specs = {{
      TuningZero::Plain},
     {TuningControlId::BloomStrength, TuningGroup::PostProcessing, false, LookValue::BloomStrength, 0.05,
      TuningUnit::None, 1.0, TuningZero::Plain},
-    {TuningControlId::BloomLevelFalloff, TuningGroup::PostProcessing, false, LookValue::BloomLevelFalloff, 0.05,
+    {TuningControlId::BloomLevelFalloff, TuningGroup::PostProcessing, true, LookValue::BloomLevelFalloff, 0.05,
      TuningUnit::None, 1.0, TuningZero::Plain},
     {TuningControlId::GradingStrength, TuningGroup::PostProcessing, false, LookValue::GradingStrength, 0.01,
      TuningUnit::Percent, 100.0, TuningZero::Plain},
     {TuningControlId::AmbientOcclusionStrength, TuningGroup::PostProcessing, false, LookValue::AmbientOcclusionStrength,
      0.05, TuningUnit::None, 1.0, TuningZero::Plain},
-    {TuningControlId::AmbientOcclusionRadius, TuningGroup::PostProcessing, false, LookValue::AmbientOcclusionRadius,
-     5.0, TuningUnit::None, 1.0, TuningZero::Plain},
+    {TuningControlId::AmbientOcclusionRadius, TuningGroup::PostProcessing, true, LookValue::AmbientOcclusionRadius, 5.0,
+     TuningUnit::None, 1.0, TuningZero::Plain},
     {TuningControlId::SunShadowStrength, TuningGroup::Sunlight, false, LookValue::SunShadowStrength, 0.05,
      TuningUnit::Percent, 100.0, TuningZero::Plain},
     {TuningControlId::SunShadowSoftness, TuningGroup::Sunlight, true, LookValue::SunShadowSoftness, 0.1,
      TuningUnit::None, 1.0, TuningZero::Plain},
-    {TuningControlId::SunShadowResolution, TuningGroup::Sunlight, true, LookValue::SunShadowResolution, 1024.0,
+    {TuningControlId::SunShadowResolution, TuningGroup::Sunlight, false, LookValue::SunShadowResolution, 1024.0,
      TuningUnit::None, 1.0, TuningZero::Plain},
     {TuningControlId::FlatSunShadow, TuningGroup::Sunlight, true, LookValue::FlatSunShadow, 0.05, TuningUnit::Percent,
      100.0, TuningZero::Plain},
@@ -96,7 +97,7 @@ constexpr std::array<ControlSpec, TuningControlCount> Specs = {{
      TuningZero::Plain},
     {TuningControlId::CloudCover, TuningGroup::Sunlight, true, LookValue::CloudCover, 0.05, TuningUnit::Percent, 100.0,
      TuningZero::Plain},
-    {TuningControlId::SkyFill, TuningGroup::Sunlight, false, LookValue::SkyFill, 0.05, TuningUnit::Percent, 100.0,
+    {TuningControlId::SkyFill, TuningGroup::Sunlight, true, LookValue::SkyFill, 0.05, TuningUnit::Percent, 100.0,
      TuningZero::Plain},
     {TuningControlId::RimSunFollow, TuningGroup::Sunlight, true, LookValue::RimSunFollow, 0.05, TuningUnit::Percent,
      100.0, TuningZero::Plain},
@@ -294,49 +295,6 @@ std::optional<double> TuningPointerValue(const TuningControl& control, double cu
     return value;
 }
 
-void DeveloperLookEdits::Mark(LookValue value, std::optional<int> world)
-{
-    Flags& flags = world ? worlds[*world] : defaults;
-    flags[static_cast<std::size_t>(value)] = true;
-}
-
-void DeveloperLookEdits::Clear(LookValue value, int world)
-{
-    const auto index = static_cast<std::size_t>(value);
-    defaults[index] = false;
-    const auto entry = worlds.find(world);
-    if (entry != worlds.end())
-    {
-        entry->second[index] = false;
-    }
-}
-
-bool DeveloperLookEdits::Covers(const Data::Maps::LookProfileData& profile, int world, LookValue value) const
-{
-    const auto index = static_cast<std::size_t>(value);
-    const auto entry = worlds.find(world);
-    if (entry != worlds.end() && entry->second[index])
-    {
-        return true;
-    }
-    if (!defaults[index])
-    {
-        return false;
-    }
-    // An edited default shows only where neither a map entry nor its environment overrides it.
-    return std::none_of(profile.maps.begin(), profile.maps.end(),
-                        [&profile, world, value](const Data::Maps::MapLookOverrides& map)
-                        {
-                            if (map.world != world)
-                            {
-                                return false;
-                            }
-                            return map.overrides[value].has_value() ||
-                                   (map.environment && *map.environment < profile.environments.size() &&
-                                    profile.environments[*map.environment].overrides[value].has_value());
-                        });
-}
-
 TuningGroupSet TuningGroupsApplying(const LookFeatures& features)
 {
     TuningGroupSet applying{};
@@ -389,30 +347,23 @@ void ApplyLookFeatures(const LookFeatures& requested, const LookFeatureAppliers&
     }
 }
 
-bool PersonalValueApplies(const Data::Maps::LookProfileData& profile, int world,
-                          const Data::Maps::LookOverrides& personal, const DeveloperLookEdits& developerEdits,
-                          const TuningGroupSet& applying, LookValue value)
+bool PersonalValueApplies(const Data::Maps::LookOverrides& personal, const TuningGroupSet& applying, LookValue value)
 {
     if (!personal[value])
     {
         return false;
     }
     const std::optional<TuningControlId> control = FindTuningControl(value);
-    if (!control || !applying[static_cast<std::size_t>(Control(*control).group)])
-    {
-        return false;
-    }
-    return !developerEdits.Covers(profile, world, value);
+    return control && applying[static_cast<std::size_t>(Control(*control).group)];
 }
 
 Data::Maps::LookValues ResolveLookValues(const Data::Maps::LookProfileData& profile, int world,
-                                         const Data::Maps::LookOverrides& personal,
-                                         const DeveloperLookEdits& developerEdits, const TuningGroupSet& applying)
+                                         const Data::Maps::LookOverrides& personal, const TuningGroupSet& applying)
 {
     Data::Maps::LookValues values = profile.ForWorld(world);
     for (const Data::Maps::LookValueInfo& info : Data::Maps::LookValueInfos())
     {
-        if (PersonalValueApplies(profile, world, personal, developerEdits, applying, info.value))
+        if (PersonalValueApplies(personal, applying, info.value))
         {
             values[info.value] = *personal[info.value];
         }

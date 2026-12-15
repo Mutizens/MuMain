@@ -75,7 +75,7 @@ void SubmitSceneLighting()
     // Also while the map is unusable: a size other than the one that failed brings it back.
     lighting.sunShadowResolution =
         static_cast<std::uint32_t>(Render::Look::Value(Data::Maps::LookValue::SunShadowResolution));
-    if (Render::Lighting::SunShadowsActive() && Hero && sun)
+    if (Render::Lighting::SunShadowsWanted() && Hero && sun)
     {
         using Data::Maps::LookValue;
         // The sun stands where the flat character shadows said it did: they fall towards
@@ -84,8 +84,8 @@ void SubmitSceneLighting()
         lighting.sunDirection[0] = toSun.x;
         lighting.sunDirection[1] = toSun.y;
         lighting.sunDirection[2] = toSun.z;
-        lighting.sunShadowDarkness =
-            Render::Look::Value(LookValue::SunShadowStrength) * Render::Look::Value(LookValue::GroundShadowOpacity);
+        lighting.sunShadowDarkness = Render::Lighting::FrameShadowValues().sunShadowStrength *
+                                     Render::Look::Value(LookValue::GroundShadowOpacity);
         lighting.sunShadowSoftness = Render::Look::Value(LookValue::SunShadowSoftness);
         // Around the hero: the ground the camera sees lies within these heights.
         constexpr float GroundReach = 400.0f;

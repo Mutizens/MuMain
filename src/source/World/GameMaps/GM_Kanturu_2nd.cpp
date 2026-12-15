@@ -49,100 +49,6 @@ bool M38Kanturu2nd::Create_Kanturu2nd_Object(OBJECT* o)
     return true;
 }
 
-CHARACTER* M38Kanturu2nd::Create_Kanturu2nd_Monster(int iType, int PosX, int PosY, int Key)
-{
-    CHARACTER* pCharacter = NULL;
-
-    switch (iType)
-    {
-    case MONSTER_PERSONA_DS7:
-    case MONSTER_PERSONA:
-    {
-        OpenMonsterModel(MONSTER_MODEL_PERSONA);
-        pCharacter = CreateCharacter(Key, MODEL_PERSONA, PosX, PosY);
-        pCharacter->Object.Scale = 1.0f;
-        pCharacter->Weapon[0].Type = -1;
-        pCharacter->Weapon[1].Type = -1;
-
-        BoneManager::RegisterBone(pCharacter, L"PRSona_A1", 73);
-        BoneManager::RegisterBone(pCharacter, L"PRSona_Tail", 76);
-        BoneManager::RegisterBone(pCharacter, L"PRSona_Tail1", 77);
-    }
-    break;
-    case MONSTER_TWIN_TALE:
-    {
-        OpenMonsterModel(MONSTER_MODEL_TWIN_TAIL);
-        pCharacter = CreateCharacter(Key, MODEL_TWIN_TAIL, PosX, PosY);
-        pCharacter->Object.Scale = 1.3f;
-        pCharacter->Object.Angle[0] = 0.0f;
-        pCharacter->Object.Gravity = 0.0f;
-        pCharacter->Object.Distance = (float)(Random::Rand() % 20) / 10.0f;
-        pCharacter->Weapon[0].Type = -1;
-        pCharacter->Weapon[1].Type = -1;
-
-        BoneManager::RegisterBone(pCharacter, L"Twintail_Hair24", 16);
-        BoneManager::RegisterBone(pCharacter, L"Twintail_Hair32", 24);
-    }
-    break;
-    case MONSTER_DREADFEAR2:
-    case MONSTER_DREADFEAR:
-    {
-        OpenMonsterModel(MONSTER_MODEL_DREADFEAR);
-        pCharacter = CreateCharacter(Key, MODEL_DREADFEAR, PosX, PosY);
-        pCharacter->Object.Scale = 1.3f;
-        pCharacter->Object.Angle[0] = 0.0f;
-        pCharacter->Object.Gravity = 0.0f;
-        pCharacter->Object.Distance = (float)(Random::Rand() % 20) / 10.0f;
-        pCharacter->Weapon[0].Type = -1;
-        pCharacter->Weapon[1].Type = -1;
-
-        BoneManager::RegisterBone(pCharacter, L"Dreadfear_Wing32", 71);
-        BoneManager::RegisterBone(pCharacter, L"Dreadfear_Wing34", 68);
-        BoneManager::RegisterBone(pCharacter, L"Dreadfear_Wing51", 50);
-        BoneManager::RegisterBone(pCharacter, L"Dreadfear_Wing53", 47);
-        BoneManager::RegisterBone(pCharacter, L"Dreadfear_Eye52", 9);
-        BoneManager::RegisterBone(pCharacter, L"Dreadfear_Eye54", 10);
-    }
-    break;
-    case MONSTER_GATEWAY_MACHINE:
-    {
-        OpenNpc(MODEL_KANTURU2ND_ENTER_NPC);
-        pCharacter = CreateCharacter(Key, MODEL_KANTURU2ND_ENTER_NPC, PosX, PosY);
-        pCharacter->Object.Scale = 4.76f;
-        pCharacter->Object.Position[0] -= 20.0f;
-        pCharacter->Object.Position[1] -= 200.0f;
-        pCharacter->Object.m_bRenderShadow = false;
-        SetAction(&pCharacter->Object, KANTURU2ND_NPC_ANI_STOP);
-
-        g_pKanturu2ndEnterNpc->SetNpcObject(&pCharacter->Object);
-        g_pKanturu2ndEnterNpc->SetNpcAnimation(false);
-
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_1", 37);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_2", 38);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_3", 39);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_4", 40);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_5", 41);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_6", 42);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_7", 43);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_8", 6);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_9", 7);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_10", 8);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_11", 15);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_12", 16);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_13", 17);
-        BoneManager::RegisterBone(pCharacter, L"KANTURU2ND_ENTER_NPC_14", 10);
-    }
-    break;
-    case MONSTER_CANON_TRAP:
-    {
-        pCharacter = g_TrapCanon.Create_TrapCanon(PosX, PosY, Key);
-    }
-    break;
-    }
-
-    return pCharacter;
-}
-
 bool M38Kanturu2nd::AttackEffect_Kanturu2nd_Monster(CHARACTER* c, OBJECT* o, BMD* b)
 {
     switch (o->Type)
@@ -501,7 +407,7 @@ bool M38Kanturu2nd::Update_Kanturu2nd_ObjectEffects(OBJECT* o, BMD* b)
     return true;
 }
 
-bool M38Kanturu2nd::Render_Kanturu2nd_ObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool M38Kanturu2nd::Render_Kanturu2nd_ObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (Is_Kanturu2nd() == true)
     {
@@ -606,7 +512,7 @@ bool M38Kanturu2nd::Render_Kanturu2nd_ObjectMesh(const OBJECT* o, DrawLook& look
         }
     }
 
-    return Render_Kanturu2nd_MonsterObjectMesh(o, look, b, ExtraMon);
+    return Render_Kanturu2nd_MonsterObjectMesh(o, look, b);
 }
 
 void M38Kanturu2nd::Render_Kanturu2nd_AfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
@@ -666,82 +572,10 @@ void M38Kanturu2nd::Render_Kanturu2nd_AfterObjectMesh(const OBJECT* o, DrawLook&
     }
 }
 
-bool M38Kanturu2nd::Render_Kanturu2nd_MonsterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, int ExtraMon)
+bool M38Kanturu2nd::Render_Kanturu2nd_MonsterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     switch (o->Type)
     {
-    case MODEL_PERSONA:
-    {
-        float fLumi2 = (sinf(WorldTime * 0.002f) + 1.f) * 0.5f;
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-        b->RenderMesh(0, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 0, fLumi2, look.blendMeshU, look.blendMeshV,
-                      BITMAP_PRSONA_EFFECT);
-        b->RenderMesh(2, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 2, fLumi2, look.blendMeshU, look.blendMeshV,
-                      BITMAP_PRSONA_EFFECT2);
-        return true;
-    }
-    break;
-    case MODEL_TWIN_TAIL:
-    {
-        float fLumi = (sinf(WorldTime * 0.002f) + 1.f) * 0.5f;
-        float fLumi2 = (sinf(WorldTime * 0.002f) + 1.f);
-
-        if (o->CurrentAction != MONSTER01_DIE)
-        {
-            Vector(0.9f, 0.9f, 1.0f, b->BodyLight);
-        }
-        else
-        {
-            Vector(0.3f, 1.0f, 0.2f, b->BodyLight);
-        }
-
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-
-        b->RenderMesh(2, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 2, fLumi2, look.blendMeshU, look.blendMeshV,
-                      BITMAP_TWINTAIL_EFFECT);
-
-        b->RenderMesh(3, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 3, fLumi);
-        return true;
-    }
-    break;
-    case MODEL_DREADFEAR:
-    {
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-        return true;
-    }
-    break;
-    case MODEL_KANTURU2ND_ENTER_NPC:
-    {
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        b->RenderMesh(1, RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV, BITMAP_CHROME);
-        b->RenderMesh(1, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV, BITMAP_KANTURU_2ND_NPC3);
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        b->RenderMesh(2, RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV, BITMAP_CHROME);
-        b->RenderMesh(2, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV, BITMAP_KANTURU_2ND_NPC2);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        b->RenderMesh(3, RENDER_TEXTURE, look.alpha, 3, look.blendMeshLight, look.blendMeshU, -WorldTime * 0.0003f,
-                      BITMAP_CHROME);
-        b->RenderMesh(3, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV, BITMAP_KANTURU_2ND_NPC1);
-        b->RenderMesh(3, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-
-        return true;
-    }
-    break;
     case MODEL_TRAP_CANON:
     {
         g_TrapCanon.Render_Object(o, look, b);

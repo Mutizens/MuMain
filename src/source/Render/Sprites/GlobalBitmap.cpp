@@ -2,14 +2,18 @@
 #include "stdafx.h"
 #include "Render/Sprites/GlobalBitmap.h"
 #include "GlobalBitmapPath.h"
+#include "Render/Sprites/TextureDecode.h"
+#include "Core/Content/ContentStore.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <cwctype>
 #include <fstream>
 #include <iterator>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 CBitmapCache::CBitmapCache() = default;
@@ -301,6 +305,10 @@ void CGlobalBitmap::Init()
 
 BITMAP_t* CGlobalBitmap::GetTexture(GLuint uiBitmapIndex)
 {
+    if (m_pending)
+    {
+        FlushPending(uiBitmapIndex);
+    }
     BITMAP_t* pBitmap = nullptr;
     if (false == m_BitmapCache.Find(uiBitmapIndex, &pBitmap))
     {
@@ -319,6 +327,10 @@ BITMAP_t* CGlobalBitmap::GetTexture(GLuint uiBitmapIndex)
 }
 BITMAP_t* CGlobalBitmap::FindTexture(GLuint uiBitmapIndex)
 {
+    if (m_pending)
+    {
+        FlushPending(uiBitmapIndex);
+    }
     BITMAP_t* pBitmap = nullptr;
     if (false == m_BitmapCache.Find(uiBitmapIndex, &pBitmap))
     {
@@ -334,6 +346,7 @@ BITMAP_t* CGlobalBitmap::FindTexture(GLuint uiBitmapIndex)
 
 BITMAP_t* CGlobalBitmap::FindTexture(const std::wstring& filename)
 {
+    FlushPending(filename);
     for (auto& pair : m_mapBitmap)
     {
         BITMAP_t* pBitmap = pair.second.get();
@@ -343,8 +356,67 @@ BITMAP_t* CGlobalBitmap::FindTexture(const std::wstring& filename)
     return nullptr;
 }
 
+namespace
+{
+// A file name as wcsicmp compares it.
+std::wstring FoldedFileName(const wchar_t* filename)
+{
+    std::wstring folded(filename);
+    std::transform(folded.begin(), folded.end(), folded.begin(), [](wchar_t c) { return towlower(c); });
+    return folded;
+}
+} // namespace
+
+std::vector<BITMAP_t*> CGlobalBitmap::FindTextures(std::span<const std::wstring> filenames)
+{
+    std::unordered_map<std::wstring, std::vector<size_t>> wanted;
+    for (size_t place = 0; place < filenames.size(); ++place)
+    {
+        wanted[FoldedFileName(filenames[place].c_str())].push_back(place);
+    }
+    // The pending loads of those files are committed first, as FindTexture commits those of its file.
+    if (m_pending)
+    {
+        std::vector<GLuint> matching;
+        for (const GLuint index : m_pending->order)
+        {
+            const auto found = m_pending->loads.find(index);
+            if (found != m_pending->loads.end() &&
+                wanted.contains(FoldedFileName(found->second.request.filename.c_str())))
+            {
+                matching.push_back(index);
+            }
+        }
+        for (const GLuint index : matching)
+        {
+            FlushPending(index);
+        }
+    }
+    std::vector<BITMAP_t*> textures(filenames.size(), nullptr);
+    for (auto& pair : m_mapBitmap)
+    {
+        BITMAP_t* bitmap = pair.second.get();
+        const auto found = wanted.find(FoldedFileName(bitmap->FileName));
+        if (found == wanted.end())
+        {
+            continue;
+        }
+        for (const size_t place : found->second)
+        {
+            textures[place] = bitmap;
+        }
+        wanted.erase(found);
+        if (wanted.empty())
+        {
+            break;
+        }
+    }
+    return textures;
+}
+
 BITMAP_t* CGlobalBitmap::FindTextureByName(const std::wstring& name)
 {
+    FlushAllPending();
     for (auto& pair : m_mapBitmap)
     {
         BITMAP_t* pBitmap = pair.second.get();
@@ -428,6 +500,7 @@ bool CGlobalBitmap::Convert_Format(const std::wstring& filename)
 
 bool CGlobalBitmap::Save_Image(const std::wstring& src, const std::wstring& dest, int cDumpHeader)
 {
+    const Content::RefreshAfterWrite refreshAfterWrite;
     const auto srcPath = Render::Sprites::NarrowBitmapPath(src);
     const auto destPath = Render::Sprites::NarrowBitmapPath(dest);
 

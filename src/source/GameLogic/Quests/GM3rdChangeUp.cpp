@@ -17,7 +17,7 @@
 #include "Audio/DSPlaySound.h"
 #include "GameLogic/Events/CSChaosCastle.h"
 
-SEASON3A::CGM3rdChangeUp::CGM3rdChangeUp() : m_nDarkElfAppearance(false) {}
+SEASON3A::CGM3rdChangeUp::CGM3rdChangeUp() {}
 
 SEASON3A::CGM3rdChangeUp::~CGM3rdChangeUp() {}
 
@@ -254,7 +254,7 @@ bool SEASON3A::CGM3rdChangeUp::UpdateObjectEffects(OBJECT* pObject, BMD* pModel)
     return true;
 }
 
-bool SEASON3A::CGM3rdChangeUp::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool SEASON3A::CGM3rdChangeUp::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (IsBalgasBarrackMap() || IsBalgasRefugeMap())
     {
@@ -288,7 +288,7 @@ bool SEASON3A::CGM3rdChangeUp::RenderObjectMesh(const OBJECT* o, DrawLook& look,
             return true;
         }
     }
-    return RenderMonsterObjectMesh(o, look, b, ExtraMon);
+    return false;
 }
 
 void SEASON3A::CGM3rdChangeUp::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
@@ -394,64 +394,6 @@ void SEASON3A::CGM3rdChangeUp::PlayBGM()
     }
 }
 
-CHARACTER* SEASON3A::CGM3rdChangeUp::CreateBalgasBarrackMonster(int iType, int PosX, int PosY, int Key)
-{
-    if (!(IsBalgasBarrackMap() || IsBalgasRefugeMap() || gMapManager.InDevilSquare()))
-        return NULL;
-
-    CHARACTER* c = NULL;
-
-    switch (iType)
-    {
-    case MONSTER_BALRAM_TRAINEE:
-    case MONSTER_BALRAM_TRAINEE_SOLDIER:
-    {
-        OpenMonsterModel(MONSTER_MODEL_BALRAM);
-        c = CreateCharacter(Key, MODEL_BALRAM, PosX, PosY);
-        c->Object.Scale = 1.25f;
-        c->Weapon[0].Type = -1;
-        c->Weapon[1].Type = -1;
-    }
-    break;
-    case MONSTER_DEATH_SPIRIT_TRAINEE_SOLDIER:
-    {
-        OpenMonsterModel(MONSTER_MODEL_DEATH_SPIRIT);
-        c = CreateCharacter(Key, MODEL_DEATH_SPIRIT, PosX, PosY);
-        c->Object.Scale = 1.25f;
-        c->Weapon[0].Type = -1;
-        c->Weapon[1].Type = -1;
-
-        BoneManager::RegisterBone(c, L"Monster94_zx", 27);
-        BoneManager::RegisterBone(c, L"Monster94_zx01", 28);
-    }
-    break;
-    case MONSTER_SORAM_TRAINEE:
-    case MONSTER_SORAM_TRAINEE_SOLDIER:
-    {
-        OpenMonsterModel(MONSTER_MODEL_SORAM);
-        c = CreateCharacter(Key, MODEL_SORAM, PosX, PosY);
-        c->Object.Scale = 1.3f;
-        c->Weapon[0].Type = -1;
-        c->Weapon[1].Type = -1;
-    }
-    break;
-    case MONSTER_DARK_ELF_TRAINEE_SOLDIER:
-    {
-        m_nDarkElfAppearance = true;
-
-        OpenMonsterModel(MONSTER_MODEL_DARK_ELF);
-        c = CreateCharacter(Key, MODEL_DARK_ELF, PosX, PosY);
-        //			c->Object.Scale = 1.5f;
-        c->Object.Scale = 1.7f;
-        c->Weapon[0].Type = -1;
-        c->Weapon[1].Type = -1;
-        BoneManager::RegisterBone(c, L"Left_Hand", 17);
-    }
-    break;
-    }
-    return c;
-}
-
 bool SEASON3A::CGM3rdChangeUp::AttackEffectBalgasBarrackMonster(CHARACTER* c, OBJECT* o, BMD* b)
 {
     if (!(IsBalgasBarrackMap() || IsBalgasRefugeMap()))
@@ -541,28 +483,6 @@ bool SEASON3A::CGM3rdChangeUp::MoveBalgasBarrackMonsterVisual(CHARACTER* c, OBJE
         }
     }
     break;
-    case MODEL_DARK_ELF:
-        if (m_nDarkElfAppearance)
-        {
-            m_nDarkElfAppearance = false;
-
-            vec3_t Light;
-            vec3_t EndPos, EndRelative;
-
-            Vector(1.f, 0.2f, 0.2f, Light);
-            Vector(0.0f, 0.0f, 0.0f, EndRelative);
-            b->TransformPosition(o->BoneTransform[27], EndRelative, EndPos, true);
-            CreateEffect(BITMAP_CRATER, EndPos, o->Angle, o->Light, 2);
-            CreateParticle(BITMAP_BLUE_BLUR, EndPos, o->Angle, Light, 1);
-            CreateParticle(BITMAP_BLUE_BLUR, EndPos, o->Angle, Light, 1);
-            Vector(1.0f, 0.2f, 0.2f, Light);
-            CreateEffect(BITMAP_SHOCK_WAVE, EndPos, o->Angle, Light, 8);
-            CreateEffect(BITMAP_SHOCK_WAVE, EndPos, o->Angle, Light, 8);
-            CreateEffect(BITMAP_SHOCK_WAVE, EndPos, o->Angle, Light, 8);
-            CreateEffect(BITMAP_SHOCK_WAVE, EndPos, o->Angle, Light, 8);
-            CreateEffect(BITMAP_SHOCK_WAVE, EndPos, o->Angle, Light, 8);
-        }
-        break;
     }
     return false;
 }
@@ -715,76 +635,6 @@ void SEASON3A::CGM3rdChangeUp::MoveBalgasBarrackBlurEffect(CHARACTER* c, OBJECT*
     }
     break;
     }
-}
-
-bool SEASON3A::CGM3rdChangeUp::RenderMonsterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, int ExtraMon)
-{
-    switch (o->Type)
-    {
-    case MODEL_BALRAM:
-    {
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      5);
-        return true;
-    }
-    break;
-    case MODEL_DEATH_SPIRIT:
-    {
-        b->BeginRender(look.alpha);
-        static float aaa = 0.f;
-        aaa += 0.1f;
-        if (aaa > 1.0f)
-            aaa = 0.f;
-        for (int i = 0; i < Models[o->Type].NumMeshs; i++)
-        {
-            if (i == 2)
-            {
-                if (look.alpha > 0.3f)
-                    look.alpha = 0.3f;
-
-                look.blendMesh = -2;
-                b->EndRender();
-                b->BeginRender(look.alpha);
-                Models[o->Type].StreamMesh = i;
-            }
-            else
-                look.blendMesh = -1;
-
-            look.blendMeshU = (int)WorldTime % 10000 * 0.0005f;
-            b->RenderMesh(i, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                          look.blendMeshV);
-        }
-        b->EndRender();
-        look.alpha = 1.0f;
-        return true;
-    }
-    break;
-    case MODEL_SORAM:
-    {
-        Vector(1.f, 1.f, 1.f, b->BodyLight);
-        b->BeginRender(look.alpha);
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      5);
-        b->EndRender();
-        return true;
-    }
-    break;
-    case MODEL_DARK_ELF:
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(0, RENDER_BRIGHT | RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV);
-        b->RenderMesh(0, RENDER_BRIGHT | RENDER_CHROME6, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV);
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(1, RENDER_BRIGHT | RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV);
-        b->RenderMesh(1, RENDER_BRIGHT | RENDER_CHROME6, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV);
-        return true;
-    }
-    return false;
 }
 
 bool SEASON3A::CGM3rdChangeUp::UpdateBalgasBarrackMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b)

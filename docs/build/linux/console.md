@@ -15,10 +15,8 @@ sudo apt-get install -y \
   build-essential cmake ninja-build pkg-config \
   clang zlib1g-dev curl ca-certificates
 
-# OpenGL / GLEW / GLU / turbojpeg
-sudo apt-get install -y \
-  libgl1-mesa-dev libglu1-mesa-dev libglew-dev libegl1-mesa-dev \
-  libturbojpeg0-dev
+# turbojpeg
+sudo apt-get install -y libturbojpeg0-dev
 
 # Crypto++ (the ciphers of version 14 models)
 sudo apt-get install -y libcrypto++-dev
@@ -32,7 +30,7 @@ sudo apt-get install -y \
   libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev \
   libxfixes-dev libxrender-dev libxss-dev libxtst-dev libxkbcommon-dev \
   libdrm-dev libgbm-dev \
-  libwayland-dev libdecor-0-dev wayland-protocols \
+  libwayland-dev libdecor-0-dev wayland-protocols libegl-dev \
   libasound2-dev libpulse-dev libdbus-1-dev libudev-dev
 ```
 
@@ -107,11 +105,12 @@ cd build-linux/src
 ./Main
 ```
 
-Run from `build-linux/src` so the client finds its assets, `config.ini`, and
+Run from `build-linux/src` so the client finds its assets and
 `MUnique.Client.Library.so` (loaded from the working directory). Set the server
-in `config.ini` (`ServerIP` / `ServerPort`).
+in `config.ini` (`ServerIP` / `ServerPort`), which the first start creates in
+`~/.local/share/MuMain/<install>/` (see [where settings and logs live](../README.md#where-settings-and-logs-live)).
 
-SDL diagnostics are also written to `MuError.log`; set `SDL_LOGGING` to control their verbosity.
+SDL diagnostics are also written to `MuError.log` in that folder; set `SDL_LOGGING` to control their verbosity.
 
 ### Hardware OpenGL under WSLg
 
@@ -136,8 +135,8 @@ want it, or restart the client. The resolution is already saved when you apply
 it, and the compositor places the new window. On COSMIC the window can also snap
 back to the previous size after you switch to another window; that is an SDL
 bug tracked in [#607](https://github.com/sven-n/MuMain/issues/607), and the
-same restart works around it. If you toggled windowed/fullscreen after the
-snap-back, select the resolution again before restarting: the toggle saves the
+same restart works around it. If you changed the display mode after the
+snap-back, select the resolution again before restarting: the change saves the
 reverted size.
 
 ## Reporting a Wayland problem

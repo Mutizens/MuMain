@@ -1,10 +1,13 @@
 #include "stdafx.h"
+#include "Core/Platform/Quit.h"
 #include "Core/Utilities/Random.h"
+#include "GameLogic/Buffs/PartyBuffs.h"
 #include "App/Control/ControlTaps.h"
 #include "Audio/SoundPlaces.h"
 #include "Core/Utilities/Log/MuLogger.h"
 #include "UI/Chat/Chat.h"
 #include "UI/Chat/ChatMessages.h"
+#include "UI/Chat/IncomingFilters.h"
 #include "UI/Combat/SiegeUpdates.h"
 #include "UI/Events/DoppelgangerUpdates.h"
 #include "UI/Events/EmpireGuardianUpdates.h"
@@ -18,8 +21,10 @@
 #include "UI/MuHelper/MuHelperUpdates.h"
 #include "UI/Windows/LoginSceneUpdates.h"
 #include "UI/Core/WindowAccess.h"
+#include "UI/Core/NpcWindowHandlers.h"
 #include "UI/Social/SocialUpdates.h"
 #include <memory>
+#include <cmath>
 #include <vector>
 #include "Guild/GuildCache.h"
 #include "Guild/GuildTypes.h"
@@ -27,6 +32,7 @@
 #include "Engine/Object/ZzzInfomation.h"
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzCharacter.h"
+#include "GameLogic/Monsters/MonsterPacks.h"
 #include "Engine/Object/ZzzInterface.h"
 #include "UI/Chat/Whisper.h"
 #include "Core/Input/ImeInput.h"
@@ -35,7 +41,10 @@
 #include "Render/Terrain/ZzzLodTerrain.h"
 #include "Engine/Pathing/ZzzPath.h"
 #include "Engine/AI/ZzzAI.h"
+#include "Engine/Object/Movement/FlightFeel.h"
 #include "Render/Textures/ZzzTexture.h"
+#include "Render/Effects/StatDownDebuffLights.h"
+#include "GameLogic/Buffs/BuffServerValues.h"
 #include "Render/Effects/ZzzEffect.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
 #include "Engine/Object/ZzzOpenData.h"
@@ -50,6 +59,11 @@
 
 #include "GameLogic/Events/MatchEvent.h"
 #include "GameLogic/Monsters/MonsterAttackPlay.h"
+#include "GameLogic/Monsters/MonsterFacing.h"
+#include "Data/GameData/MonsterData/MonsterDatabase.h"
+#include "Data/GameData/MonsterData/MonsterSetup.h"
+#include "GameLogic/Monsters/MonsterSetupApply.h"
+#include "World/GameMaps/MonsterSpawnWorld.h"
 #include "Engine/AI/GOBoid.h"
 #include "GameLogic/Quests/CSQuest.h"
 #include "GameLogic/Items/PersonalShopTitleImp.h"
@@ -58,18 +72,24 @@
 #include "GameLogic/Pets/w_PetProcess.h"
 #include "Network/Server/CSMapServer.h"
 #include "Network/Server/IllusionTempleResult.h"
+#include "Network/Server/MasterSkillList.h"
+#include "Network/Server/MixPreviewPacket.h"
 #include "Network/Server/TransformViewportEntry.h"
 #include "GameLogic/NPCs/npcGateSwitch.h"
 #include "GameLogic/Items/CComGem.h"
 #include "GameLogic/Items/InventoryUtils.h"
+#include "GameLogic/Items/PendingItemUses.h"
 #include "UI/Inventory/InventoryContents.h"
 #include "GameLogic/Commands/ChatCommandCatalog.h"
+#include "GameLogic/Warps/ServerWarpList.h"
+#include "Network/MoveCommandData.h"
 #include "GameLogic/Events/Cinematic/CDirection.h"
 #include "Character/CSParts.h"
 #include "Engine/Physics/PhysicsManager.h"
 #include "GameLogic/Events/Event.h"
 #include "GameLogic/Items/MixMgr.h"
 #include "World/MapInfra/MapManager.h"
+#include "World/MapInfra/MapLoad.h"
 #include "GameLogic/Events/SenatusInfo.h"
 #include "GameLogic/Events/SiegeRegistration.h"
 #include "UI/Dialogs/ConfirmRequest.h"
@@ -83,6 +103,8 @@
 #include "GameLogic/Events/w_CursedTemple.h"
 #include "GameLogic/Skills/SummonSystem.h"
 #include "GameLogic/Skills/SkillManager.h"
+#include "GameLogic/Skills/MasterSkillLevels.h"
+#include "Data/GameData/SkillData/SkillDatabase.h"
 
 #include "Character/CharacterManager.h"
 
@@ -118,14 +140,20 @@ using namespace mu::ui::window;
 #include "MUHelper/MuHelper.h"
 #include "Network/Server/ServerListManager.h"
 #include "Network/Server/ServerMessageTexts.h"
+#include "Network/Server/GuildRelationshipRequest.h"
+#include "Network/Server/GuildRelationshipCodes.h"
+#include "Network/Server/GuildRelationshipResult.h"
+#include "Guild/GuildRelationshipResultText.h"
+#include "Network/Server/RemoveAllianceGuildResult.h"
 #include "GameLogic/Items/ItemCategories.h"
 #include "Data/GameData/ItemData/ItemModelSlots.h"
+#include "GameLogic/Skills/SkillHotkeyConfiguration.h"
+#include "Network/RoundTripMeter.h"
 
 #define MAX_DEBUG_MAX 10
 
 extern BYTE m_AltarState[];
 extern int g_iChatInputType;
-extern BOOL g_bUseChatListBox;
 
 extern BOOL g_bUseWindowMode;
 
@@ -386,53 +414,79 @@ bool IsGameServerPort(unsigned short Port)
     return Port > 0xADFF || Port < 0xAD00;
 }
 
-BOOL CreateSocket(const wchar_t* IpAddr, unsigned short Port)
+namespace
 {
-    BOOL bResult = TRUE;
-    g_ConsoleDebug->Write(MCD_NORMAL, L"[Connect to Server] ip address = %ls, port = %d", IpAddr, Port);
+// Where SocketClient connects to: for the message when it can't, and for the auto-reconnect once a game server
+// greets it.
+struct ConnectAttempt
+{
+    std::wstring host;
+    unsigned short port = 0;
+    bool serverPick = false; // a game server the connect server sent the client to
+};
+ConnectAttempt s_connectAttempt;
 
-    const bool isEncrypted = IsGameServerPort(Port);
-    SocketClient = new Connection(MU_C16(IpAddr), Port, isEncrypted, &HandleIncomingPacket);
-    if (!SocketClient->IsConnected())
+void ReportConnectFailure(const ConnectAttempt& attempt)
+{
+    wchar_t connectError[256];
+    mu_swprintf_s(connectError, L"Cannot connect to %ls:%d. Server may be offline.", attempt.host.c_str(),
+                  attempt.port);
+    // The dialog names the address; the log, which players post, follows Network::DescribeEndpointForLog.
+    g_ErrorReport.Write(L"NET: Cannot connect to %hs. Server may be offline.\r\n",
+                        Network::DescribeEndpointForLog(mu_wchar_to_utf8(attempt.host.c_str()), attempt.port).c_str());
+    g_ErrorReport.WriteCurrentTime();
+
+    // While auto-reconnecting we probe the server repeatedly; the reconnect
+    // dialog already shows the status, so don't stack "server lost" popups.
+    // On the login screen LoginSceneReconnect says it with its Reconnect / Exit message.
+    if (!ReconnectManager::Instance().IsActive() && SceneFlag != LOG_IN_SCENE)
     {
-        bResult = FALSE;
-        wchar_t connectError[256];
-        mu_swprintf_s(connectError, L"Cannot connect to %ls:%d. Server may be offline.", IpAddr, Port);
-        // The dialog names the address; the log, which players post, follows Network::DescribeEndpointForLog.
-        g_ErrorReport.Write(L"NET: Cannot connect to %hs. Server may be offline.\r\n",
-                            Network::DescribeEndpointForLog(mu_wchar_to_utf8(IpAddr), Port).c_str());
-        g_ErrorReport.WriteCurrentTime();
-        delete SocketClient;
-        SocketClient = nullptr;
-
-        // While auto-reconnecting we probe the server repeatedly; the reconnect
-        // dialog already shows the status, so don't stack "server lost" popups.
-        // On the login screen LoginSceneReconnect says it with its Reconnect / Exit message.
-        if (!ReconnectManager::Instance().IsActive() && SceneFlag != LOG_IN_SCENE)
+        static bool connectErrorDisplayed = false;
+        if (!connectErrorDisplayed)
         {
-            static bool connectErrorDisplayed = false;
-            if (!connectErrorDisplayed)
-            {
-                connectErrorDisplayed = true;
-                MessageBoxW(nullptr, connectError, L"Connection Error", MB_ICONERROR | MB_OK);
-            }
+            connectErrorDisplayed = true;
+            Core::Platform::ShowError("Connection Error", mu_wchar_to_utf8(connectError));
         }
     }
-    else if (isEncrypted)
+}
+} // namespace
+
+BOOL CreateSocket(const wchar_t* IpAddr, unsigned short Port)
+{
+    g_ConsoleDebug->Write(MCD_NORMAL, L"[Connect to Server] ip address = %ls, port = %d", IpAddr, Port);
+
+    s_connectAttempt = ConnectAttempt{IpAddr, Port};
+    SocketClient = new Connection(MU_C16(IpAddr), Port, IsGameServerPort(Port), &HandleIncomingPacket);
+    // Only a connect that couldn't even start fails here; one the server refuses closes later (FinishFailedConnect).
+    if (SocketClient->FailedToOpen())
     {
-        // Remember the address we actually connected to so auto-reconnect can
-        // probe it directly. Only cache game-server endpoints: a reconnect
-        // re-runs the login/character/join sequence, which the connect server
-        // can't answer. The connect server is the only unencrypted endpoint
-        // (see the port heuristic above), so caching when isEncrypted captures
-        // both the redirected game server (ReceiveServerConnect), a map-server
-        // change, and a direct game-server connection (where ReceiveServerConnect
-        // never runs), while skipping the connect server that would otherwise
-        // poison the cache and break reconnection (issue #68).
-        ReconnectManager::Instance().CacheServer(IpAddr, Port);
+        ReportConnectFailure(s_connectAttempt);
+        delete SocketClient;
+        SocketClient = nullptr;
+        return FALSE;
     }
 
-    return bResult;
+    return TRUE;
+}
+
+std::unique_ptr<Connection> OpenConnectionForLater(const wchar_t* IpAddr, unsigned short Port)
+{
+    return std::make_unique<Connection>(MU_C16(IpAddr), Port, IsGameServerPort(Port), &HandleIncomingPacket,
+                                        /*startReceiving=*/false);
+}
+
+bool FinishFailedConnect()
+{
+    ReportConnectFailure(s_connectAttempt);
+    DeleteSocket();
+    if (s_connectAttempt.serverPick && SceneFlag == LOG_IN_SCENE)
+    {
+        // The connect server still lists a game server that is down.
+        LoginSceneReconnect::Instance().OnServerUnreachable(LoginServer::Game);
+        return true;
+    }
+
+    return false;
 }
 
 void DeleteSocket()
@@ -448,7 +502,7 @@ wchar_t LogInID[MAX_USERNAME_SIZE + 1] = {
     0,
 };
 
-BOOL ConnectForLogin(const wchar_t* IpAddr, unsigned short Port)
+BOOL ConnectForLogin(const wchar_t* IpAddr, unsigned short Port, std::unique_ptr<Connection> opened)
 {
     DeleteSocket();
     LogIn = 0;
@@ -457,7 +511,13 @@ BOOL ConnectForLogin(const wchar_t* IpAddr, unsigned short Port)
     // Game server packets (CheckHack's ping, the logout on quit) go out only while a
     // game server is connected; the connect server doesn't know them.
     g_bGameServerConnected = FALSE;
-    if (!CreateSocket(IpAddr, Port))
+    if (opened)
+    {
+        s_connectAttempt = ConnectAttempt{IpAddr, Port};
+        SocketClient = opened.release();
+        SocketClient->StartReceiving();
+    }
+    else if (!CreateSocket(IpAddr, Port))
     {
         return FALSE;
     }
@@ -581,6 +641,7 @@ void ReceiveServerConnect(const BYTE* ReceiveBuffer)
         LoginSceneReconnect::Instance().OnServerUnreachable(LoginServer::Game);
         return;
     }
+    s_connectAttempt.serverPick = true;
 
     g_bGameServerConnected = TRUE;
 
@@ -599,6 +660,14 @@ void ReceiveJoinServer(const BYTE* ReceiveBuffer)
 {
     auto Data2 = (LPPRECEIVE_JOIN_SERVER)ReceiveBuffer;
     mu::log::Get("network")->info("NET: Login response result=0x{:02X}", Data2->Result);
+
+    // A game server answered, so auto-reconnect can come back to it. Only game servers: a reconnect re-runs the
+    // login/character/join sequence, which the connect server can't answer. Cached on its greeting,
+    // not when connecting, so a server that couldn't be reached never replaces the last good one.
+    if (IsGameServerPort(s_connectAttempt.port))
+    {
+        ReconnectManager::Instance().CacheServer(s_connectAttempt.host.c_str(), s_connectAttempt.port);
+    }
 
     // A login may follow: the server let the client in, and the client is new enough.
     bool readyForLogin = false;
@@ -651,6 +720,7 @@ void ReceiveJoinServer(const BYTE* ReceiveBuffer)
     }
 
     g_GuildCache.Reset();
+    g_MixRecipeMgr.GetPreview().ForgetServer();
 
     // Last, once the join is handled: a login the login screen's reconnect waits to
     // send goes out only to a server that let the client in, and not while the
@@ -933,6 +1003,7 @@ extern void StopMusic();
 void InitGame()
 {
     EnableUse = 0;
+    GameLogic::Items::HeroPendingItemUses().Clear();
     SendGetItem = -1;
     SummonLife = 0;
     SoccerTime = 0;
@@ -950,7 +1021,6 @@ void InitGame()
     SelectedItem = -1;
 
     Attacking = -1;
-    UI::Options::ResetForNewGame();
 
     CheckInventory = nullptr;
 
@@ -1005,6 +1075,9 @@ void InitGame()
     UI::Chat::ResetLogFilter();
 
     UI::Guild::ClearNotices();
+
+    // A warp list of the previous server doesn't apply to the next one; it sends its own, if any.
+    SEASON3B::CMoveCommandData::GetInstance()->RestoreDataFileWarpList();
 }
 
 BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
@@ -1015,10 +1088,11 @@ BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
     {
     case 0:
         g_GuildCache.Reset();
+        g_MixRecipeMgr.GetPreview().ForgetServer();
         memset(GuildMark[MARK_EDIT].Mark, 0, sizeof(GuildMark[MARK_EDIT].Mark));
         memset(GuildMark[MARK_EDIT].GuildName, 0, sizeof(GuildMark[MARK_EDIT].GuildName));
         SelectMarkColor = 0;
-        PostMessage(g_hWnd, WM_DESTROY, 0, 0);
+        Core::Platform::RequestQuit();
         break;
     case 1:
         App::Control::Events::RecordDisconnected("the session went back to the character list");
@@ -1030,6 +1104,7 @@ BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
         MUHelper::g_MuHelper.EndSession();
         ReleaseMainData();
         CryWolfMVPInit();
+        g_MixRecipeMgr.GetPreview().ForgetServer();
 
         SceneFlag = CHARACTER_SCENE;
         CurrentProtocolState = REQUEST_CHARACTERS_LIST;
@@ -1051,6 +1126,7 @@ BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
         }
 
         g_GuildCache.Reset();
+        g_MixRecipeMgr.GetPreview().ForgetServer();
         memset(GuildMark[MARK_EDIT].Mark, 0, sizeof(GuildMark[MARK_EDIT].Mark));
         memset(GuildMark[MARK_EDIT].GuildName, 0, sizeof(GuildMark[MARK_EDIT].GuildName));
         SelectMarkColor = 0;
@@ -1084,6 +1160,11 @@ BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
 void ResetClientToLoginScene()
 {
     App::Control::Events::RecordDisconnected("the game session was torn down");
+    // Before ReleaseMainData: a map load's steps hold world state that it releases.
+    World::MapLoad::Cancel();
+    GameLogic::Monsters::Packs::Cancel();
+    // A long load showed the loading screen, which only an entered world closes.
+    HideLoadingSceneOverlay();
 
     // Mirror of the in-game logout path (see ReceiveLogOut, case 2): release the
     // active game session and return to a clean login scene. The auto-reconnect
@@ -1096,6 +1177,7 @@ void ResetClientToLoginScene()
     ReleaseMainData();
 
     g_GuildCache.Reset();
+    g_MixRecipeMgr.GetPreview().ForgetServer();
     memset(GuildMark[MARK_EDIT].Mark, 0, sizeof(GuildMark[MARK_EDIT].Mark));
     memset(GuildMark[MARK_EDIT].GuildName, 0, sizeof(GuildMark[MARK_EDIT].GuildName));
     SelectMarkColor = 0;
@@ -1147,16 +1229,26 @@ int GetJoinMapServerStage(std::span<const BYTE> packet)
     return packet.size() > StageIndex ? packet[StageIndex] : 0;
 }
 
+static void FinishJoinMapServer(CHARACTER* c, const PRECEIVE_JOIN_MAP_SERVER_EXTENDED* Data);
+
+// What a hero starts a world with, before the join packet is read: no ability running, and no time or value the server
+// sent for its buffs before (a new hero, or the same one in a new world).
+void ResetHeroForNewWorld()
+{
+    CharacterAttribute->Ability = 0;
+    CharacterAttribute->AbilityTime[0] = 0;
+    CharacterAttribute->AbilityTime[1] = 0;
+    CharacterAttribute->AbilityTime[2] = 0;
+    GameLogic::Buffs::ForgetHeroSentBuffs();
+}
+
 BOOL ReceiveJoinMapServer(std::span<const BYTE> ReceiveBuffer)
 {
     MouseLButton = false;
     HeroIndex = Random::Rand() % MAX_CHARACTERS_CLIENT;
     CHARACTER* c = &CharactersClient[HeroIndex];
 
-    CharacterAttribute->Ability = 0;
-    CharacterAttribute->AbilityTime[0] = 0;
-    CharacterAttribute->AbilityTime[1] = 0;
-    CharacterAttribute->AbilityTime[2] = 0;
+    ResetHeroForNewWorld();
 
     auto const Data = safe_cast<PRECEIVE_JOIN_MAP_SERVER_EXTENDED>(ReceiveBuffer, "PRECEIVE_JOIN_MAP_SERVER_EXTENDED");
     if (Data == nullptr)
@@ -1195,8 +1287,15 @@ BOOL ReceiveJoinMapServer(std::span<const BYTE> ReceiveBuffer)
     // Before LoadWorld, which loads the stage's map parts.
     gMapManager.SetServerStage(GetJoinMapServerStage(ReceiveBuffer));
     gMapManager.WorldActive = Data->Map;
-    gMapManager.LoadWorld(gMapManager.WorldActive);
+    World::MapLoad::Begin(World::MapLoad::PackOf(gMapManager.WorldActive),
+                          gMapManager.LoadWorldSteps(gMapManager.WorldActive),
+                          [c, data = *Data] { FinishJoinMapServer(c, &data); });
+    return TRUE;
+}
 
+// ReceiveJoinMapServer once the map is ready.
+static void FinishJoinMapServer(CHARACTER* c, const PRECEIVE_JOIN_MAP_SERVER_EXTENDED* Data)
+{
     if (gMapManager.WorldActive == WD_34CRYWOLF_1ST)
     {
         SocketClient->ToGameServer()->SendCrywolfInfoRequest();
@@ -1320,10 +1419,17 @@ BOOL ReceiveJoinMapServer(std::span<const BYTE> ReceiveBuffer)
     GameLogic::Commands::Catalog().Reset();
     GameLogic::Commands::Catalog().RequestOnce();
 
-    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x03 [ReceiveJoinMapServer]");
+    // A character without a stored key configuration gets none from the server
+    // (OpenMU sends it right after the join packet, or not at all; it waited in
+    // the queue while the map loaded), so its settings are saved a moment after
+    // this, too.
+    SetJoinedMapServer();
 
-    return (TRUE);
+    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x03 [ReceiveJoinMapServer]");
 }
+
+static void RevivalAfterMapLoad(CHARACTER* c, int OldWorld);
+static void FinishRevival(CHARACTER* c);
 
 void ReceiveRevival(const BYTE* ReceiveBuffer)
 {
@@ -1443,45 +1549,62 @@ void ReceiveRevival(const BYTE* ReceiveBuffer)
     gMapManager.SetServerStage(0);
     if (!gMapManager.IsServerMapLoaded(Data->Map))
     {
-        int OldWorld = gMapManager.WorldActive;
+        const int OldWorld = gMapManager.WorldActive;
 
         gMapManager.WorldActive = Data->Map;
-        gMapManager.LoadWorld(gMapManager.WorldActive);
+        World::MapLoad::Begin(World::MapLoad::PackOf(gMapManager.WorldActive),
+                              gMapManager.LoadWorldSteps(gMapManager.WorldActive),
+                              [c, OldWorld]
+                              {
+                                  RevivalAfterMapLoad(c, OldWorld);
+                                  FinishRevival(c);
+                              });
+        return;
+    }
+    FinishRevival(c);
+}
 
-        if ((gMapManager.InChaosCastle(OldWorld) == true && OldWorld != gMapManager.WorldActive) ||
-            gMapManager.InChaosCastle() == true)
-        {
-            SetCharacterClass(Hero);
-        }
-
-        if (gMapManager.InChaosCastle() == false)
-        {
-            StopBuffer(SOUND_CHAOSCASTLE, true);
-            StopBuffer(SOUND_CHAOS_ENVIR, true);
-        }
-
-        if (gMapManager.IsEmpireGuardian1() == false && gMapManager.IsEmpireGuardian2() == false &&
-            gMapManager.IsEmpireGuardian3() == false && gMapManager.IsEmpireGuardian4() == false)
-        {
-            StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_RAIN, true);
-            StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_FOG, true);
-            StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_STORM, true);
-            StopBuffer(SOUND_EMPIREGUARDIAN_INDOOR_SOUND, true);
-        }
-
-        if (gMapManager.WorldActive == -1 || c->Helper.Type != MODEL_HORN_OF_DINORANT || c->SafeZone)
-        {
-            o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]);
-        }
-        else
-        {
-            if (gMapManager.WorldActive == WD_8TARKAN || gMapManager.WorldActive == WD_10HEAVEN)
-                o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]) + 90.f;
-            else
-                o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]) + 30.f;
-        }
+// ReceiveRevival on another map, once that map is ready.
+static void RevivalAfterMapLoad(CHARACTER* c, int OldWorld)
+{
+    OBJECT* o = &c->Object;
+    if ((gMapManager.InChaosCastle(OldWorld) == true && OldWorld != gMapManager.WorldActive) ||
+        gMapManager.InChaosCastle() == true)
+    {
+        SetCharacterClass(Hero);
     }
 
+    if (gMapManager.InChaosCastle() == false)
+    {
+        StopBuffer(SOUND_CHAOSCASTLE, true);
+        StopBuffer(SOUND_CHAOS_ENVIR, true);
+    }
+
+    if (gMapManager.IsEmpireGuardian1() == false && gMapManager.IsEmpireGuardian2() == false &&
+        gMapManager.IsEmpireGuardian3() == false && gMapManager.IsEmpireGuardian4() == false)
+    {
+        StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_RAIN, true);
+        StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_FOG, true);
+        StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_STORM, true);
+        StopBuffer(SOUND_EMPIREGUARDIAN_INDOOR_SOUND, true);
+    }
+
+    if (gMapManager.WorldActive == -1 || c->Helper.Type != MODEL_HORN_OF_DINORANT || c->SafeZone)
+    {
+        o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]);
+    }
+    else
+    {
+        if (gMapManager.WorldActive == WD_8TARKAN || gMapManager.WorldActive == WD_10HEAVEN)
+            o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]) + 90.f;
+        else
+            o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]) + 30.f;
+    }
+}
+
+// The end of ReceiveRevival, on its map.
+static void FinishRevival(CHARACTER* c)
+{
     CreatePetDarkSpirit_Now(c);
     SummonLife = 0;
     GuildTeam(c);
@@ -1536,8 +1659,8 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
     {
         if (Data->ListType == 0x00)
         {
-            ZeroMemory(CharacterAttribute->Skill, MAX_SKILLS * sizeof(WORD));
-            ZeroMemory(CharacterAttribute->SkillLevel, MAX_SKILLS * sizeof(BYTE));
+            ZeroMemory(CharacterAttribute->Skill, sizeof(CharacterAttribute->Skill));
+            ZeroMemory(CharacterAttribute->SkillLevel, sizeof(CharacterAttribute->SkillLevel));
         }
         for (int i = 0; i < Data->Value; i++)
         {
@@ -1566,7 +1689,7 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
         if (SkillType != 0)
         {
             CharacterAttribute->SkillNumber++;
-            BYTE SkillUseType = SkillAttribute[SkillType].SkillUseType;
+            BYTE SkillUseType = g_SkillDatabase.Get(SkillType).SkillUseType;
             if (SkillUseType == SKILL_USE_TYPE_MASTER)
             {
                 CharacterAttribute->SkillMasterNumber++;
@@ -1581,7 +1704,7 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
         Hero->CurrentSkill = 0;
     auto Skill = AT_SKILL_UNDEFINED;
 
-    for (int i = 0; i < MAX_SKILLS; i++)
+    for (int i = 0; i < MAX_SKILL_SLOTS; i++)
     {
         Skill = CharacterAttribute->Skill[Hero->CurrentSkill];
         if (Skill >= AT_SKILL_STUN && Skill <= AT_SKILL_REMOVAL_BUFF)
@@ -1590,7 +1713,7 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
             break;
     }
 
-    for (int i = 0; i < MAX_SKILLS; i++)
+    for (int i = 0; i < MAX_SKILL_SLOTS; i++)
     {
         Skill = CharacterAttribute->Skill[i];
         if (AT_SKILL_POWER_SLASH_STR == Skill || AT_SKILL_TRIPLE_SHOT_STR == Skill ||
@@ -1613,18 +1736,26 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x11 [ReceiveMagicList]");
 }
 
-void Receive_Master_SetSkillList(const PMSG_MASTER_SKILL_LIST_SEND* lpMsg)
+static_assert(sizeof(PMSG_MASTER_SKILL_LIST_SEND) == Network::Packets::MasterSkillListHeaderSize);
+static_assert(sizeof(PMSG_MASTER_SKILL_LIST) == Network::Packets::MasterSkillListRow::Size);
+
+void Receive_Master_SetSkillList(std::span<const BYTE> ReceiveBuffer)
 {
-    memset(CharacterAttribute->MasterSkillInfo, 0, sizeof(CharacterAttribute->MasterSkillInfo));
+    const auto rows = Network::Packets::ParseMasterSkillList(ReceiveBuffer);
+    if (!rows)
+    {
+        LogSafeCastSizeMismatch("PMSG_MASTER_SKILL_LIST_SEND", ReceiveBuffer.size(),
+                                Network::Packets::MasterSkillListHeaderSize);
+        return;
+    }
+
+    g_MasterSkillLevels.Clear();
 
     std::vector<UI::Hud::MasterSkill> skills;
-    skills.reserve(lpMsg->count);
-    for (DWORD n = 0; n < lpMsg->count; n++)
+    skills.reserve(rows->size());
+    for (const auto& row : *rows)
     {
-        const auto* lpInfo = reinterpret_cast<const PMSG_MASTER_SKILL_LIST*>(reinterpret_cast<const BYTE*>(lpMsg) +
-                                                                             sizeof(PMSG_MASTER_SKILL_LIST_SEND) +
-                                                                             (sizeof(PMSG_MASTER_SKILL_LIST) * n));
-        skills.push_back({ lpInfo->SkillIndex, lpInfo->SkillLevel, lpInfo->MainValue, lpInfo->NextValue });
+        skills.push_back({row.index, row.level, row.value, row.nextValue});
     }
     UI::Hud::ReplaceMasterSkills(Hero->Class, skills);
 
@@ -1686,7 +1817,10 @@ void ReceiveDeleteInventory(const BYTE* ReceiveBuffer)
 
     if (Data->Value)
     {
+        // The answer to a use: the used item is gone.
         EnableUse = 0;
+        if (Data->SubCode != 0xff)
+            GameLogic::Items::HeroPendingItemUses().Answered(Data->SubCode);
     }
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x28 [ReceiveDeleteInventory(%d %d)]", Data->SubCode, Data->Value);
@@ -1994,6 +2128,11 @@ void ReceiveChatWhisper(const BYTE* ReceiveBuffer)
     CMultiLanguage::ConvertFromUtf8(Text, Data->ChatText, messageSize);
     Text[messageSize] = L'\0';
 
+    if (!UI::Chat::FilterIncoming(UI::Chat::IncomingKind::Whisper, ID, Text))
+    {
+        return;
+    }
+
     UI::Chat::Whisper::Register(10, ID);
 
     if (UI::Options::IsWhisperSoundOn())
@@ -2050,6 +2189,21 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
     auto Data = (LPPRECEIVE_NOTICE)ReceiveBuffer;
     wchar_t Text[256]{};
     CMultiLanguage::ConvertFromUtf8(Text, Data->Notice);
+    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x0D [ReceiveNotice(%ls)]", Text);
+
+    // A system line also answers a refused item use. A filter hides the line, not that answer.
+    if (Data->Result == 1 && CHARACTER_SCENE != SceneFlag)
+    {
+        EnableUse = 0;
+    }
+
+    const UI::Chat::IncomingKind kind = Data->Result == 1   ? UI::Chat::IncomingKind::System
+                                        : Data->Result == 2 ? UI::Chat::IncomingKind::Guild
+                                                            : UI::Chat::IncomingKind::Banner;
+    if (!UI::Chat::FilterIncoming(kind, L"", Text))
+    {
+        return;
+    }
 
     if (Data->Result == 0)
     {
@@ -2060,7 +2214,6 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
         if (CHARACTER_SCENE != SceneFlag)
         {
             UI::Chat::PostSystem(Text, mu::ui::window::TYPE_SYSTEM_MESSAGE);
-            EnableUse = 0;
         }
         else
         {
@@ -2082,8 +2235,6 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
                                     Data->Color);
         }
     }
-
-    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x0D [ReceiveNotice(%ls)]", Text);
 }
 
 void ReceiveMoveCharacter(std::span<const BYTE> ReceiveBuffer)
@@ -2151,25 +2302,17 @@ void ReceiveMoveCharacter(std::span<const BYTE> ReceiveBuffer)
         return;
     }
 
-    if (c->Appear == 0)
+    if (c->Appear != 0)
     {
-        int iDefaultWall = TW_CHARACTER;
+        return;
+    }
 
-        if (gMapManager.WorldActive >= WD_65DOPPLEGANGER1 && gMapManager.WorldActive <= WD_68DOPPLEGANGER4 &&
-            Key != HeroKey)
-        {
-            iDefaultWall = TW_NOMOVE;
-        }
-
-        if (PathFinding2(c->PositionX, c->PositionY, c->TargetX, c->TargetY, &c->Path, 0.0f, iDefaultWall))
-        {
-            c->Movement = true;
-        }
-        else
-        {
-            c->Movement = false;
-            SetPlayerStop(c);
-        }
+    // Without a path the running glide carries on to the walk's end, as before, so the character never freezes where
+    // it is drawn. MoveMonsterClient tries the walk again every frame.
+    if (!StartObservedWalk(c))
+    {
+        c->Movement = false;
+        SetPlayerStop(c);
     }
 }
 
@@ -2198,6 +2341,9 @@ void ReceiveMovePosition(const BYTE* ReceiveBuffer)
     c->Path.PathNum = 0;
     c->Path.CurrentPath = 0;
     c->Path.CurrentPathFloat = 0;
+    // It slides to the server's tile (PushingCharacter) from where it is drawn, without the sideways shift of a flying
+    // bank.
+    Engine::Characters::ForgetFlightPivotShift(c);
     SetPlayerStop(c);
 }
 
@@ -2213,6 +2359,10 @@ int GetTeleportStage(const PRECEIVE_TELEPORT_POSITION& packet)
     return packet.Header.Size > offsetof(PRECEIVE_TELEPORT_POSITION, MapDiscriminator) ? packet.MapDiscriminator : 0;
 }
 
+static void TeleportAfterMapLoad(OBJECT* o, int OldWorld);
+static void TeleportIntoView(OBJECT* o);
+static void FinishTeleport(BYTE flag, int iEtcPart);
+
 BOOL ReceiveTeleport(const BYTE* ReceiveBuffer, BOOL bEncrypted)
 {
     UI::Inventory::RestorePickedItem();
@@ -2227,6 +2377,7 @@ BOOL ReceiveTeleport(const BYTE* ReceiveBuffer, BOOL bEncrypted)
     OBJECT* o = &Hero->Object;
     o->Position[0] = ((float)(Hero->PositionX) + 0.5f) * TERRAIN_SCALE;
     o->Position[1] = ((float)(Hero->PositionY) + 0.5f) * TERRAIN_SCALE;
+    Engine::Characters::ForgetFlightPivotShift(Hero);
 
     if (gMapManager.WorldActive == -1 || Hero->Helper.Type != MODEL_HORN_OF_DINORANT || Hero->SafeZone)
     {
@@ -2269,107 +2420,132 @@ BOOL ReceiveTeleport(const BYTE* ReceiveBuffer, BOOL bEncrypted)
         RemoveAllShopTitleExceptHero();
         if (!gMapManager.IsServerMapLoaded(Data->Map))
         {
-            int OldWorld = gMapManager.WorldActive;
+            const int OldWorld = gMapManager.WorldActive;
+            const BYTE flag = Data->Flag;
 
             gMapManager.WorldActive = Data->Map;
-            gMapManager.LoadWorld(gMapManager.WorldActive);
-
-            if (gMapManager.WorldActive == WD_34CRYWOLF_1ST)
-            {
-                SocketClient->ToGameServer()->SendCrywolfInfoRequest();
-            }
-
-            if ((gMapManager.InChaosCastle(OldWorld) == true && OldWorld != gMapManager.WorldActive) ||
-                gMapManager.InChaosCastle() == true)
-            {
-                PlayBuffer(SOUND_CHAOS_ENVIR, nullptr, true);
-
-                UI::Windows::Hide(mu::ui::window::INTERFACE_FRIEND);
-
-                SetCharacterClass(Hero);
-                DeleteMount(&Hero->Object);
-            }
-            if (gMapManager.InChaosCastle() == false)
-            {
-                StopBuffer(SOUND_CHAOSCASTLE, true);
-                StopBuffer(SOUND_CHAOS_ENVIR, true);
-            }
-
-            if (gMapManager.IsEmpireGuardian1() == false && gMapManager.IsEmpireGuardian2() == false &&
-                gMapManager.IsEmpireGuardian3() == false && gMapManager.IsEmpireGuardian4() == false)
-            {
-                StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_RAIN, true);
-                StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_FOG, true);
-                StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_STORM, true);
-                StopBuffer(SOUND_EMPIREGUARDIAN_INDOOR_SOUND, true);
-            }
-
-            matchEvent::CreateEventMatch(gMapManager.WorldActive);
-
-            if (gMapManager.WorldActive == -1 || Hero->Helper.Type != MODEL_HORN_OF_DINORANT || Hero->SafeZone)
-            {
-                o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]);
-            }
-            else
-            {
-                if (gMapManager.WorldActive == WD_8TARKAN || gMapManager.WorldActive == WD_10HEAVEN)
-                    o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]) + 90.f;
-                else
-                    o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]) + 30.f;
-            }
-
-            if (gMapManager.WorldActive >= WD_65DOPPLEGANGER1 && gMapManager.WorldActive <= WD_68DOPPLEGANGER4)
-                ;
-            else
-            {
-                wchar_t Text[256];
-                mu_swprintf(Text, I18N::Game::WelcomeTo, gMapManager.GetMapName(gMapManager.WorldActive));
-
-                UI::Chat::PostSystem(Text, mu::ui::window::TYPE_SYSTEM_MESSAGE);
-            }
+            World::MapLoad::Begin(World::MapLoad::PackOf(gMapManager.WorldActive),
+                                  gMapManager.LoadWorldSteps(gMapManager.WorldActive),
+                                  [o, OldWorld, flag, iEtcPart]
+                                  {
+                                      TeleportAfterMapLoad(o, OldWorld);
+                                      TeleportIntoView(o);
+                                      FinishTeleport(flag, iEtcPart);
+                                  });
+            return TRUE;
         }
-
-        SocketClient->ToGameServer()->SendClientReadyAfterMapChange();
-
-        g_dwLatestZoneMoving = GetTickCount();
-        g_bWhileMovingZone = FALSE;
-
-        LoadingWorld = 30;
-
-        MouseUpdateTime = 0;
-        MouseUpdateTimeMax = 6;
-
-        if (gMapManager.WorldActive < WD_65DOPPLEGANGER1 || gMapManager.WorldActive > WD_68DOPPLEGANGER4)
-        {
-            UI::Windows::Hide(mu::ui::window::INTERFACE_DOPPELGANGER_FRAME);
-        }
-        if (gMapManager.WorldActive < WD_69EMPIREGUARDIAN1 || WD_72EMPIREGUARDIAN4 < gMapManager.WorldActive)
-        {
-            UI::Windows::Hide(mu::ui::window::INTERFACE_EMPIREGUARDIAN_TIMER);
-        }
-
-        UI::Windows::HideAll();
-
-        CreatePetDarkSpirit_Now(Hero);
-        CreateEffect(BITMAP_MAGIC + 2, o->Position, o->Angle, o->Light, 0, o);
-
-        o->Alpha = 0.f;
-        EnableEvent = 0; // USE_EVENT_ELDORADO
-
-        SelectedItem = -1;
-        SelectedNpc = -1;
-        SelectedCharacter = -1;
-        SelectedOperate = -1;
-        Attacking = -1;
-        RepairEnable = 0;
+        TeleportIntoView(o);
     }
 
+    FinishTeleport(Data->Flag, iEtcPart);
+    return TRUE;
+}
+
+// ReceiveTeleport to another map, once that map is ready.
+static void TeleportAfterMapLoad(OBJECT* o, int OldWorld)
+{
+    if (gMapManager.WorldActive == WD_34CRYWOLF_1ST)
+    {
+        SocketClient->ToGameServer()->SendCrywolfInfoRequest();
+    }
+
+    if ((gMapManager.InChaosCastle(OldWorld) == true && OldWorld != gMapManager.WorldActive) ||
+        gMapManager.InChaosCastle() == true)
+    {
+        PlayBuffer(SOUND_CHAOS_ENVIR, nullptr, true);
+
+        UI::Windows::Hide(mu::ui::window::INTERFACE_FRIEND);
+
+        SetCharacterClass(Hero);
+        DeleteMount(&Hero->Object);
+    }
+    if (gMapManager.InChaosCastle() == false)
+    {
+        StopBuffer(SOUND_CHAOSCASTLE, true);
+        StopBuffer(SOUND_CHAOS_ENVIR, true);
+    }
+
+    if (gMapManager.IsEmpireGuardian1() == false && gMapManager.IsEmpireGuardian2() == false &&
+        gMapManager.IsEmpireGuardian3() == false && gMapManager.IsEmpireGuardian4() == false)
+    {
+        StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_RAIN, true);
+        StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_FOG, true);
+        StopBuffer(SOUND_EMPIREGUARDIAN_WEATHER_STORM, true);
+        StopBuffer(SOUND_EMPIREGUARDIAN_INDOOR_SOUND, true);
+    }
+
+    matchEvent::CreateEventMatch(gMapManager.WorldActive);
+
+    if (gMapManager.WorldActive == -1 || Hero->Helper.Type != MODEL_HORN_OF_DINORANT || Hero->SafeZone)
+    {
+        o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]);
+    }
+    else
+    {
+        if (gMapManager.WorldActive == WD_8TARKAN || gMapManager.WorldActive == WD_10HEAVEN)
+            o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]) + 90.f;
+        else
+            o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]) + 30.f;
+    }
+
+    if (gMapManager.WorldActive >= WD_65DOPPLEGANGER1 && gMapManager.WorldActive <= WD_68DOPPLEGANGER4)
+        ;
+    else
+    {
+        wchar_t Text[256];
+        mu_swprintf(Text, I18N::Game::WelcomeTo, gMapManager.GetMapName(gMapManager.WorldActive));
+
+        UI::Chat::PostSystem(Text, mu::ui::window::TYPE_SYSTEM_MESSAGE);
+    }
+}
+
+// A teleport that empties the view: the server sends the new one once the client is ready.
+static void TeleportIntoView(OBJECT* o)
+{
+    SocketClient->ToGameServer()->SendClientReadyAfterMapChange();
+
+    g_dwLatestZoneMoving = GetTickCount();
+    g_bWhileMovingZone = FALSE;
+
+    LoadingWorld = 30;
+
+    MouseUpdateTime = 0;
+    MouseUpdateTimeMax = 6;
+
+    if (gMapManager.WorldActive < WD_65DOPPLEGANGER1 || gMapManager.WorldActive > WD_68DOPPLEGANGER4)
+    {
+        UI::Windows::Hide(mu::ui::window::INTERFACE_DOPPELGANGER_FRAME);
+    }
+    if (gMapManager.WorldActive < WD_69EMPIREGUARDIAN1 || WD_72EMPIREGUARDIAN4 < gMapManager.WorldActive)
+    {
+        UI::Windows::Hide(mu::ui::window::INTERFACE_EMPIREGUARDIAN_TIMER);
+    }
+
+    UI::Windows::HideAll();
+
+    CreatePetDarkSpirit_Now(Hero);
+    CreateEffect(BITMAP_MAGIC + 2, o->Position, o->Angle, o->Light, 0, o);
+
+    o->Alpha = 0.f;
+    EnableEvent = 0; // USE_EVENT_ELDORADO
+
+    SelectedItem = -1;
+    SelectedNpc = -1;
+    SelectedCharacter = -1;
+    SelectedOperate = -1;
+    Attacking = -1;
+    RepairEnable = 0;
+}
+
+// The end of ReceiveTeleport, on its map.
+static void FinishTeleport(BYTE flag, int iEtcPart)
+{
     MUHelper::g_MuHelper.TriggerStop();
 
     Hero->Movement = false;
     SetPlayerStop(Hero);
 
-    if (Data->Flag)
+    if (flag)
         UI::Hud::ShowMapName();
 
     CreateMyGensInfluenceGroundEffect();
@@ -2379,11 +2555,9 @@ BOOL ReceiveTeleport(const BYTE* ReceiveBuffer, BOOL bEncrypted)
         Hero->EtcPart = iEtcPart;
     }
 
-    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x1C [ReceiveTeleport(%d)]", Data->Flag);
+    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x1C [ReceiveTeleport(%d)]", flag);
 
     App::Control::Events::RecordTeleportPacket();
-
-    return (TRUE);
 }
 
 void ReceiveEquipment(std::span<const BYTE> ReceiveBuffer)
@@ -2768,6 +2942,35 @@ void ReceiveCreatePlayerViewportExtended(std::span<const BYTE> ReceiveBuffer)
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x12 [ReceiveCreatePlayerViewportExtended]");
 }
 
+namespace
+{
+// A summon or a transformed player whose monster files are still on the way stands in; when they arrive, its own
+// packet entry makes it again, where the stand-in is by then and without the appear effect. Buffs and equipment
+// changes received while it waited are not replayed.
+template <typename Entry, typename Handler>
+void RespawnFromEntry(int key, const BYTE* packet, std::size_t offset, std::size_t length, Handler handle)
+{
+    std::vector<BYTE> single(packet, packet + sizeof(PWHEADER_DEFAULT_WORD));
+    single.insert(single.end(), packet + offset, packet + offset + length);
+    reinterpret_cast<PWHEADER_DEFAULT_WORD*>(single.data())->Value = 1;
+
+    GameLogic::Monsters::Packs::SetRespawn(
+        key,
+        [single, handle](const CHARACTER& standIn) mutable
+        {
+            auto& entry = *reinterpret_cast<Entry*>(single.data() + sizeof(PWHEADER_DEFAULT_WORD));
+            entry.KeyH &= 0x7F;
+            entry.PositionX = static_cast<BYTE>(standIn.PositionX);
+            entry.PositionY = static_cast<BYTE>(standIn.PositionY);
+            entry.TargetX = static_cast<BYTE>(standIn.TargetX);
+            entry.TargetY = static_cast<BYTE>(standIn.TargetY);
+            const int direction = (static_cast<int>(std::lround(standIn.Object.Angle[2] / 45.f)) + 1) & 0x0F;
+            entry.Path = static_cast<BYTE>((direction << 4) | (entry.Path & 0x0F));
+            handle(single);
+        });
+}
+} // namespace
+
 void ReceiveCreateTransformViewport(std::span<const BYTE> ReceiveBuffer)
 {
     auto Data = safe_cast<PWHEADER_DEFAULT_WORD>(ReceiveBuffer);
@@ -2827,13 +3030,13 @@ void ReceiveCreateTransformViewport(std::span<const BYTE> ReceiveBuffer)
 
             auto Type = (EMonsterType)(((WORD)(Data2->TypeH) << 8) + Data2->TypeL);
 
-            CHARACTER* c = CreateMonster(Type, Data2->PositionX, Data2->PositionY, Key);
-            OBJECT* o = &c->Object;
-
-            if (c->MonsterIndex == MONSTER_GIANT)
+            CHARACTER* c = nullptr;
             {
-                o->Scale = 0.8f;
+                // The monster data's state playerTransformed (Q-MN38d).
+                const World::Monsters::PlayerTransformScope transformed;
+                c = CreateMonster(Type, Data2->PositionX, Data2->PositionY, Key);
             }
+            OBJECT* o = &c->Object;
 
             if (Type == MONSTER_JACK_OLANTERN)
             {
@@ -2893,99 +3096,15 @@ void ReceiveCreateTransformViewport(std::span<const BYTE> ReceiveBuffer)
             memset(c->ID, 0, sizeof c->ID);
             CMultiLanguage::ConvertFromUtf8(c->ID, Data2->ID, MAX_USERNAME_SIZE);
 
+            RespawnFromEntry<PCREATE_TRANSFORM_EXTENDED>(Key, ReceiveBuffer.data(), Offset, *EntryLength,
+                                                         [](const std::vector<BYTE>& packet)
+                                                         { ReceiveCreateTransformViewport(packet); });
         }
 
         Offset += *EntryLength;
     }
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x45 [ReceiveCreateTransformViewport(%d)]", Data->Value);
-}
-
-void AppearMonster(CHARACTER* c)
-{
-    OBJECT* o = &c->Object;
-    switch (c->MonsterIndex)
-    {
-    case MONSTER_GOLDEN_DRAGON:
-        SetAction(o, MONSTER01_STOP2);
-        o->PriorAction = MONSTER01_STOP2;
-        c->Object.Alpha = 1.f;
-        PlayBuffer(SOUND_MONSTER_BULLATTACK1);
-        break;
-    case MONSTER_ASSASSIN:
-        SetAction(o, MONSTER01_STOP2);
-        o->PriorAction = MONSTER01_STOP2;
-        c->Object.Alpha = 1.f;
-        PlayBuffer(SOUND_ASSASSIN);
-        break;
-    case MONSTER_GOLDEN_TITAN:
-    case MONSTER_GOLDEN_SOLDIER:
-        c->Appear = 60;
-        SetAction(o, MONSTER01_STOP2);
-        o->PriorAction = MONSTER01_STOP2;
-        c->Object.Alpha = 1.f;
-        // PlayBuffer(SOUND_ASSASSIN);
-        break;
-    case MONSTER_CHIEF_SKELETON_ARCHER_1:
-    case MONSTER_CHIEF_SKELETON_ARCHER_2:
-    case MONSTER_CHIEF_SKELETON_ARCHER_3:
-    case MONSTER_CHIEF_SKELETON_ARCHER_4:
-    case MONSTER_CHIEF_SKELETON_ARCHER_5:
-    case MONSTER_CHIEF_SKELETON_ARCHER_6:
-        PlayBuffer(SOUND_MONSTER_ORCCAPATTACK1);
-        break;
-    case MONSTER_DARK_ELF:
-    case MONSTER_DARKELF:
-    case MONSTER_SORAM:
-    case MONSTER_BALRAM:
-    case MONSTER_DEATH_SPIRIT:
-    {
-        if (g_Direction.m_CMVP.m_iCryWolfState == CRYWOLF_STATE_READY)
-            c->Object.Alpha = 1.0f;
-        else
-        {
-            c->Object.Alpha = 0.f;
-
-            vec3_t vPos;
-            Vector(c->Object.Position[0] + 20.0f, c->Object.Position[1] + 20.0f, c->Object.Position[2], vPos);
-
-            CreateJoint(BITMAP_JOINT_THUNDER + 1, vPos, vPos, c->Object.Angle, 7, nullptr, 60.f + Random::Rand() % 10);
-            CreateJoint(BITMAP_JOINT_THUNDER + 1, vPos, vPos, c->Object.Angle, 7, nullptr, 50.f + Random::Rand() % 10);
-            CreateJoint(BITMAP_JOINT_THUNDER + 1, vPos, vPos, c->Object.Angle, 7, nullptr, 50.f + Random::Rand() % 10);
-            CreateJoint(BITMAP_JOINT_THUNDER + 1, vPos, vPos, c->Object.Angle, 7, nullptr, 60.f + Random::Rand() % 10);
-
-            CreateParticle(BITMAP_SMOKE + 4, c->Object.Position, c->Object.Angle, c->Object.Light, 1, 5.0f);
-            CreateParticle(BITMAP_SMOKE + 4, c->Object.Position, c->Object.Angle, c->Object.Light, 1, 5.0f);
-            CreateParticle(BITMAP_SMOKE + 4, c->Object.Position, c->Object.Angle, c->Object.Light, 1, 5.0f);
-
-            Vector(c->Object.Position[0], c->Object.Position[1], c->Object.Position[2] + 120.0f, vPos);
-            CreateJoint(BITMAP_JOINT_THUNDER, c->Object.Position, vPos, c->Object.Angle, 17);
-            CreateJoint(BITMAP_JOINT_THUNDER, c->Object.Position, vPos, c->Object.Angle, 17);
-            CreateJoint(BITMAP_JOINT_THUNDER, c->Object.Position, vPos, c->Object.Angle, 17);
-            CreateJoint(BITMAP_JOINT_THUNDER, c->Object.Position, vPos, c->Object.Angle, 17);
-        }
-    }
-    break;
-    case MONSTER_MAYA_HAND_LEFT:
-    case MONSTER_MAYA_HAND_RIGHT:
-    {
-        SetAction(o, MONSTER01_APEAR);
-        c->Object.Alpha = 0.f;
-    }
-    break;
-    default:
-        if (o->Type == MODEL_PLAYER)
-        {
-            SetAction(o, PLAYER_COME_UP);
-            o->PriorAction = PLAYER_COME_UP;
-            c->Object.Alpha = 1.f;
-        }
-        else
-        {
-            c->Object.Alpha = 0.f;
-        }
-        break;
-    }
 }
 
 void ReceiveCreateMonsterViewport(const BYTE* ReceiveBuffer)
@@ -3031,77 +3150,25 @@ void ReceiveCreateMonsterViewport(const BYTE* ReceiveBuffer)
                                   static_cast<int>(Data2->s_BuffEffectState[j]));
         }
 
-        float fAngle = 45.0f;
-        if (o->Type == MODEL_BALLISTA)
-        {
-            if (c->PositionY == 90)
-                fAngle = 0.0f;
-            if (c->PositionX == 62)
-                fAngle = -135.0f;
-            if (c->PositionX == 183)
-                fAngle = 90.0f;
-        }
-        else if (o->Type == MODEL_KANTURU2ND_ENTER_NPC)
-        {
-            o->m_fEdgeScale = 1.0f;
-            fAngle = 90.f;
-        }
-
-        c->Object.Angle[2] = ((float)(Data2->Path >> 4) - 1.f) * fAngle;
-
-        if (o->Type >= MODEL_LITTLESANTA + 1 && o->Type <= MODEL_LITTLESANTA + 4)
-        {
-            c->Object.Angle[2] = 90.f;
-        }
-        else if (o->Type >= MODEL_LITTLESANTA + 6 && o->Type <= MODEL_LITTLESANTA + 7)
-        {
-            c->Object.Angle[2] = 90.f;
-        }
-        else if (o->Type == MODEL_XMAS2008_SANTA_NPC)
-        {
-            c->Object.Angle[2] = 20.f;
-        }
-        else if (o->Type == MODEL_UNITEDMARKETPLACE_JULIA)
-        {
-            // c->Object.Angle[2] = 44.0f;
-            c->Object.Angle[2] = 49.0f;
-            // c->Object.Angle[2] = 90.0f;
-        }
-
-        c->PositionX = Data2->PositionX;
-        c->PositionY = Data2->PositionY;
-        c->TargetX = Data2->PositionX;
-        c->TargetY = Data2->PositionY;
+        // CreateMonster keeps the server's tile: the facing by tile is the
+        // server's.
+        c->Object.Angle[2] =
+            GameLogic::Monsters::Facing::AngleOnArrival(*c, Data2->Path >> 4, World::Monsters::GetSpawnWorld());
 
         c->m_byFriend = bMyMob;
         o->m_byBuildTime = byBuildTime;
 
-        if (gMapManager.InBattleCastle() && c->MonsterIndex == MONSTER_CASTLE_GATE1)
+        // A castle gate shows what its buff says (Q-MN38c).
+        if (gMapManager.InBattleCastle())
         {
-            if (g_isCharacterBuff((&c->Object), eBuff_CastleGateIsOpen))
-            {
-                SetAction(&c->Object, 1);
-                battleCastle::SetCastleGate_Attribute(Data2->PositionX, Data2->PositionY, 0);
-            }
-            else
-            {
-                SetAction(&c->Object, 0);
-                battleCastle::SetCastleGate_Attribute(Data2->PositionX, Data2->PositionY, 1);
-            }
+            if (const std::optional<battleCastle::GateLooks> gate = battleCastle::GateLooksOf(*c))
+                battleCastle::ShowGateOnArrival(*c, *gate, Data2->PositionX, Data2->PositionY, false);
         }
+        // How it comes in, from its entry (Q-MN38c).
         if (CreateFlag)
-        {
-            AppearMonster(c);
-        }
-        else if (gMapManager.WorldActive == WD_39KANTURU_3RD && o->Type == MODEL_DARK_SKULL_SOLDIER_5 && TeleportFlag)
-        {
-            vec3_t Light;
-            Vector(1.0f, 1.0f, 1.0f, Light);
-            o->AlphaTarget = 1.f;
-            CreateEffect(BITMAP_SPARK + 1, o->Position, o->Angle, Light);
-            CreateEffect(BITMAP_SPARK + 1, o->Position, o->Angle, Light);
-            PlayBuffer(SOUND_KANTURU_3RD_NIGHTMARE_TELE);
-        }
+            GameLogic::Monsters::Setup::Appear(*c, World::Monsters::GetSpawnWorld());
+        else if (TeleportFlag)
+            GameLogic::Monsters::Setup::Teleport(*c, World::Monsters::GetSpawnWorld());
 
         int iDefaultWall = TW_CHARACTER;
 
@@ -3186,22 +3253,22 @@ void ReceiveCreateSummonViewport(const BYTE* ReceiveBuffer)
 
         if (CreateFlag)
         {
-            AppearMonster(c);
+            // How it comes in, from its entry (Q-MN38c): the Kalima gates'
+            // thunder, frame and sound too.
+            GameLogic::Monsters::Setup::Appear(*c, World::Monsters::GetSpawnWorld());
             CreateEffect(MODEL_MAGIC_CIRCLE1, o->Position, o->Angle, o->Light, 0, o);
             CreateParticle(BITMAP_LIGHTNING + 1, o->Position, o->Angle, o->Light, 2, 1.f, o);
-            if (Type >= 152 && Type <= 158)
-            {
-                o->PriorAnimationFrame = 0.f;
-                o->AnimationFrame = 0.f;
-                PlayBuffer(SOUND_CHAOS_FALLING_STONE);
-            }
         }
         else if (PathFinding2(c->PositionX, c->PositionY, Data2->TargetX, Data2->TargetY, &c->Path))
         {
             c->Movement = true;
         }
 
-        Offset += (sizeof(PCREATE_SUMMON) - (sizeof(BYTE) * (MAX_BUFF_SLOT_INDEX - Data2->s_BuffCount)));
+        const std::size_t entryLength =
+            sizeof(PCREATE_SUMMON) - (sizeof(BYTE) * (MAX_BUFF_SLOT_INDEX - Data2->s_BuffCount));
+        RespawnFromEntry<PCREATE_SUMMON>(Key, ReceiveBuffer, Offset, entryLength, [](const std::vector<BYTE>& packet)
+                                         { ReceiveCreateSummonViewport(packet.data()); });
+        Offset += static_cast<int>(entryLength);
     }
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x1F [ReceiveCreateSummonViewport(%d)]", Data->Value);
@@ -3682,16 +3749,28 @@ void ReceiveAction(const BYTE* ReceiveBuffer, int Size)
     }
     // if(c->Helper.Type == MODEL_HELPER+37) return;
 
-    c->Object.Angle[2] = ((float)(Data->Angle) - 1.f) * 45.f;
+    const float angle = ((float)(Data->Angle) - 1.f) * 45.f;
+    // Standing, another character turns toward the new direction with its feet stepping around; any other action
+    // (an attack, a skill) faces it at once.
+    const bool standing = Data->Action == AT_STAND1 || Data->Action == AT_STAND2;
+    if (!standing || c == Hero)
+    {
+        c->Object.Angle[2] = angle;
+    }
     c->Movement = false;
 
     c->Object.Position[0] = c->TargetX * TERRAIN_SCALE + TERRAIN_SCALE * 0.5f;
     c->Object.Position[1] = c->TargetY * TERRAIN_SCALE + TERRAIN_SCALE * 0.5f;
+    Engine::Characters::ForgetFlightPivotShift(c);
     switch (Data->Action)
     {
     case AT_STAND1:
     case AT_STAND2:
         SetPlayerStop(c);
+        if (c != Hero)
+        {
+            StartStandingTurn(c, angle);
+        }
         break;
     case AT_ATTACK1:
     case AT_ATTACK2:
@@ -3836,6 +3915,9 @@ void ReceiveAction(const BYTE* ReceiveBuffer, int Size)
     case AT_HUSTLE:
         SetAction(o, PLAYER_HUSTLE);
         break;
+    case AT_POINT_DANCE:
+        SetAction(o, PLAYER_POINT_DANCE);
+        break;
     case AT_DAMAGE1:
         SetAction(&c->Object, MONSTER01_SHOCK);
         break;
@@ -3898,9 +3980,64 @@ void ReceiveAction(const BYTE* ReceiveBuffer, int Size)
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x18 [ReceiveAction(%d)]", Data->Angle);
 }
 
-void ReceiveSkillStatus(const BYTE* ReceiveBuffer)
+namespace
 {
-    auto Data = (LPPMSG_VIEWSKILLSTATE)ReceiveBuffer;
+// Names each value of the buff the client can't use in MuError.log, once per id (buffs design B23).
+void LogUnknownSentValues(const GameLogic::Buffs::ExtendedBuffStatus& status, eBuffState buff,
+                          GameLogic::Buffs::ServerBuffValues& values)
+{
+    for (const GameLogic::Buffs::UnknownSentValue& unknown : status.unknown)
+    {
+        if (!values.NoteUnknownId(unknown.id))
+        {
+            continue;
+        }
+        const std::wstring id = Data::Buffs::FormatOpenMuId(unknown.id);
+        if (unknown.knownAttribute)
+        {
+            g_ErrorReport.Write(L"Buff %d: the server sent a value of attribute %ls of kind %d, which the client "
+                                L"doesn't know.\r\n",
+                                static_cast<int>(buff), id.c_str(), static_cast<int>(unknown.kind));
+        }
+        else
+        {
+            g_ErrorReport.Write(
+                L"Buff %d: the server sent a value of attribute %ls, which the client doesn't know.\r\n",
+                static_cast<int>(buff), id.c_str());
+        }
+    }
+}
+
+// The time and the values OpenMU sends with the extended C1 07 for a buff on the hero (buffs design B22 to B25): the
+// time wins (0 means the server sends none for the buff), the values replace those of an earlier activation.
+void ApplyExtendedBuffStatus(std::span<const BYTE> packet, const CHARACTER* c, eBuffState buff)
+{
+    if (c != Hero)
+    {
+        return;
+    }
+    std::optional<GameLogic::Buffs::ExtendedBuffStatus> status = GameLogic::Buffs::ReadExtendedBuffStatus(packet);
+    if (!status.has_value())
+    {
+        return;
+    }
+
+    GameLogic::Buffs::ServerBuffValues& values = GameLogic::Buffs::HeroServerBuffValues();
+    LogUnknownSentValues(*status, buff, values);
+
+    TheBuffTimeControl().SetSentTime(buff, status->seconds);
+    values.Set(static_cast<int>(buff), std::move(status->values));
+    CharacterMachine->CalculateAll();
+}
+} // namespace
+
+void ReceiveSkillStatus(std::span<const BYTE> ReceiveBuffer)
+{
+    if (ReceiveBuffer.size() < sizeof(PMSG_VIEWSKILLSTATE))
+    {
+        return;
+    }
+    auto Data = (LPPMSG_VIEWSKILLSTATE)ReceiveBuffer.data();
     int Key = ((int)(Data->KeyH) << 8) + Data->KeyL;
     CHARACTER* c = &CharactersClient[FindCharacterIndex(Key)];
     OBJECT* o = &c->Object;
@@ -3914,8 +4051,15 @@ void ReceiveSkillStatus(const BYTE* ReceiveBuffer)
 
         if (g_isCharacterBuff(o, bufftype))
         {
-            if ((o->Type >= MODEL_CRYWOLF_ALTAR1 && o->Type <= MODEL_CRYWOLF_ALTAR5) || MODEL_SMITH ||
-                MODEL_NPC_SERBIS || MODEL_MERCHANT_MAN || MODEL_STORAGE || MODEL_NPC_BREEDER)
+            // Shown already (a monster's spawn buff): the server's now too.
+            GameLogic::Monsters::Setup::NoteServerBuff(*o, static_cast<int>(bufftype), true);
+            // The altars and the Crywolf NPCs take part in the hero contract
+            // (their entries' crywolfContract).
+            const Data::Monsters::MonsterDefinition* entry = g_MonsterDatabase.Find(c->MonsterIndex);
+            if (entry != nullptr && GameLogic::Monsters::Setup::SetupWithField(
+                                        *entry, [](const Data::Monsters::MonsterSetup& setup)
+                                        { return setup.crywolfContract.has_value(); }, World::Monsters::GetSpawnWorld())
+                                        .crywolfContract.value_or(false))
             {
                 if (g_isCharacterBuff(o, eBuff_CrywolfHeroContracted))
                 {
@@ -3947,6 +4091,9 @@ void ReceiveSkillStatus(const BYTE* ReceiveBuffer)
 
             g_ConsoleDebug->Write(MCD_RECEIVE, L"RegisterBuff ID : %ls, Buff : %d", c->ID, static_cast<int>(bufftype));
         }
+
+        // A recast or an update of a buff that is already on comes the same way.
+        ApplyExtendedBuffStatus(ReceiveBuffer, c, bufftype);
     }
     else // clear
     {
@@ -4059,13 +4206,12 @@ void ReceiveMagicFinish(const BYTE* ReceiveBuffer)
     case AT_SKILL_ATT_UP_OURFORCES:
         UnRegisterBuff(eBuff_Att_up_Ourforces, o);
         break;
+    // Only the base skills: their master versions never add the base buff (ReceiveMagic), and the server ends the
+    // master buffs (153, 154, 155) itself.
     case AT_SKILL_HP_UP_OURFORCES:
-    case AT_SKILL_HP_UP_OURFORCES_STR:
         UnRegisterBuff(eBuff_Hp_up_Ourforces, o);
         break;
     case AT_SKILL_DEF_UP_OURFORCES:
-    case AT_SKILL_DEF_UP_OURFORCES_STR:
-    case AT_SKILL_DEF_UP_OURFORCES_MASTERY:
         UnRegisterBuff(eBuff_Def_up_Ourforces, o);
         break;
     case AT_SKILL_ALICE_THORNS:
@@ -4078,6 +4224,7 @@ void ReceiveMagicFinish(const BYTE* ReceiveBuffer)
         break;
     case AT_SKILL_ALICE_BERSERKER:
     case AT_SKILL_ALICE_BERSERKER_STR:
+    case AT_SKILL_BerserkerProficiency:
         UnRegisterBuff(eBuff_Berserker, o);
         break;
     default:
@@ -4910,7 +5057,12 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             CreateEffect(BITMAP_LIGHT, to->Position, to->Angle, to->Light, 1, to);
         }
 
-        g_CharacterRegisterBuff(to, eBuff_Life);
+        // The proficiency is a buff of its own (EFFECT_GREATER_LIFE_ENHANCED), which the server adds and removes. A
+        // Swell Life registered here would never be removed: it stayed on screen and the MU Helper never cast again.
+        if (MagicNumber != AT_SKILL_SWELL_LIFE_PROFICIENCY)
+        {
+            g_CharacterRegisterBuff(to, eBuff_Life);
+        }
 
         SetAction(so, PLAYER_SKILL_VITALITY);
         sc->AttackTime = 1;
@@ -5041,6 +5193,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         break;
     case AT_SKILL_ALICE_BERSERKER:
     case AT_SKILL_ALICE_BERSERKER_STR:
+    case AT_SKILL_BerserkerProficiency:
         sc->AttackTime = 1; // todo: what is this?
 
         SetAttackSpeed();
@@ -5057,7 +5210,12 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         SetAttackSpeed();
         SetAction(so, PLAYER_SKILL_SWELL_OF_MP);
 
-        g_CharacterRegisterBuff(to, eBuff_SwellOfMagicPower);
+        // The strengthener and the mastery are buffs of their own (EFFECT_MAGIC_CIRCLE_IMPROVED and _ENHANCED), which
+        // the server adds and removes; registered here, this one would never be removed.
+        if (MagicNumber == AT_SKILL_EXPANSION_OF_WIZARDRY)
+        {
+            g_CharacterRegisterBuff(to, eBuff_SwellOfMagicPower);
+        }
 
         vec3_t vLight;
         Vector(0.3f, 0.2f, 0.9f, vLight);
@@ -5189,18 +5347,18 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             CreateEffect(BITMAP_LIGHT_RED, _pObj->Position, _pObj->Angle, _pObj->Light, 1, _pObj, -1, 0, 0, 0, 1.5f);
         }
 
+        // The master skills' versions add no buff here: their buff is one of their own, which the server sends
+        // (Increase Health strengthened 155, Increase Block 153 and 154). The base buff next to it showed a second
+        // icon for one cast until the next map change.
         switch (MagicNumber)
         {
         case AT_SKILL_ATT_UP_OURFORCES:
             g_CharacterRegisterBuff(_pObj, eBuff_Att_up_Ourforces);
             break;
         case AT_SKILL_HP_UP_OURFORCES:
-        case AT_SKILL_HP_UP_OURFORCES_STR:
             g_CharacterRegisterBuff(_pObj, eBuff_Hp_up_Ourforces);
             break;
         case AT_SKILL_DEF_UP_OURFORCES:
-        case AT_SKILL_DEF_UP_OURFORCES_STR:
-        case AT_SKILL_DEF_UP_OURFORCES_MASTERY:
             g_CharacterRegisterBuff(_pObj, eBuff_Def_up_Ourforces);
             break;
         }
@@ -6206,6 +6364,10 @@ void RequestInventorySync()
 extern int ItemKey;
 void ReceiveGetItem(std::span<const BYTE> ReceiveBuffer)
 {
+    // Any reply answers the pending pick up, also one which can't be read:
+    // otherwise no further pick up is sent until the next login.
+    SendGetItem = -1;
+
     auto Data = safe_cast<PHEADER_DEFAULT>(ReceiveBuffer);
     if (Data == nullptr)
     {
@@ -6218,7 +6380,12 @@ void ReceiveGetItem(std::span<const BYTE> ReceiveBuffer)
     }
     else
     {
-        if (Data->Value == GET_ITEM_ZEN)
+        if (Data->Value == GET_ITEM_ZEN && ReceiveBuffer.size() < sizeof(PRECEIVE_INVENTORY_MONEY))
+        {
+            // Without the amount it is a refusal: OpenMU sends it when the
+            // pile doesn't fit into the inventory money.
+        }
+        else if (Data->Value == GET_ITEM_ZEN)
         {
             auto Data2 = safe_cast<PRECEIVE_INVENTORY_MONEY>(ReceiveBuffer);
             if (Data2 == nullptr)
@@ -6298,7 +6465,6 @@ void ReceiveGetItem(std::span<const BYTE> ReceiveBuffer)
                 PlayBuffer(SOUND_GET_ITEM01, &Hero->Object);
         }
     }
-    SendGetItem = -1;
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x22 [ReceiveGetItem(%d)]", Data->Value);
 }
@@ -6400,6 +6566,29 @@ BOOL ReceiveEquipmentItemExtended(std::span<const BYTE> ReceiveBuffer)
     return (TRUE);
 }
 
+namespace
+{
+// The sound of an item which the player changed, e.g. with a jewel. An equipped item is only updated by the server,
+// and so is a rented item which expired in the bag, so they play none.
+void PlayModifiedItemSound(int itemindex)
+{
+    const ITEM* pItem = IsPlayerInventorySlot(itemindex) ? UI::Inventory::FindPlayerItem(itemindex) : nullptr;
+    if (pItem == nullptr || GameLogic::Items::IsExpiredRental(pItem) || GambleSystem::Instance().IsGambleShop())
+    {
+        return;
+    }
+
+    if (pItem->Type == ITEM_LOST_MAP || pItem->Type == ITEM_POTION + 111)
+    {
+        PlayBuffer(SOUND_KUNDUN_ITEM_SOUND);
+    }
+    else
+    {
+        PlayBuffer(SOUND_JEWEL01);
+    }
+}
+} // namespace
+
 void ReceiveModifyItemExtended(std::span<const BYTE> ReceiveBuffer)
 {
     auto Data = safe_cast<PHEADER_DEFAULT_SUBCODE_ITEM_EXTENDED>(ReceiveBuffer);
@@ -6414,36 +6603,28 @@ void ReceiveModifyItemExtended(std::span<const BYTE> ReceiveBuffer)
     int length = CalcItemLength(itemData);
     itemData = itemData.subspan(0, length);
 
-    if (UI::Inventory::HasPickedItem())
-    {
-        UI::Inventory::DiscardPickedItem();
-    }
-
     int itemindex = Data->Index;
+    // The answer to a use on this item (a jewel on a weapon), if one waits.
+    GameLogic::Items::HeroPendingItemUses().Answered(itemindex);
+    UI::Inventory::DiscardPickedItemUpdatedBy(itemindex);
+
     if (IsPlayerInventorySlot(itemindex) && UI::Inventory::FindPlayerItem(itemindex))
         UI::Inventory::RemoveItem(itemindex);
 
     bool shouldResyncInventory = false;
     if (IsPlayerInventorySlot(itemindex))
         shouldResyncInventory = !UI::Inventory::InsertItem(itemindex, itemData);
+    else if (itemindex >= 0 && itemindex < MAX_EQUIPMENT_INDEX)
+        // An equipped item changed, e.g. a rented one expired: it's equipped again, with the new data.
+        shouldResyncInventory = !UI::Inventory::InsertItem(itemindex, itemData);
 
     if (shouldResyncInventory)
     {
         RequestInventorySync();
+        return;
     }
 
-    int iType = Items[itemindex].Item.Type;
-    if (iType == ITEM_LOST_MAP || iType == ITEM_POTION + 111)
-    {
-        PlayBuffer(SOUND_KUNDUN_ITEM_SOUND);
-    }
-    else if (GambleSystem::Instance().IsGambleShop())
-    {
-    }
-    else
-    {
-        PlayBuffer(SOUND_JEWEL01);
-    }
+    PlayModifiedItemSound(itemindex);
 }
 
 BOOL ReceiveTalk(const BYTE* ReceiveBuffer, BOOL bEncrypted)
@@ -6451,6 +6632,13 @@ BOOL ReceiveTalk(const BYTE* ReceiveBuffer, BOOL bEncrypted)
     auto Data = (LPPHEADER_DEFAULT)ReceiveBuffer;
 
     UI::Windows::HideAll();
+
+    if (UI::NpcWindowHandlers::Handle(Data->Value))
+    {
+        PlayBuffer(SOUND_CLICK01);
+        PlayBuffer(SOUND_INTERFACE01);
+        return (TRUE);
+    }
 
     switch (Data->Value)
     {
@@ -7055,7 +7243,10 @@ void ReceiveStatsExtended(const BYTE* ReceiveBuffer)
 
         break;
     case 0xfd:
+        // The server refused the use of an item (ItemConsumptionFailed). It answers the uses in the order they were
+        // sent, so the refusal is the oldest one which waits for an answer.
         EnableUse = 0;
+        UI::Inventory::RefusePickedItemUse(GameLogic::Items::HeroPendingItemUses().TakeOldest());
         break;
     default:
         // todo: is that ever used?
@@ -7152,7 +7343,9 @@ void ReceiveDurability(const BYTE* ReceiveBuffer)
 
     if (Data->KeyL)
     {
+        // The answer to a use: the used item lost durability.
         EnableUse = 0;
+        GameLogic::Items::HeroPendingItemUses().Answered(Data->Value);
     }
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x2A [ReceiveDurability(%d %d)]", Data->Value, Data->KeyL);
@@ -7833,7 +8026,6 @@ void ReceiveGuildBeginWar(const BYTE* ReceiveBuffer)
         }
     }
     SetActionClass(Hero, &Hero->Object, PLAYER_RUSH1, AT_RUSH1);
-    SendRequestAction(Hero->Object, AT_RUSH1);
 
     UI::Windows::Show(mu::ui::window::INTERFACE_BATTLE_SOCCER_SCORE);
 
@@ -7897,11 +8089,9 @@ void ReceiveGuildEndWar(const BYTE* ReceiveBuffer)
     {
     case 2:
         SetActionClass(Hero, &Hero->Object, PLAYER_WIN1, AT_WIN1);
-        SendRequestAction(Hero->Object, AT_WIN1);
         break;
     case 0:
         SetActionClass(Hero, &Hero->Object, PLAYER_CRY1, AT_CRY1);
-        SendRequestAction(Hero->Object, AT_CRY1);
         break;
     }
 
@@ -8017,119 +8207,59 @@ void ReceiveGuildAssign(const BYTE* ReceiveBuffer)
     UI::Chat::PostSystem(szTemp, mu::ui::window::TYPE_SYSTEM_MESSAGE);
 }
 
-void ReceiveGuildRelationShip(const BYTE* ReceiveBuffer)
+void ReceiveGuildRelationShip(std::span<const BYTE> ReceiveBuffer)
 {
-    auto pData = (LPPMSG_GUILD_RELATIONSHIP)ReceiveBuffer;
+    const auto request = Network::Packets::ParseGuildRelationshipRequest(ReceiveBuffer);
+    if (!request)
+    {
+        mu::log::Get("network")->warn("NET: Invalid E5 guild relationship request packet dropped ({} bytes)",
+                                      ReceiveBuffer.size());
+        return;
+    }
 
-    UI::Guild::ShowRelationshipRequest(static_cast<std::uint32_t>(pData->byRelationShipType),
-                                       static_cast<std::uint32_t>(pData->byRequestType), pData->byTargetUserIndexH,
-                                       pData->byTargetUserIndexL);
+    UI::Guild::ShowRelationshipRequest(request->relationshipType, request->requestType, request->requesterKey);
 }
 
-void ReceiveGuildRelationShipResult(const BYTE* ReceiveBuffer)
+void ReceiveGuildRelationShipResult(std::span<const BYTE> ReceiveBuffer)
 {
-    wchar_t szTemp[MAX_GLOBAL_TEXT_STRING] = L"Invalid GuildRelationShipResult";
-    auto pData = (LPPMSG_GUILD_RELATIONSHIP_RESULT)ReceiveBuffer;
-    if (pData->byResult == 0x01)
+    const auto change = Network::Packets::ParseGuildRelationshipResult(ReceiveBuffer);
+    if (!change)
     {
-        if (pData->byRelationShipType == 0x01)
-        {
-            if (pData->byRequestType == 0x01)
-            {
-                wcscpy(szTemp, I18N::Game::GuildAllianceRegistrationIsSuccessful);
-            }
-            else if (pData->byRequestType == 0x02)
-            {
-                wcscpy(szTemp, I18N::Game::GuildAllianceWithdrawalIsSuccessful);
-            }
-            else if (pData->byRequestType == 0x10)
-            {
-                wcscpy(szTemp, I18N::Game::DisbandOfAllianceGuildOrRequest);
-            }
-        }
-        else
-        {
-            if (pData->byRequestType == 0x01)
-                wcscpy(szTemp, I18N::Game::HostileGuildIsConnected);
-            else
-                wcscpy(szTemp, I18N::Game::HostileGuildIsDisconnected);
-        }
+        mu::log::Get("network")->warn("NET: Invalid E6 guild relationship result packet dropped ({} bytes)",
+                                      ReceiveBuffer.size());
+        return;
     }
-    else if (pData->byResult == 0)
-    {
-        wcscpy(szTemp, I18N::Game::Failed);
-    }
-    else
-    {
-        switch (pData->byResult)
-        {
-        case GUILD_ANS_UNIONFAIL_BY_CASTLE:
-            wcscpy(szTemp, I18N::Game::AllianceFunctionWillBeRestrictedDueToTheCastleSiege);
-            break;
-        case GUILD_ANS_NOTEXIST_PERMISSION:
-            wcscpy(szTemp, I18N::Game::NoAuthorization);
-            break;
-        case GUILD_ANS_EXIST_RELATIONSHIP_UNION:
-            wcscpy(szTemp, I18N::Game::AllianceGuild);
-            break;
-        case GUILD_ANS_EXIST_RELATIONSHIP_RIVAL:
-            wcscpy(szTemp, I18N::Game::HostileGuild);
-            break;
-        case GUILD_ANS_EXIST_UNION:
-            wcscpy(szTemp, I18N::Game::GuildAllianceExists);
-            break;
-        case GUILD_ANS_EXIST_RIVAL:
-            wcscpy(szTemp, I18N::Game::HostileGuildExists);
-            break;
-        case GUILD_ANS_NOTEXIST_UNION:
-            wcscpy(szTemp, I18N::Game::GuildAllianceDoesNotExist);
-            break;
-        case GUILD_ANS_NOTEXIST_RIVAL:
-            wcscpy(szTemp, I18N::Game::HostileGuildDoesNotExist);
-            break;
-        case GUILD_ANS_NOT_UNION_MASTER:
-            wcscpy(szTemp, I18N::Game::NotAMasterOfGuildAlliance);
-            break;
-        case GUILD_ANS_NOT_GUILD_RIVAL:
-            wcscpy(szTemp, I18N::Game::Income);
-            break;
-        case GUILD_ANS_CANNOT_BE_UNION_MASTER_GUILD:
-            wcscpy(szTemp, I18N::Game::IncompleteRequirementsForCreatingAGuildAlliance);
-            break;
-        case GUILD_ANS_EXCEED_MAX_UNION_MEMBER:
-            wcscpy(szTemp, I18N::Game::MaximumNoOfGuildAllianceIs7);
-            break;
-        case GUILD_ANS_CANCEL_REQUEST:
-            wcscpy(szTemp, I18N::Game::RequestHasBeenCancelled);
-            break;
-#ifdef ASG_ADD_GENS_SYSTEM
-        case GUILD_ANS_UNION_MASTER_NOT_GENS:
-            wcscpy(szTemp, I18N::Game::TheAllianceMasterHasNotJoinedTheGens);
-            break;
-        case GUILD_ANS_GUILD_MASTER_NOT_GENS:
-            wcscpy(szTemp, I18N::Game::TheGuildMasterHasNotJoinedTheGens);
-            break;
-        case GUILD_ANS_UNION_MASTER_DISAGREE_GENS:
-            wcscpy(szTemp, I18N::Game::YouAreWithADifferentGensThanTheAllianceMaster);
-            break;
-#endif // ASG_ADD_GENS_SYSTEM
-        default:
-            assert(!"Packet (0xE6)");
-            break;
-        }
-    }
-    UI::Chat::PostSystem(szTemp, mu::ui::window::TYPE_SYSTEM_MESSAGE);
 
-    int nCharKey = MAKEWORD(pData->byTargetUserIndexL, pData->byTargetUserIndexH);
-    if (nCharKey == HeroKey && pData->byResult == 0x01 && pData->byRelationShipType == 0x01 &&
-        pData->byRequestType == 0x02)
+    const wchar_t* text = UI::Guild::RelationshipResultText(*change);
+    if (text == nullptr)
+    {
+        mu::log::Get("network")->warn("NET: E6 guild relationship result with unknown codes ignored (type {}, request "
+                                      "{}, result 0x{:02X})",
+                                      change->relationshipType, change->requestType, change->result);
+        return;
+    }
+    UI::Chat::PostSystem(text, mu::ui::window::TYPE_SYSTEM_MESSAGE);
+
+    namespace GR = Network::Packets::GuildRelationship;
+
+    if (change->characterKey == HeroKey && change->result == GR::Success && change->relationshipType == GR::Alliance &&
+        change->requestType == GR::Leave && Hero->GuildMarkIndex != -1)
+    {
         GuildMark[Hero->GuildMarkIndex].UnionName[0] = 0;
+    }
 }
 
-void ReceiveBanUnionGuildResult(const BYTE* ReceiveBuffer)
+void ReceiveBanUnionGuildResult(std::span<const BYTE> ReceiveBuffer)
 {
-    auto pData = (LPPMSG_BAN_UNIONGUILD)ReceiveBuffer;
-    if (pData->byResult == 0x01)
+    const auto removal = Network::Packets::ParseRemoveAllianceGuildResult(ReceiveBuffer);
+    if (!removal)
+    {
+        mu::log::Get("network")->warn("NET: Invalid EB 01 remove-alliance-guild result packet dropped ({} bytes)",
+                                      ReceiveBuffer.size());
+        return;
+    }
+
+    if (removal->succeeded)
     {
         if (UI::Guild::AllianceGuildCount() > 2)
         {
@@ -8137,7 +8267,7 @@ void ReceiveBanUnionGuildResult(const BYTE* ReceiveBuffer)
         }
         UI::Guild::ClearAllianceGuilds();
     }
-    else if (pData->byResult == 0)
+    else
     {
         UI::Chat::PostSystem(I18N::Game::Failed, mu::ui::window::TYPE_SYSTEM_MESSAGE);
     }
@@ -8365,7 +8495,7 @@ void Receive_Master_LevelGetSkill(const BYTE* ReceiveBuffer)
 
         bool isSkillUpdated = false;
 
-        for (int i = 0; i < MAX_SKILLS; ++i)
+        for (int i = 0; i < MAX_SKILL_SLOTS; ++i)
         {
             if (CharacterAttribute->Skill[i] == Data->SkillNumber)
             {
@@ -8604,6 +8734,19 @@ void ReceiveServerCommand(const BYTE* ReceiveBuffer)
         g_PortalMgr.ResetPortalPosition();
         break;
     }
+}
+
+void ReceiveMixPreview(std::span<const BYTE> ReceiveBuffer)
+{
+    const auto answer = Network::Packets::ParseMixPreview(ReceiveBuffer);
+    if (!answer)
+    {
+        assert(false);
+        return;
+    }
+    UI::Mix::ReceivePreview(*answer);
+    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x88 [ReceiveMixPreview(%d %d %u)]", answer->mixType, answer->successRate,
+                          answer->price);
 }
 
 void ReceiveMixExit(const BYTE* ReceiveBuffer)
@@ -10134,21 +10277,42 @@ void ReceiveChatRoomInviteResult(const BYTE* ReceiveBuffer)
     };
 }
 
+// Selects the skill on the first bound key from 1 to 5 (#1166). The skill at index 0 of the server's list,
+// which stays selected otherwise, may sit on keys 6 to 0 and flip the HUD to that row on every login.
+static void SelectFirstRowSkill()
+{
+    namespace Hotkeys = GameLogic::Skills::HotkeyConfiguration;
+    std::array<int, Hotkeys::HotkeyCount> skillIndexOfHotkey{};
+    for (int hotkey = 0; hotkey < Hotkeys::HotkeyCount; ++hotkey)
+    {
+        skillIndexOfHotkey[hotkey] = UI::Hud::GetSkillHotkey(hotkey);
+    }
+
+    const int skillIndex = Hotkeys::InitialSkillIndex(skillIndexOfHotkey);
+    if (skillIndex != Hotkeys::NoSkillIndex)
+    {
+        Hero->CurrentSkill = static_cast<BYTE>(skillIndex);
+    }
+}
+
 void ReceiveOption(const BYTE* ReceiveBuffer)
 {
     auto Data = (LPPRECEIVE_OPTION)ReceiveBuffer;
 
     UI::Hud::ClearSkillHotkeys();
 
+    namespace Hotkeys = GameLogic::Skills::HotkeyConfiguration;
     int iHotKey;
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < Hotkeys::HotkeyCount; ++i)
     {
-        int iIndex = i * 2;
-        iHotKey = MAKEWORD(Data->HotKey[iIndex + 1], Data->HotKey[iIndex]);
+        int iIndex = i * Hotkeys::BytesPerHotkey;
+        iHotKey = Hotkeys::SkillNumber(Data->HotKey[iIndex], Data->HotKey[iIndex + 1]);
 
-        if (iHotKey != 0xffff)
+        // Zeros (OpenMU's default) would bind the hotkey to the first empty skill slot, which then shows
+        // the next learned skill.
+        if (Hotkeys::IsAssigned(static_cast<uint16_t>(iHotKey)))
         {
-            for (int j = 0; j < MAX_SKILLS; ++j)
+            for (int j = 0; j < MAX_SKILL_SLOTS; ++j)
             {
                 if (iHotKey == CharacterAttribute->Skill[j])
                 {
@@ -10158,6 +10322,7 @@ void ReceiveOption(const BYTE* ReceiveBuffer)
             }
         }
     }
+    SelectFirstRowSkill();
 
     UI::Options::ApplySaved((Data->GameOption & AUTOATTACK_ON) == AUTOATTACK_ON,
                             (Data->GameOption & WHISPER_SOUND_ON) == WHISPER_SOUND_ON,
@@ -10173,10 +10338,11 @@ void ReceiveOption(const BYTE* ReceiveBuffer)
     UI::Hud::SetItemHotkey(UI::Hud::ItemHotkey::W, Data->KeyQWE[1] + ITEM_POTION, byWLevel);
     UI::Hud::SetItemHotkey(UI::Hud::ItemHotkey::E, Data->KeyQWE[2] + ITEM_POTION, byELevel);
 
-    BYTE wChatListBoxSize = (Data->ChatLogBox >> 4) * 3;
-    BYTE wChatListBoxBackAlpha = Data->ChatLogBox & 0x0F;
+    const bool chatBoxRestored = UI::Options::ApplySavedChatBox(Data->ChatLogBox);
 
     UI::Hud::SetItemHotkey(UI::Hud::ItemHotkey::R, Data->KeyR + ITEM_POTION, byRLevel);
+
+    SetKeyConfigurationReceived(true, chatBoxRestored);
 }
 
 void ReceiveEventChipInfomation(const BYTE* ReceiveBuffer)
@@ -11886,27 +12052,16 @@ void ReceivePreviewPort(std::span<const BYTE> ReceiveBuffer)
                 RegisterBuff(static_cast<eBuffState>(pData2->s_BuffEffectState[j]), o);
             }
 
-            c->PositionX = pData2->m_byPosX;
-            c->PositionY = pData2->m_byPosY;
-            c->TargetX = pData2->m_byPosX;
-            c->TargetY = pData2->m_byPosY;
             c->Object.Angle[2] = Random::Rand() % 360;
 
             c->m_iDeleteTime = 150;
 
-            if (gMapManager.InBattleCastle() && c->MonsterIndex == MONSTER_CASTLE_GATE1)
+            // A castle gate shows what its buff says (Q-MN38c); the preview
+            // closes only one without buffs.
+            if (gMapManager.InBattleCastle())
             {
-                //  State
-                if (g_isCharacterBuff((&c->Object), eBuff_CastleGateIsOpen))
-                {
-                    SetAction(&c->Object, 1);
-                    battleCastle::SetCastleGate_Attribute(pData2->m_byPosX, pData2->m_byPosY, 0);
-                }
-                else if (g_isNotCharacterBuff((&c->Object)))
-                {
-                    SetAction(&c->Object, 0);
-                    battleCastle::SetCastleGate_Attribute(pData2->m_byPosX, pData2->m_byPosY, 1);
-                }
+                if (const std::optional<battleCastle::GateLooks> gate = battleCastle::GateLooksOf(*c))
+                    battleCastle::ShowGateOnArrival(*c, *gate, pData2->m_byPosX, pData2->m_byPosY, true);
             }
         }
         break;
@@ -13300,7 +13455,8 @@ bool ReceivePeriodItemList(const BYTE* pReceiveBuffer)
     }
     else
     {
-        ITEM* pItem = UI::Inventory::FindMainInventoryItem(Data->wItemSlotIndex);
+        // The main inventory or its extension.
+        ITEM* pItem = UI::Inventory::FindPlayerItem(Data->wItemSlotIndex);
 
         if (pItem == nullptr)
             return false;
@@ -13632,7 +13788,7 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             Receive_Master_LevelGetSkill(ReceiveBuffer);
             break;
         case 0x53:
-            Receive_Master_SetSkillList(reinterpret_cast<const PMSG_MASTER_SKILL_LIST_SEND*>(ReceiveBuffer));
+            Receive_Master_SetSkillList(std::span<const BYTE>(ReceiveBuffer, static_cast<std::size_t>(Size)));
             break;
         }
         break;
@@ -13769,7 +13925,7 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
         ReceiveMagicFinish(ReceiveBuffer);
         break;
     case 0x07: // setmagicstatus
-        ReceiveSkillStatus(ReceiveBuffer);
+        ReceiveSkillStatus(std::span<const BYTE>(ReceiveBuffer, static_cast<std::size_t>(Size)));
         break;
     // case 0x16://die character(exp)
     //     if (!ReceiveDieExp(ReceiveBuffer, bEncrypted))
@@ -13943,18 +14099,23 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
         ReceiveGuildAssign(ReceiveBuffer);
         break;
     case 0xE5:
-        ReceiveGuildRelationShip(ReceiveBuffer);
+        ReceiveGuildRelationShip(received_span);
         break;
     case 0xE6:
-        ReceiveGuildRelationShipResult(ReceiveBuffer);
+        ReceiveGuildRelationShipResult(received_span);
         break;
     case 0xEB:
     {
-        auto Data = (LPPHEADER_DEFAULT_SUBCODE)ReceiveBuffer;
-        switch (Data->SubCode)
+        constexpr std::size_t SubCodeOffset = 3;
+        if (received_span.size() <= SubCodeOffset)
+        {
+            mu::log::Get("network")->warn("NET: EB packet without a subcode dropped");
+            break;
+        }
+        switch (received_span[SubCodeOffset])
         {
         case 0x01:
-            ReceiveBanUnionGuildResult(ReceiveBuffer);
+            ReceiveBanUnionGuildResult(received_span);
             break;
         }
     }
@@ -14000,6 +14161,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
         break;
     case 0x87:
         ReceiveMixExit(ReceiveBuffer);
+        break;
+    case 0x88:
+        ReceiveMixPreview(received_span);
         break;
     case 0x8E:
     {
@@ -14071,12 +14235,43 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
         break;
     case 0xF5:
     {
-        // The chat commands which are available to this player. It's only sent
-        // by servers which know the request, so an unknown sub code is no error.
+        // Messages of OpenMU for the open source client, so an unknown sub code is no error.
         const auto subcode = bIsC1C3 ? ReceiveBuffer[3] : ReceiveBuffer[4];
         if (subcode == 0x01)
         {
+            // The chat commands which are available to this player.
             GameLogic::Commands::Catalog().AddFromPacket(ReceiveBuffer, Size);
+        }
+        else if (subcode == 0x09)
+        {
+            // The warp list of the server, which replaces the one of the data files until the next connection.
+            if (const auto warps = GameLogic::Warps::ReadServerWarpList(ReceiveBuffer, Size))
+            {
+                SEASON3B::CMoveCommandData::GetInstance()->ApplyServerWarpList(*warps);
+            }
+            else
+            {
+                g_ConsoleDebug->Write(MCD_RECEIVE, L"Recv [0xF5][0x09] (too short: %d bytes)", Size);
+            }
+        }
+        else if (subcode == 0x0B)
+        {
+            // The minimum master level and resets of the warps of the server's list, right after it.
+            if (const auto requirements = GameLogic::Warps::ReadServerWarpRequirements(ReceiveBuffer, Size))
+            {
+                SEASON3B::CMoveCommandData::GetInstance()->ApplyServerWarpRequirements(*requirements);
+            }
+            else
+            {
+                g_ConsoleDebug->Write(MCD_RECEIVE, L"Recv [0xF5][0x0B] (too short: %d bytes)", Size);
+            }
+        }
+        else if (subcode == 0x0D && bIsC1C3 && Size >= 8)
+        {
+            // The answer to a round trip request of the ping: the token the request carried.
+            const uint32_t token = ReceiveBuffer[4] | (ReceiveBuffer[5] << 8) | (ReceiveBuffer[6] << 16) |
+                                   (static_cast<uint32_t>(ReceiveBuffer[7]) << 24);
+            Network::Ping().Answered(token, Network::RoundTripMeter::Clock::now());
         }
         else
         {
@@ -14914,6 +15109,12 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
 
 void ProcessPacketCallback(const PacketInfo* Packet)
 {
+    if (Packet->Event != Network::ConnectionEvent::None)
+    {
+        Connection::ApplyQueuedEvent(Packet->ConnectionHandle, Packet->Event);
+        return;
+    }
+
     // By the id, not the live handle: what a server sent right before it closed the
     // connection (e.g. why it closed it) still counts.
     if (SocketClient == nullptr || Packet->ConnectionHandle != SocketClient->GetId())
@@ -15075,7 +15276,7 @@ bool CheckExceptionBuff(eBuffState buff, OBJECT* o, bool iserase)
     return true;
 }
 
-void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
+void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o)
 {
     if (o && o == &Hero->Object)
     {
@@ -15087,8 +15288,6 @@ void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
         case eBuff_Hellowin4:
         case eBuff_Hellowin5:
         {
-            g_RegisterBuffTime(buff, bufftime);
-
             if (buff == eBuff_Hellowin2)
             {
                 CharacterMachine->CalculateDamage();
@@ -15097,31 +15296,6 @@ void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
             {
                 CharacterMachine->CalculateDefense();
             }
-        }
-        break;
-        case eBuff_PcRoomSeal1:
-        case eBuff_PcRoomSeal2:
-        case eBuff_PcRoomSeal3:
-        {
-            g_RegisterBuffTime(buff, bufftime);
-        }
-        break;
-        case eBuff_Seal1:
-        case eBuff_Seal2:
-        case eBuff_Seal3:
-        case eBuff_Seal4:
-        case eBuff_Seal_HpRecovery:
-        case eBuff_Seal_MpRecovery:
-        case eBuff_GuardCharm:
-        case eBuff_ItemGuardCharm:
-        case eBuff_AscensionSealMaster:
-        case eBuff_WealthSealMaster:
-        case eBuff_NewWealthSeal:
-        case eBuff_AG_Addition:
-        case eBuff_SD_Addition:
-        case eBuff_PartyExpBonus:
-        {
-            g_RegisterBuffTime(buff, bufftime);
         }
         break;
         case eBuff_EliteScroll1:
@@ -15134,8 +15308,6 @@ void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
         case eBuff_Scroll_Strengthen:
         case eBuff_Scroll_Healing:
         {
-            g_RegisterBuffTime(buff, bufftime);
-
             if (buff == eBuff_EliteScroll2)
             {
                 CharacterMachine->CalculateDefense();
@@ -15156,8 +15328,6 @@ void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
         case eBuff_SecretPotion4:
         case eBuff_SecretPotion5:
         {
-            g_RegisterBuffTime(buff, bufftime);
-
             CharacterMachine->CalculateAll();
         }
         break;
@@ -15165,8 +15335,6 @@ void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
         case eBuff_CherryBlossom_RiceCake:
         case eBuff_CherryBlossom_Petal:
         {
-            g_RegisterBuffTime(buff, bufftime);
-
             if (buff == eBuff_CherryBlossom_Petal)
             {
                 CharacterMachine->CalculateDamage();
@@ -15175,8 +15343,6 @@ void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
         break;
         case eBuff_SwellOfMagicPower:
         {
-            g_RegisterBuffTime(buff, bufftime);
-
             if (buff == eBuff_SwellOfMagicPower)
             {
                 CharacterMachine->CalculateMagicDamage();
@@ -15191,8 +15357,6 @@ void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
         case eBuff_QuickOfSanta:
         case eBuff_LuckOfSanta:
         {
-            g_RegisterBuffTime(buff, bufftime);
-
             wchar_t _Temp[64] = {
                 0,
             };
@@ -15249,11 +15413,6 @@ void InsertBuffLogicalEffect(eBuffState buff, OBJECT* o, const int bufftime)
             UI::Windows::Show(mu::ui::window::INTERFACE_DUELWATCH_USERLIST);
         }
         break;
-        case eBuff_HonorOfGladiator:
-        {
-            g_RegisterBuffTime(buff, bufftime);
-        }
-        break;
         default:
             break;
         }
@@ -15272,8 +15431,6 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
         case eBuff_Hellowin4:
         case eBuff_Hellowin5:
         {
-            g_UnRegisterBuffTime(buff);
-
             if (buff == eBuff_Hellowin2)
             {
                 int iBaseClass = gCharacterManager.GetBaseClass(Hero->Class);
@@ -15293,31 +15450,6 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
             }
         }
         break;
-        case eBuff_PcRoomSeal1:
-        case eBuff_PcRoomSeal2:
-        case eBuff_PcRoomSeal3:
-        {
-            g_UnRegisterBuffTime(buff);
-        }
-        break;
-        case eBuff_Seal1:
-        case eBuff_Seal2:
-        case eBuff_Seal3:
-        case eBuff_Seal4:
-        case eBuff_Seal_HpRecovery:
-        case eBuff_Seal_MpRecovery:
-        case eBuff_GuardCharm:
-        case eBuff_ItemGuardCharm:
-        case eBuff_AscensionSealMaster:
-        case eBuff_WealthSealMaster:
-        case eBuff_NewWealthSeal:
-        case eBuff_AG_Addition:
-        case eBuff_SD_Addition:
-        case eBuff_PartyExpBonus:
-        {
-            g_UnRegisterBuffTime(buff);
-        }
-        break;
         case eBuff_EliteScroll1:
         case eBuff_EliteScroll2:
         case eBuff_EliteScroll3:
@@ -15328,8 +15460,6 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
         case eBuff_Scroll_Strengthen:
         case eBuff_Scroll_Healing:
         {
-            g_UnRegisterBuffTime(buff);
-
             if (buff == eBuff_EliteScroll2)
             {
                 CharacterMachine->CalculateDefense();
@@ -15350,8 +15480,6 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
         case eBuff_SecretPotion4:
         case eBuff_SecretPotion5:
         {
-            g_UnRegisterBuffTime(buff);
-
             CharacterMachine->CalculateAll();
         }
         break;
@@ -15359,8 +15487,6 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
         case eBuff_CherryBlossom_RiceCake:
         case eBuff_CherryBlossom_Petal:
         {
-            g_UnRegisterBuffTime(buff);
-
             if (buff == eBuff_CherryBlossom_Petal)
             {
                 CharacterMachine->CalculateDamage();
@@ -15369,8 +15495,6 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
         break;
         case eBuff_SwellOfMagicPower:
         {
-            g_UnRegisterBuffTime(buff);
-
             CharacterMachine->CalculateMagicDamage();
         }
         break;
@@ -15382,8 +15506,6 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
         case eBuff_QuickOfSanta:
         case eBuff_LuckOfSanta:
         {
-            g_UnRegisterBuffTime(buff);
-
             if (buff == eBuff_BlessingOfXmax)
             {
                 CharacterMachine->CalculateDamage();
@@ -15407,20 +15529,29 @@ void ClearBuffLogicalEffect(eBuffState buff, OBJECT* o)
             UI::Windows::Show(mu::ui::window::INTERFACE_BUFF_WINDOW);
         }
         break;
-        case eBuff_HonorOfGladiator:
-        {
-            g_UnRegisterBuffTime(buff);
-        }
-        break;
         default:
             break;
         }
     }
 }
 
+// The light of a version of Increase Health or Increase Block (Buffs.json families) is its base buff's.
+static eBuffState PartyBuffLight(eBuffState buff)
+{
+    if (GameLogic::Buffs::IsIncreaseHealth(buff))
+    {
+        return eBuff_Hp_up_Ourforces;
+    }
+    if (GameLogic::Buffs::IsIncreaseBlock(buff))
+    {
+        return eBuff_Def_up_Ourforces;
+    }
+    return buff;
+}
+
 void InsertBuffPhysicalEffect(eBuffState buff, OBJECT* o)
 {
-    switch (buff)
+    switch (PartyBuffLight(buff))
     {
     case eBuff_CursedTempleProdection:
     {
@@ -15533,22 +15664,9 @@ void InsertBuffPhysicalEffect(eBuffState buff, OBJECT* o)
     }
     break;
     case eDeBuff_AttackDown:
-    {
-        vec3_t vLight;
-        Vector(1.4f, 0.2f, 0.2f, vLight);
-        CreateEffect(BITMAP_SHINY + 6, o->Position, o->Angle, vLight, 1, o, -1, 0, 0, 0, 0.5f);
-        CreateEffect(BITMAP_PIN_LIGHT, o->Position, o->Angle, vLight, 1, o, -1, 0, 0, 0, 1.f);
-    }
-    break;
-
     case eDeBuff_DefenseDown:
-    {
-        vec3_t vLight;
-        Vector(0.25f, 1.0f, 0.7f, vLight);
-        CreateEffect(BITMAP_SHINY + 6, o->Position, o->Angle, vLight, 2, o, -1, 0, 0, 0, 0.5f);
-        CreateEffect(BITMAP_PIN_LIGHT, o->Position, o->Angle, vLight, 2, o, -1, 0, 0, 0, 1.f);
-    }
-    break;
+        Render::Effects::StatDownDebuffLights::Create(o, buff);
+        break;
     case eBuff_Berserker:
     {
         vec3_t vLight[2];
@@ -15640,7 +15758,7 @@ void InsertBuffPhysicalEffect(eBuffState buff, OBJECT* o)
 
 void ClearBuffPhysicalEffect(eBuffState buff, OBJECT* o)
 {
-    switch (buff)
+    switch (PartyBuffLight(buff))
     {
     case eBuff_CursedTempleProdection:
     {
@@ -15648,13 +15766,6 @@ void ClearBuffPhysicalEffect(eBuffState buff, OBJECT* o)
         {
             DeleteEffect(MODEL_CURSEDTEMPLE_PRODECTION_SKILL, o);
         }
-    }
-    break;
-
-    case eBuff_Defense:
-    {
-        DeleteJoint(MODEL_SPEARSKILL, o, 4);
-        DeleteJoint(MODEL_SPEARSKILL, o, 9);
     }
     break;
 
@@ -15679,20 +15790,11 @@ void ClearBuffPhysicalEffect(eBuffState buff, OBJECT* o)
     }
     break;
 
-    case eBuff_HelpNpc:
-    {
-        DeleteJoint(MODEL_SPEARSKILL, o, 4);
-        DeleteJoint(MODEL_SPEARSKILL, o, 9);
-    }
-    break;
-
     case eBuff_RemovalMagic:
     {
         DeleteEffect(BITMAP_LIGHT, o, 2);
         DeleteEffect(BITMAP_LIGHT, o, 1);
         DeleteEffect(BITMAP_SKULL, o, 0);
-        DeleteJoint(MODEL_SPEARSKILL, o, 4);
-        DeleteJoint(MODEL_SPEARSKILL, o, 9);
         DeleteJoint(MODEL_SPEARSKILL, o, 0);
     }
     break;
@@ -15748,13 +15850,8 @@ void ClearBuffPhysicalEffect(eBuffState buff, OBJECT* o)
     break;
 
     case eDeBuff_AttackDown:
-        DeleteEffect(BITMAP_SHINY + 6, o, 1);
-        DeleteEffect(BITMAP_PIN_LIGHT, o, 1);
-        break;
-
     case eDeBuff_DefenseDown:
-        DeleteEffect(BITMAP_SHINY + 6, o, 2);
-        DeleteEffect(BITMAP_PIN_LIGHT, o, 2);
+        Render::Effects::StatDownDebuffLights::Delete(o, buff);
         break;
     case eBuff_Berserker:
     {
@@ -15848,16 +15945,26 @@ void RegisterBuff(eBuffState buff, OBJECT* o, const int bufftime)
     if (CheckExceptionBuff(buff, o, false))
     {
         g_CharacterRegisterBuff(o, buff);
+        GameLogic::Monsters::Setup::NoteServerBuff(*o, static_cast<int>(buff), true);
+
+        if (o == &Hero->Object)
+        {
+            // Any buff of the hero keeps its time, and a new one restarts it (buffs design section 4, P1, P2). The
+            // values the server sent for an earlier activation are gone; an extended C1 07 brings the new ones.
+            g_RegisterBuffTime(buff, bufftime);
+            GameLogic::Buffs::HeroServerBuffValues().Clear(static_cast<int>(buff));
+        }
 
         if (buffclasstype != eBuffClass_Count)
         {
-            InsertBuffLogicalEffect(buff, o, bufftime);
+            InsertBuffLogicalEffect(buff, o);
         }
     }
 }
 
 void UnRegisterBuff(eBuffState buff, OBJECT* o)
 {
+    GameLogic::Monsters::Setup::NoteServerBuff(*o, static_cast<int>(buff), false);
     eBuffClass buffclasstype = g_IsBuffClass(buff);
 
     if (buffclasstype != eBuffClass_Count)
@@ -15868,6 +15975,12 @@ void UnRegisterBuff(eBuffState buff, OBJECT* o)
     if (CheckExceptionBuff(buff, o, true))
     {
         g_CharacterUnRegisterBuff(o, buff);
+
+        if (o == &Hero->Object)
+        {
+            g_UnRegisterBuffTime(buff);
+            GameLogic::Buffs::HeroServerBuffValues().Clear(static_cast<int>(buff));
+        }
 
         if (buffclasstype != eBuffClass_Count)
         {

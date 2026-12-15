@@ -2,9 +2,10 @@
 
 #ifdef _EDITOR
 
-#include "ItemEffectsRoot.h"
+#include "BoneMarks.h"
+#include "LookEdits.h"
 #include "LookParts.h"
-#include "RenderStylesRoot.h"
+#include "LooksRoot.h"
 
 #include "../MuEditor/UI/Common/NamedTree.h"
 #include "../MuEditor/UI/ItemTools/ItemModelPreview.h"
@@ -19,7 +20,7 @@
 #include <vector>
 
 // The Style Editor (design L18 to L20, L24, L31, L35): Windows > Style Editor, built like the Colors window. A tree
-// with the roots Render styles and Item effects and the user's folders; each look with how many items use it, "(code)"
+// with the roots Render styles and Effects and the user's folders; each look with how many items use it, "(code)"
 // for one still in code, which can be looked at but not changed. The picked look of Data/Effects/RenderStyles.json
 // shows the parts of the item picked in the item tools, each with the effects on it, after a row for the look's base
 // (the item's own texture) and one for every part; a part is picked in the list or by a click on it in the preview, Add
@@ -32,6 +33,19 @@
 // moving, an eye per effect or layer (for the edited one) and "Draw as: doppelganger". Apply asks what the change is
 // for (L36): all the items that use the look, which it lists (D26), only the picked item (as a copy of the look) or a
 // new item. The changes are item edits (L39): one undo history with the item tools, and Save Items writes the file.
+namespace MuEditor::Looks
+{
+// A look ForItem made for the preview, kept with what it was made from, so it is made again only when that changes.
+struct ItemPreviewLook
+{
+    std::optional<Data::Looks::LookDefinition> from;
+    Data::Looks::LookKind kind = Data::Looks::LookKind::RenderStyle;
+    int itemType = -1;
+    int modelsVersion = -1;
+    std::optional<Data::Looks::LookDefinition> forItem;
+};
+} // namespace MuEditor::Looks
+
 class CMuStyleEditorUI
 {
 public:
@@ -40,6 +54,8 @@ public:
     void Render(bool* open);
     // Opens the window on the render style of that name, in the file or in code, and brings it to the front.
     void ShowRenderStyle(const std::string& name);
+    // The same for an effect.
+    void ShowEffect(const std::string& name);
     // Between frames: the preview's texture can only be released then.
     void BeforeFrame()
     {
@@ -58,7 +74,8 @@ public:
     }
     // Whether the look has changes not applied yet, which stay with it while another look is picked; the tree marks
     // its row.
-    [[nodiscard]] bool HasUnappliedChanges(const std::string& name) const;
+    [[nodiscard]] bool HasUnappliedChanges(const std::string& name,
+                                           Data::Looks::LookKind kind = Data::Looks::LookKind::RenderStyle) const;
     // No draft, picked or kept, as before a look was first picked: for a test that brings looks of its own.
     void ForgetDraftsForTest();
     // The picked row of the parts list: a mesh, MuEditor::Looks::EveryPart or BasePart.
@@ -97,7 +114,12 @@ private:
     CMuStyleEditorUI();
 
     [[nodiscard]] bool IsRenderStylesPicked() const;
-    // The picked look of the file, or nullptr (a root, a folder, a look in code, an item effect).
+    // The kind of the picked root's looks, its root and the edits of its file.
+    [[nodiscard]] Data::Looks::LookKind PickedKind() const;
+    [[nodiscard]] MuEditor::Looks::LooksRoot& RootOf(Data::Looks::LookKind kind);
+    [[nodiscard]] const MuEditor::Looks::LooksRoot& RootOf(Data::Looks::LookKind kind) const;
+    [[nodiscard]] static MuEditor::Looks::LookEdits& EditsOf(Data::Looks::LookKind kind);
+    // The picked look of the file, or nullptr (a root, a folder, a look in code).
     [[nodiscard]] const Data::Looks::LookDefinition* GetPickedFileLook() const;
     void RenderFileBar();
     void RenderToolbar();
@@ -105,7 +127,7 @@ private:
     void RenderNameDialog();
     void RenderPicked();
     void RenderRoot();
-    void RenderCodeLook(const std::string& name, bool itemEffect);
+    void RenderCodeLook(const std::string& name, bool effect);
     void RenderLook(const Data::Looks::LookDefinition& look);
     void RenderApply(const Data::Looks::LookDefinition& look);
     void OpenApply(const Data::Looks::LookDefinition& look);
@@ -115,6 +137,16 @@ private:
     [[nodiscard]] std::string UnusedLookName(const std::string& base) const;
     void RenderLayers();
     void RenderLayerToolbar();
+    // An effect: its entries before the drawing in their order, the object's light, the animation speed and its
+    // things on bones (design section 7b), and the picked line's fields.
+    void RenderEffect();
+    void RenderEffectToolbar();
+    // The picked entry of the draft's things on bones, or nullptr.
+    [[nodiscard]] Data::Looks::OnBones* PickedOnBones();
+    // The marks of the item's bones over a view of the preview, and a click on one in pick mode (design L58).
+    void RenderBoneMarks(const MuEditor::Effects::EffectPreviewRequest& request, float turnDegrees,
+                         const MuEditor::Effects::EffectPreviewCamera& camera,
+                         const MuEditor::Items::CItemModelPreview::ViewOnScreen& screen);
     void RenderParts();
     void RenderPartRow(const char* label, int part, const std::vector<std::size_t>& layers);
     void RenderEffectChip(std::size_t layer, int part);
@@ -123,8 +155,8 @@ private:
     // The part rows: the meshes of the item's model, and the others the look names.
     [[nodiscard]] std::vector<MuEditor::Looks::LookPart> PartRows() const;
     void RenderChecks();
-    // The items that use the look (an item effect's with `itemEffect`), looked for again when the item models change.
-    [[nodiscard]] const std::vector<int>& UsersOf(const std::string& name, bool itemEffect);
+    // The items that use the look (an effect's with `effect`), looked for again when the item models change.
+    [[nodiscard]] const std::vector<int>& UsersOf(const std::string& name, bool effect);
     void RenderUsers(const std::vector<int>& users);
     void RenderPreview(const Data::Looks::LookDefinition* look);
     // What stands above a view of the preview: the original item's dropdown, or the view's name.
@@ -133,6 +165,8 @@ private:
     void UpdateDraft(const Data::Looks::LookDefinition& look);
     // The draft is the look again, every layer shown.
     void LoadDraft(const Data::Looks::LookDefinition& look);
+    // The picked entry's choice of Between bones, what its fields showed and a pair's start, for another entry.
+    void ForgetEntryChoice();
     // The draft of the look picked before, when it has changes not applied; its draft again when it had them.
     void KeepDraft();
     [[nodiscard]] bool TakeKeptDraft(const std::string& name);
@@ -147,8 +181,8 @@ private:
     void Apply();
     void ApplyCopy(ApplyTo to, const std::string& copyName, int itemType, int newItemType, const std::string& itemName);
 
-    MuEditor::Looks::RenderStylesRoot m_renderStyles;
-    MuEditor::Looks::ItemEffectsRoot m_itemEffects;
+    MuEditor::Looks::LooksRoot m_renderStyles{Data::Looks::LookKind::RenderStyle};
+    MuEditor::Looks::LooksRoot m_effects{Data::Looks::LookKind::Effect};
     MuEditor::NamedTree m_tree;
     MuEditor::Items::CItemModelPreview m_preview;
 
@@ -156,8 +190,9 @@ private:
     Data::Looks::LookDefinition m_draft;
     Data::Looks::LookDefinition m_draftLoaded;
     std::string m_draftOf;
+    Data::Looks::LookKind m_draftKind = Data::Looks::LookKind::RenderStyle;
     int m_draftVersion = -1;
-    // The drafts with changes not applied of the looks picked before, by name.
+    // The drafts with changes not applied of the looks picked before, by kind and name (DraftKey).
     struct KeptDraft
     {
         Data::Looks::LookDefinition draft;
@@ -170,7 +205,7 @@ private:
     struct LookUsers
     {
         std::string name;
-        bool itemEffect = false;
+        bool effect = false;
         int modelsVersion = -1;
         std::vector<int> items;
     };
@@ -180,6 +215,9 @@ private:
     // The layers the preview leaves out (the eyes), by layer: 1 for one left out. As many as the draft's layers: they
     // change together (LoadDraft, InsertLayer, RemoveLayer, SwapLayers).
     std::vector<std::uint8_t> m_hiddenLayers;
+    // The looks the preview draws as the picked item has them: as applied and as edited.
+    MuEditor::Looks::ItemPreviewLook m_appliedForItem;
+    MuEditor::Looks::ItemPreviewLook m_editedForItem;
     bool m_showLayers = false;
     bool m_allFields = false;
     int m_part = MuEditor::Looks::EveryPart;
@@ -188,8 +226,26 @@ private:
     // The problems of the draft, as checked last, and what they were checked for.
     std::vector<Data::Items::ItemDataIssue> m_draftIssues;
     Data::Looks::LookDefinition m_checkedDraft;
+    Data::Looks::LookKind m_checkedKind = Data::Looks::LookKind::RenderStyle;
     int m_checkedModels = -1;
     bool m_checked = false;
+
+    // The bones of the previewed item (design L58): "Show bones", the pick mode, the start of a pair being picked,
+    // and what the fields of the picked entry of things on bones showed in the last frame.
+    bool m_showBones = false;
+    bool m_pickBones = false;
+    std::optional<int> m_pairFrom;
+    bool m_entryBetween = false;
+    // Between bones chosen for the picked entry before its first pair; another entry picked, added, copied or removed,
+    // or another draft, forgets it (ForgetEntryChoice), a move keeps it.
+    bool m_betweenChosen = false;
+    std::optional<int> m_pointedBone;
+    // The last pick, taken back when its click was the first of a double click (which puts the view back).
+    MuEditor::Looks::BoneMarks::PickTakeBack m_pickTakeBack;
+    // The bones a view shows, reused by each view and frame.
+    std::vector<MuEditor::Looks::BoneMarks::ShownBone> m_shownBones;
+    // The last view's item had no bones of its own (armor) while marks were asked for.
+    bool m_noBones = false;
 
     bool m_stopTime = false;
     float m_seconds = 0.0f;
@@ -211,5 +267,21 @@ private:
 };
 
 #define g_MuStyleEditorUI CMuStyleEditorUI::GetInstance()
+
+namespace MuEditor::Looks
+{
+// The look as the item of that type draws it in the game, for the preview: with the item's values when the item names
+// the look and sets values of it (design L12); nullopt when it draws the look as the look has it.
+std::optional<Data::Looks::LookDefinition> ForItem(const Data::Looks::LookDefinition& look, Data::Looks::LookKind kind,
+                                                   int itemType);
+// ForItem, kept in `kept` while the look, its kind, the item and the item models are the same; the textures the made
+// look names are found when it is made. nullptr when the item draws the look as the look has it.
+const Data::Looks::LookDefinition* ForItemKept(ItemPreviewLook& kept, const Data::Looks::LookDefinition& look,
+                                               Data::Looks::LookKind kind, int itemType);
+// The look without the layers whose eye is off (`hidden` non-zero), all else as it is: Only when, Not for, Draws alone,
+// the item values.
+Data::Looks::LookDefinition WithoutHiddenLayers(const Data::Looks::LookDefinition& look,
+                                                const std::vector<std::uint8_t>& hidden);
+} // namespace MuEditor::Looks
 
 #endif // _EDITOR

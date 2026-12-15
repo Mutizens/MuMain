@@ -3,10 +3,11 @@
 The client has two looks. **Classic** (the default) draws the game as it
 always looked. **Enhanced** is a preset that switches on five rendering
 features and 4x multisample anti-aliasing together. The values of the Enhanced
-preset ship with the client in two data files, and every piece of it can be
-tuned there, also per map, without touching the code (see "Tuning the Enhanced
-preset" below). Players can also tune its strengths for themselves in the
-options window, without editing those files (see "Tuning it yourself").
+preset ship with the client in one data file, `Data/Render/Look.json`, and
+every piece of it can be tuned there, also per map, without touching the code
+(see "Tuning the Enhanced preset" below). Players can also tune its strengths
+for themselves in the options window, without editing that file (see "Tuning
+it yourself").
 
 | Feature | What it does | Guide |
 |---|---|---|
@@ -16,6 +17,8 @@ options window, without editing those files (see "Tuning it yourself").
 | Light mood | darker baked map light, so the light sources stand out | [light-mood.md](light-mood.md) |
 | Post-processing | bloom around light effects and per-map colour grading | [post-processing.md](post-processing.md) |
 | Anti-aliasing | multisampled edges (4 samples, or what `Antialiasing` asks for), alpha-to-coverage for cut-out foliage and fences | — |
+| Edge smoothing (optional) | FXAA over the processed scene, before the interface: smooths what multisampling misses (shimmer on highlights, rim light, fine texture); off unless the player ticks it | [post-processing.md](post-processing.md#edge-smoothing) |
+| Render scale and sharpening (optional) | The 3D scene drawn at 50 to 100 percent of the window's size and upscaled to it (FSR 1), and sharpened; the interface stays at the window's size. 100 percent and no sharpening unless the player chooses | [post-processing.md](post-processing.md#render-scale-and-sharpening) |
 
 ## Choosing the look
 
@@ -31,6 +34,9 @@ options window, without editing those files (see "Tuning it yourself").
   |---|---|---|
   | `Look` | `Enhanced` or `Classic` | `Classic` |
   | `Antialiasing` | samples of the Enhanced look: `0` (off), `2`, `4` or `8` | `4` |
+  | `EdgeSmoothing` | `1` adds edge smoothing (FXAA) to the Enhanced look, with or without multisampling | `0` |
+  | `RenderScale` | the Enhanced look's 3D scene in percent of the window's size, `50` to `100`, upscaled to it | `100` |
+  | `Sharpness` | sharpening of the Enhanced look's 3D scene, `0` (none) to `100` | `0` |
   | `Anisotropy` | maximum anisotropic filtering, clamped to the GPU | `8` |
   | `EnhancedLighting`, `DynamicLights`, `Sunlight`, `LightMood`, `PostProcessing` | `0` switches that feature of Enhanced off; Classic ignores them | `1` |
 
@@ -39,8 +45,12 @@ options window, without editing those files (see "Tuning it yourself").
   anti-aliasing whatever `Antialiasing` says; Enhanced uses its count, lowered
   to what the GPU supports. The options window's Anti-aliasing row, or
   `$msaa off|2|4|8` in the chat box, changes and saves the count (on a slow GPU,
-  Off keeps Enhanced without anti-aliasing). The Anisotropic filtering row sets
-  `Anisotropy`.
+  Off keeps Enhanced without anti-aliasing). The Edge smoothing (FXAA) row, or
+  `$fxaa on|off`, changes and saves `EdgeSmoothing`; Classic renders without it.
+  The Render scale and Sharpness rows, or `$renderscale <50-100>` and
+  `$sharpness <0-100>`, change and save `RenderScale` and `Sharpness`; Classic
+  renders at the window's size without sharpening.
+  The Anisotropic filtering row sets `Anisotropy`.
   The anisotropy level applies to every texture with mip levels: world
   textures in Enhanced, and upscaled textures (an optional asset pack) in both
   looks, because they are always drawn smaller than they are stored.
@@ -54,7 +64,7 @@ Under each of the five rows below "Enhanced graphics" (Enhanced lighting,
 Dynamic lights, Sunlight, Darker map light, Bloom and colour grading), the options
 window has that feature's own sliders. Clicking a row's name or its arrow opens
 or closes them; only the checkbox switches the feature. All five start closed,
-and the specialist sliders of a group wait under its own "More settings".
+and the specialist sliders of a group wait under its own "Advanced": the sliders that change the look itself rather than how strong an effect is (see "What the player's controls are").
 
 Each slider shows its name, its current value with its unit, its smallest and
 largest value, whether it uses the shipped settings ("Defaults"), is your own
@@ -68,39 +78,39 @@ window.
 
 | Group | Slider | Value | Range | Step | Default | Where |
 |---|---|---|---|---|---|---|
-| Enhanced lighting | Directional light | `lighting.diffuse.scale` | 0–2 | 0.05 | 1 | common |
-| Enhanced lighting | Rim intensity | `lighting.rim.strength` | 0–1 | 0.05 | 0.4 | common |
-| Enhanced lighting | Metallic shine | `lighting.specular.scale` | 0–2 | 0.05 | 0.8 | common |
-| Enhanced lighting | Ambient fill | `lighting.diffuse.ambient` | 0–1 | 0.05 | 0.3 | More settings |
-| Enhanced lighting | Minimum light | `lighting.diffuse.floor` | 0–1 | 0.05 | 0.15 | More settings |
-| Enhanced lighting | Highlight knee | `lighting.highlightKnee` | 0.5–0.9 | 0.01 | 0.8 | More settings |
-| Enhanced lighting | Rim concentration | `lighting.rim.power` | 1–8 | 0.1 | 3 | More settings |
-| Enhanced lighting | Shine concentration | `lighting.specular.power` | 4–128 | 1 | 32 | More settings |
+| Enhanced lighting | Directional light | `lighting.diffuse.scale` | 0–2 | 0.05 | 1 | Advanced |
+| Enhanced lighting | Rim intensity | `lighting.rim.strength` | 0–1 | 0.05 | 0.4 | Advanced |
+| Enhanced lighting | Metallic shine | `lighting.specular.scale` | 0–2 | 0.05 | 0.8 | Advanced |
+| Enhanced lighting | Ambient fill | `lighting.diffuse.ambient` | 0–1 | 0.05 | 0.3 | Advanced |
+| Enhanced lighting | Minimum light | `lighting.diffuse.floor` | 0–1 | 0.05 | 0.15 | Advanced |
+| Enhanced lighting | Highlight knee | `lighting.highlightKnee` | 0.5–0.9 | 0.01 | 0.8 | Advanced |
+| Enhanced lighting | Rim concentration | `lighting.rim.power` | 1–8 | 0.1 | 3 | Advanced |
+| Enhanced lighting | Shine concentration | `lighting.specular.power` | 4–128 | 1 | 32 | Advanced |
 | Dynamic lights | Skill intensity | `dynamic.effectGain` | 0–4× | 0.1× | 0.5× | common |
-| Dynamic lights | Skill radius | `dynamic.effectRange` | 0.5–4× | 0.1× | 2× | common |
+| Dynamic lights | Skill radius | `dynamic.effectRange` | 0.5–4× | 0.1× | 2× | Advanced |
 | Dynamic lights | Skill fade | `dynamic.effectFade` | 0–2 s | 0.05 s | 0.5 s | common |
-| Dynamic lights | Overlapping-light cap | `dynamic.effectCap` | 0–8 | 0.1 | 2.5 | common |
+| Dynamic lights | Overlapping-light cap | `dynamic.effectCap` | 0–8 | 0.1 | 2.5 | Advanced |
 | Dynamic lights | Shadow darkness | `dynamic.shadowOpacity` | 0–100 % | 5 % | 60 % | common |
 | Dynamic lights | Light shadows | `dynamic.shadowLights` | 0–4 | 1 | 1 (indoors 2) | common |
-| Dynamic lights | Light wrap | `dynamic.wrap` | 0–0.5 | 0.05 | 0.3 | More settings |
-| Dynamic lights | Map-light smoothing | `dynamic.mapSmoothing` | 0–2 s | 0.05 s | 0.5 s | More settings |
-| Dynamic lights | Maximum skill radius | `dynamic.effectRangeMax` | 0–16 cells | 1 cell | 8 cells | More settings |
+| Dynamic lights | Light wrap | `dynamic.wrap` | 0–0.5 | 0.05 | 0.3 | Advanced |
+| Dynamic lights | Map-light smoothing | `dynamic.mapSmoothing` | 0–2 s | 0.05 s | 0.5 s | Advanced |
+| Dynamic lights | Maximum skill radius | `dynamic.effectRangeMax` | 0–16 cells | 1 cell | 8 cells | Advanced |
 | Sunlight | Sun shadows | `sun.shadow` | 0–100 % | 5 % | 100 % | common |
-| Sunlight | Sun shadow softness | `sun.softness` | 0–2 | 0.1 | 1 | More settings |
-| Sunlight | Sun shadow resolution | `sun.resolution` | 1024–4096 | 1024 | 2048 | More settings |
-| Sunlight | Flat sun shadow | `dynamic.flatSunShadow` | 0–100 % | 5 % | 100 % (0 indoors) | More settings |
+| Sunlight | Sun shadow softness | `sun.softness` | 0–2 | 0.1 | 1 | Advanced |
+| Sunlight | Sun shadow resolution | `sun.resolution` | 1024–4096 | 1024 | 2048 | common |
+| Sunlight | Flat sun shadow | `dynamic.flatSunShadow` | 0–100 % | 5 % | 100 % (0 indoors) | Advanced |
 | Sunlight | Cloud shadows | `clouds.strength` | 0–100 % | 5 % | 35 % | common |
-| Sunlight | Cloud size | `clouds.scale` | 500–10000 | 250 | 3000 | More settings |
-| Sunlight | Cloud speed | `clouds.speed` | 0–300 | 5 | 40 | More settings |
-| Sunlight | Cloud cover | `clouds.cover` | 0–100 % | 5 % | 45 % | More settings |
-| Sunlight | Sky-blue shade | `sky.fill` | 0–100 % | 5 % | 50 % | common |
-| Sunlight | Rim light follows the sun | `lighting.rim.sunFollow` | 0–100 % | 5 % | 100 % | More settings |
+| Sunlight | Cloud size | `clouds.scale` | 500–10000 | 250 | 3000 | Advanced |
+| Sunlight | Cloud speed | `clouds.speed` | 0–300 | 5 | 40 | Advanced |
+| Sunlight | Cloud cover | `clouds.cover` | 0–100 % | 5 % | 45 % | Advanced |
+| Sunlight | Sky-blue shade | `sky.fill` | 0–100 % | 5 % | 50 % | Advanced |
+| Sunlight | Rim light follows the sun | `lighting.rim.sunFollow` | 0–100 % | 5 % | 100 % | Advanced |
 | Darker map light | Mood strength | `mood.strengthPercent` | 0–100 % | 1 % | 100 % | common |
 | Bloom and colour grading | Bloom intensity | `bloom.strength` | 0–2 | 0.05 | 1 (Icarus 0.3) | common |
-| Bloom and colour grading | Bloom spread | `bloom.levelFalloff` | 0.25–1 | 0.05 | 0.6 | common |
+| Bloom and colour grading | Bloom spread | `bloom.levelFalloff` | 0.25–1 | 0.05 | 0.6 | Advanced |
 | Bloom and colour grading | Colour grading strength | `grading.strength` | 0–100 % | 1 % | 100 % | common |
 | Bloom and colour grading | Contact shadows | `ao.strength` | 0–2 | 0.05 | 0.8 | common |
-| Bloom and colour grading | Contact shadow reach | `ao.radius` | 10–300 | 5 | 60 | common |
+| Bloom and colour grading | Contact shadow reach | `ao.radius` | 10–300 | 5 | 60 | Advanced |
 
 The defaults are the shipped look profile's (and each map's own, where it has
 one); they are defaults, not a promise that every combination of extremes looks
@@ -156,8 +166,7 @@ not a number or one outside its range is ignored on its own, with a warning in
 the `render` log; the other lines still apply. The section is written through
 a temporary file that replaces `config.ini` only when it is complete: if the
 save fails, the window says that the change is shown but not saved, and
-`config.ini` keeps what it had. Your tuning never changes `Data/Render/Look.json`
-or `Data/Maps/LightMood.json`.
+`config.ini` keeps what it had. Your tuning never changes `Data/Render/Look.json`.
 
 ## Tuning the Enhanced preset
 
@@ -169,36 +178,81 @@ its look is fixed in the code. To change how Enhanced looks:
 | model lighting (diffuse curve, rim, specular, highlight roll-off) | `lighting.*` in `Data/Render/Look.json` | below |
 | how candles, fires and spells light models | `dynamic.*` in `Data/Render/Look.json` | below |
 | bloom and colour grading | `bloom.*`, `grading.*` in `Data/Render/Look.json`; grading tables in `Data/Grading/` | [post-processing.md](post-processing.md) |
-| how dark each map's baked light is | `Data/Maps/LightMood.json` | [light-mood.md](light-mood.md) |
+| how dark each map's baked light is | `mood.*` in `Data/Render/Look.json` | [light-mood.md](light-mood.md) |
 | which armour shines | `material.specular` in the item-model JSON (`Data/Items/Models/`) | below |
 
 Every value can be set for the whole game or for one map; a player's own
 value (see "Tuning it yourself") then applies over it. Developer builds
-change any value live and save it back to the files (`$look set`, `$look
-save`, or the DevEditor's Look panel; see "Developer commands"), so a change
+change any value live and save it back to the file (`$look set`, `$look
+save`, or the editor's Graphics Look window; see "Developer commands"), so a change
 can be judged in the game before it is kept. A server or a player who wants a
 different Enhanced ships different data files; the code stays the same.
 
 ## The Enhanced values: `Data/Render/Look.json`
 
-The look profile holds the tuning values of the features; the light mood's
-values are in `Data/Maps/LightMood.json` ([light-mood.md](light-mood.md)).
-Classic uses neither file.
+The look profile holds the tuning values of the features and the light
+mood's values (`mood.*`, [light-mood.md](light-mood.md)). Classic doesn't use
+it.
 
 ```json
 {
-  "formatVersion": 1,
-  "default": { "bloom.strength": 1.0, "dynamic.effectCap": 2.5 },
-  "environments": { "enclosed": { "sun.shadow": 0 } },
-  "maps": [ { "world": 10, "name": "Icarus", "environment": "sky", "bloom.strength": 0.3 } ]
+  "formatVersion": 2,
+  "default": {
+    "bloom.strength": 1,
+    "mood.base": 0.6
+  },
+  "environments": {
+    "enclosed": {"sun.shadow": 0, "mood.base": 0.45},
+    "fixed": {"mood.sun": 1},
+    "sky": {"mood.background": 0.7}
+  },
+  "maps": [
+    {"maps": [1], "name": "Dungeon", "environment": "enclosed"},
+    {"maps": [10], "name": "Icarus", "environment": "sky", "bloom.strength": 0.3},
+    {"maps": [11, 12, 13, 14, 15, 16, 17, 52], "name": "Blood Castle", "environment": "fixed"}
+  ]
 }
 ```
 
-`default` applies everywhere; a map entry names its world number and
-overrides any value for that map (`name` is for the reader). A value left out
-keeps its built-in value. One value out of its range or a broken file makes
-the client log every problem once (`render` log) and use the built-in values
-for the whole file.
+- **Layers.** A value comes from the first of these that names it: the
+  map's entry, its environment, `default`, the built-in value. A player's own
+  value (see "Tuning it yourself") replaces the result, except in a
+  developer's Authoring preview (see "Developer commands").
+- **Environments** are kinds of place (see below). A map entry picks one by
+  name with `"environment"`; an environment does not list its maps.
+- **Map entries** list their maps by the number of the world the client
+  loads. That is the server's map number, except Devil Square 5–7: the server
+  sends 32, the client loads world 9 (Devil Square 1–4) and takes world 9's
+  entry, so an entry for 32 is not read. One entry holds the variants of one
+  map, such as Blood Castle 1–8, which are alike. Maps that are only alike in
+  kind share an environment, not an entry. A map is in at most one entry;
+  `name` is for the reader. Which maps are variants of one map is not checked
+  yet (the map data has no groups so far), only that every number is a map
+  from 0 to 255 and in one entry.
+- **Rules between values** are checked on the result: on the default, on each
+  environment over the default and on each map, `mood.figures` is not below
+  `mood.base`.
+- **Errors.** An unknown name, a value out of its range, a map in two entries,
+  a stage instead of a map number, an unknown environment or a broken file
+  make the client log every problem once (`render` log) and use the built-in
+  values for the whole file. Data Checks shows the same problems.
+- **Saving** (`$look save`, the Dev Editor) writes a fixed layout: the
+  default one value per line, each environment and each map entry on one
+  line, environments by name, map entries by their first map, values in the
+  order of the tables here and in [light-mood.md](light-mood.md), numbers in
+  their shortest form (`1`, not `1.0`). Saving without changes writes the
+  same file.
+- **Version 1** files still load: a version 1 `Look.json` is read together
+  with the `Data/Maps/LightMood.json` beside it, which held the mood values
+  (a `mood.*` value in a version 1 `Look.json` makes it unusable). The mood's default becomes `mood.*` values on `default`, and each map keeps
+  every mood value its entry named, even one equal to the default, so a later
+  change of the default leaves it as it was. Saving writes version 2 into
+  `Look.json` alone. Without a valid `LightMood.json` beside it, a version 1
+  `Look.json` still applies, with the Classic mood, but cannot be saved:
+  that would make the Classic mood the file's. Restore the mood file, or
+  write `Look.json` as version 2 by hand with its `mood.*` values. A
+  `LightMood.json` beside a version 2 `Look.json` is not read; Data Checks
+  warns about it ("is no longer read") so it can be deleted.
 
 | Value | Shipped | Built-in | Range | Meaning |
 |---|---|---|---|---|
@@ -245,11 +299,16 @@ own. The shipped ones:
 | Environment | What it sets | Maps |
 |---|---|---|
 | `outdoor` | nothing yet | Lorencia, Devias, Noria, Tarkan, Valley of Loren, Land of Trials, Crywolf, Elbeland, Loren Market, Karutan |
-| `outdoorDense` | nothing yet | Aida, Kanturu Ruins, Swamp of Calmness, Raklion, Vulcanus |
-| `sky` | nothing yet | Icarus |
-| `underwater` | softer sun shadows | Atlans |
-| `enclosed` | no sun shadows | Dungeon, Lost Tower, Devil Square, Chaos Castle, Kanturu Relics, Refinery Tower, Balgass Refuge, Illusion Temple, Raklion boss cave, Doppelganger, Imperial Guardian |
-| `fixed` | nothing (open air) | Arena, Blood Castle, Kalima, Barracks of Balgass, Santa Village, Duel Arena |
+| `outdoorDense` | models lit fully by the sun (`mood.sun` 1) | Aida, Kanturu Ruins, Swamp of Calmness, Raklion, Vulcanus |
+| `sky` | lighter baked light, darker background | Icarus |
+| `underwater` | softer sun shadows, lighter baked light | Atlans |
+| `enclosed` | no sun shadows, character shadows from two point lights, baked light darkened evenly | Dungeon, Lost Tower, Devil Square, Chaos Castle, Kanturu Relics, Refinery Tower, Balgass Refuge, Illusion Temple, Raklion boss cave, Doppelganger, Imperial Guardian |
+| `fixed` | models lit fully by the sun (`mood.sun` 1) | Arena, Blood Castle, Kalima, Barracks of Balgass, Santa Village, Duel Arena |
+
+A map's own entry can still differ from its environment: Aida, Raklion, Arena,
+Santa Village and Duel Arena keep the default's `mood.sun`. The file also has
+an entry for map 32 (Devil Square 5–7) with the default's `mood.sun`, but the
+client shows Devil Square 5–7 with world 9's entry (see "Map entries" above).
 
 [enhanced-look-map-environments.md](enhanced-look-map-environments.md) lists
 every map with its world number and why it has its environment.
@@ -313,29 +372,91 @@ Builds with the control socket (`ENABLE_CONTROL_SOCKET=ON`, the `-mueditor`
 and `-in-game-tests` presets) or the DevEditor have commands for tuning. Players' builds have none
 of them; there only `$look enhanced|classic` exists.
 
-Live tuning of the look profile (session only until `$look save`). A value
-changed this way wins over the player's own value of it where the change
-applies: `$look set` on every map without its own entry for that value,
-`$look set map` on the active map only. `$look reset <name>` clears the change
-in the default and the active map's entry (another map's `set map` change
-stays), `$look reset` and `$look load` clear every change; `$look show` names
-a player's value `player`. `$look save` writes the files' own values, never a
-player's:
+Live tuning of the look profile (session only until `$look save`). `$look set`
+changes the default, `$look set map` the active map's entry, so every map that
+entry lists (the reply names them; a map without an entry gets one of its
+own). `$look reset <name>` restores the default and the active map's entry
+(another map's `set map` change stays), `$look reset` and `$look load` every
+value. `$look save` writes the file's own values, never a player's.
+
+**The preview.** The client starts in the Player preview: the look as players
+see it, with your own Options values (`[EnhancedTuning]`) and light mood
+strength over the profile. The first change (`$look set`, `$look reset`, the
+Graphics Look window, its Undo) switches to the Authoring preview, and the
+render log says so: the profile as edited, without your values, so a change
+always shows. Nothing switches back to the Player preview on its own (not a
+save, a reset or a load); only `$look preview player` (or the window's **As
+players see it**) does.
+While it is on, the Options window says so above its tuning sliders, whose
+values it leaves out. `$look show` names the preview, and a player's value
+`player`:
 
 | Command | Effect |
 |---|---|
 | `$look show [<name>]` | every effective value and where it comes from (render log) |
-| `$look set [map] <name> <value>` | changes a value of the default profile, or of the current map's entry |
-| `$look reset [<name>]` | back to the values loaded from the files |
-| `$look load [<candidate>]` | loads `Data/Render/Candidates/<candidate>/Look.json` and `LightMood.json`, or the shipped files again |
-| `$look save` | writes both files |
+| `$look set [map] <name> <value>` | changes a value of the default profile, or of the current map's entry; when the entry lists several maps, the reply names them ("the entry is shared, maps … all get it") |
+| `$look reset [<name>]` | back to the values loaded from the file |
+| `$look load [<candidate>]` | loads `Data/Render/Candidates/<candidate>/Look.json` (a version 1 candidate with its `LightMood.json`; without one it shows the shipped moods and cannot be saved), or the shipped file again |
+| `$look save` | writes `Data/Render/Look.json` |
+| `$look preview authoring\|player` | the look as authored, or as players see it with your own values |
 
 Shorter forms of `$look set`: `$lighting rim <v>`, `$lighting specular <v>`,
 `$lighting diffuse <scale> <ambient> <floor>`, `$lightmood knee <k>`,
 `$dynlights wrap <w>`, `$dynlights smooth <s>`,
 `$dynlights spell <gain> <range> <fade>`, `$dynlights cap <c>`,
 `$dynlights reach <cells>`, `$dynlights shadow <opacity>`, `$dynlights shadowangle <degrees>`, `$dynlights shadowlights <n>`, `$bloom falloff <f>`, `$bloom <strength>`, `$ao <strength>`, `$ao radius <r>`, `$sun <strength>`, `$sun softness <f>`, `$sun resolution <texels>`, `$dynlights flatsun <f>`, `$clouds <strength>`, `$clouds scale <units>`, `$clouds speed <units/s>`, `$clouds cover <f>`, `$sky <f>`, `$rim sun <f>`.
-The DevEditor has the same values in its Look panel.
+
+### What the player's controls are
+
+The Options window's tuning sliders (`[EnhancedTuning]`) predate any rule on
+which values a player may set. They are sorted here by what they control, so
+that new values, such as D1's PBR values in #990 (the [linear lighting
+design](superpowers/specs/2026-11-16-linear-lighting-design.md)), are not offered to players
+just because they are look values:
+
+| Kind | Values | What a player's value is for |
+|---|---|---|
+| Quality | `sun.resolution`, `dynamic.shadowLights` | what the renderer may spend |
+| Preference | `bloom.strength`, `grading.strength`, `ao.strength`, `dynamic.effectGain`, `dynamic.effectFade`, `dynamic.shadowOpacity`, `sun.shadow`, `clouds.strength`, mood strength | how strong an effect looks to them: a bounded adjustment |
+| Art direction | `lighting.*`, `dynamic.wrap`, `dynamic.mapSmoothing`, `dynamic.effectRange`, `dynamic.effectRangeMax`, `dynamic.effectCap`, `bloom.levelFalloff`, `ao.radius`, `sun.softness`, `dynamic.flatSunShadow`, `clouds.scale`, `clouds.speed`, `clouds.cover`, `sky.fill` | the look itself; these sliders wait under each group's "Advanced", closed by default, so the Options window shows players the quality and preference sliders and the style choices (brightness, warmth, contrast) first |
+
+A new value is a player control only as Quality or Preference. Art direction
+stays in `Data/Render/Look.json`, and diagnostics are developer commands.
+
+### The Graphics Look window
+
+Editor builds edit the same file in **Windows > Graphics look** (also from the
+Dev Editor's Graphics tab and from a problem in Data Checks' **Graphics look**
+area). On the left are its scopes: the default, the environments with the
+number of maps using each, and the map entries; **Current map** selects the
+entry of the map you're on. On the right, every value of the selected scope:
+**Set here** gives the scope a value of its own, the slider changes it and
+clearing the box takes it from the layer below again, which the row names (the
+default, an environment, or built in). The game shows a slider's value while
+you drag it, and letting go makes the drag one undo step. The sun shadow's
+resolution applies only when you let go (the row says so): it makes a new
+shadow map. A value the light mood reads rebuilds the map's baked light while
+you drag, as Mood strength in Options does.
+
+- **Preview** above the scopes shows which preview is on and the map being
+  previewed: **As authored** (the Authoring preview, which every change
+  switches to) or **As players see it** (with your own Options values and light
+  mood strength; see "The preview" above).
+
+- A map entry also picks its environment. A map without an entry gets one on
+  its first change.
+- Environments are added under a name no other has, renamed (their maps keep
+  them), and removed only while no map uses them.
+- A scope that more than one map uses (an environment, or an entry the
+  variants of a map share) names its maps; its values stay off until **Edit
+  for all of them**, once per scope and session.
+- Every change goes through the profile's edit operations and is refused,
+  with the reason, when it would break a rule (mood figures below base).
+- The editor bar's Undo and Redo (and Ctrl+Z, Ctrl+Y) take changes back; a
+  `$look` change shows there as one step named `$look`. **Revert** reads the
+  file again and starts a fresh history, as `$look load` does.
+- **Save** writes `Data/Render/Look.json`, off while the file is unusable or
+  can't be saved (a version 1 file without its mood file).
 
 Feature overrides, to compare one feature on and off. They last for the
 session, are never saved, and choosing a look (checkbox, `$look`) or a
@@ -346,6 +467,6 @@ restart clears them:
 | `$texfilter on\|off`, `$lighting on\|off`, `$dynlights on\|off`, `$sun on\|off`, `$post on\|off` | one feature on or off |
 | `$lightmood on\|off\|<0-100>` | the light mood, or its strength in percent |
 
-Diagnostics: `$post view source|bloom|scene` (what feeds the bloom, the blurred
-halo, back to the scene) and `$dynlights stats` (lights the light history
+Diagnostics: `$post view source|bloom|occlusion|scene` (what feeds the bloom, the
+blurred halo, the ambient occlusion, back to the scene) and `$dynlights stats` (lights the light history
 follows, render log).

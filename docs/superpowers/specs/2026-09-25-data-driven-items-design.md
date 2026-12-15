@@ -645,7 +645,7 @@ in both repos (as separate PRs, one per repo).
 | 7 | Item sync, client side | Client | MuMain | 2, 6 | The exchange file of items and item formulas; MuEditor's Export, Import (step 1) and Update from server (step 4), the imports with a diff (section 6). The client-only fields of the item files (tags at first, `description`) are left out. |
 | B | Item sync, server side | Server | OpenMU | 7 (file format) | The item formulas as data (step 2), the read-only export endpoint (step 3) and the import page (step 5), as steps of phase 7 (section 6). |
 | 8 | Data-driven tooltips | Client | MuMain | 2, 5 | Tooltip JSON converted from the `ItemTooltip*` files; `RenderItemInfo()` reads data; tooltip editor. Moved earlier if needed. In steps (#815): an item's own texts go into its item file (`description`, D15), shared texts and layouts into a tooltip file. Steps 1–5 done (#813–#836, #863), the item cases and the class line list too (#893). Left: the code's lines and layout presets (D72, D73), the rest of the ground label colours (D70, colour groups), and the tooltip editor (#815 step 6) after phases 9 and 10; see the phase details. |
-| 9 | Item option definitions | Both | MuMain + C | 2 | Option groups in their own JSON files matching OpenMU's `ItemOptionDefinition`; exchange file and editor. Design: [item options design](2026-11-04-item-options-design.md) (draft); in two parts, 9a (format, luck, additional option, excellent, ancient bonus, editor, exchange) before phase 10 and 9b (wings, harmony, guardian, sockets, pets, the tooltip lines) after it. |
+| 9 | Item option definitions | Both | MuMain + C | 2 | Option groups in their own JSON files matching OpenMU's `ItemOptionDefinition`; exchange file and editor. Design: [item options design](2026-11-04-item-options-design.md) (draft); in two parts, 9a (format, luck, additional option, excellent, ancient bonus, editor, exchange) and 9b (wings, harmony, guardian, sockets, pets, the tooltip lines), both before phase 10 except 9a's exchange, which comes after phase 10 (changed 2026-11-20). |
 | 10 | Item sets | Both | MuMain + C | 2, 9a | Item sets in JSON matching OpenMU's `ItemSetGroup`; exchange file and editor; based on the `item-set-editor` branch. Moved earlier if needed. |
 | C | Option and set sync, server side | Server | OpenMU | 9, 10 | Admin panel import/export for the option definition and item set exchange files. |
 | 11 | Remaining item files | Both (per file) | MuMain, OpenMU as needed | 2 | `ItemAddOption`, `SocketItem`, `Mix`, `pet`, drop settings; one phase each, order decided later. |
@@ -861,7 +861,9 @@ server with original clients (after phases 6 and B).
      tooltip's stat requirements, the mix sources and two jewel checks)
      and the lucky item window's refinery; the transformation ring checks
      (`CheckChangeRing`, `CheckMoveMap`, `CheckBanMoveIcarusMap`, where a
-     ring that is not the panda or skeleton ring bans Icarus); the mana and
+     ring that is not the panda or skeleton ring bans Icarus; that rule is
+     now the Icarus warp's `notWith` in Warps.json, see docs/warp-list.md);
+     the mana and
      healing potion searches; and the items the hotkeys take
      (`GetHotKeyItemTypes`, which replaces `GetHotKeyCommonItem` and the
      ranges per key). `Check_LuckyItem`, the unused `IsLuckySetItem` and
@@ -1674,8 +1676,8 @@ types and model slots (4d2). 239 identify an item by its model slot
 - `Data/Local/<lang>/JewelOfHarmonySmelt_<lang>.bmd` lists the 85 items
   that cannot be smelted below +4. The client never loads it; `MixMgr.cpp`
   has the same list in code.
-- `BuffEffect_<lang>.bmd` links buffs to items and is loaded; the elixir
-  code lists the same link again.
+- `Data/Buffs/Buffs.json` (`BuffEffect_<lang>.bmd` before the buffs design)
+  links buffs to items; the elixir code lists the same link again.
 - The item field `skill` is empty for all scrolls and parchments;
   `GetSkillByBook` maps them in code (SK1).
 

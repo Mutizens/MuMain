@@ -14,6 +14,8 @@
 #include "Render/Textures/ZzzTexture.h"
 #include "Engine/Object/ZzzInterface.h"
 #include "Engine/Object/ZzzInventory.h"
+#include "Engine/Object/AdditionalOptionComparison.h"
+#include "Engine/Object/CompareItemResult.h"
 #include "Engine/Object/ItemOptionLines.h"
 #include "Engine/Object/ItemTooltipText.h"
 #include "Engine/Object/ItemTooltipValues.h"
@@ -39,10 +41,12 @@
 #include "GameLogic/Events/Cinematic/CDirection.h"
 #include "GameLogic/Items/ChangeRingManager.h"
 #include "GameLogic/Items/ItemCategories.h"
+#include "GameLogic/Items/PendingItemUses.h"
 #include "GameLogic/Items/ItemOptions.h"
 #include "GameLogic/Items/ItemStats.h"
 #include "GameLogic/Items/TransformationRing.h"
 #include "Render/Items/ItemDisplay.h"
+#include "Render/Items/LookDrawing.h"
 #include <chrono>
 #include <cstring>
 #include "Data/GameData/ItemData/ItemModelSlots.h"
@@ -62,6 +66,7 @@
 #include "UI/Dialogs/CustomMessageBox.h"
 #include "UI/Inventory/InventoryCtrl.h"
 #include "UI/Tooltip/LegacyTextListTooltip.h"
+#include "Engine/Object/ItemTooltipLayers.h"
 #include "UI/Scaling/UITransform.h"
 #include "UI/Inventory/MyShopInventory.h" // ShowPersonalShopItemValueDialog
 #include "GameLogic/Events/w_CursedTemple.h"
@@ -418,21 +423,24 @@ void RenderTipTextList(const int sx, const int sy, int TextNum, int Tab, int iSo
     DisableAlphaBlend();
 }
 
-void SendRequestUse(int Index, int Target, bool addPoints)
+bool SendRequestUse(int Index, int Target, bool addPoints)
 {
     if (!IsCanUseItem())
     {
         g_pSystemLogBox->AddText(I18N::Game::YouCannotUseYourItemsWhileUsingTheVaultOrWhileTrading, mu::ui::window::TYPE_ERROR_MESSAGE);
-        return;
+        return false;
     }
     if (EnableUse > 0)
     {
-        return;
+        return false;
     }
 
     EnableUse = 10;
+    // The protocol's target 0 means none: a use on another item is on an inventory item, never on an equipment slot.
+    GameLogic::Items::HeroPendingItemUses().Add(Index, Target != 0 ? std::optional<int>(Target) : std::nullopt);
     SocketClient->ToGameServer()->SendConsumeItemRequest(Index, Target, addPoints ? FruitUsage::AddPoints : FruitUsage::RemovePoints);
     g_ConsoleDebug->Write(MCD_SEND, L"0x26 [SendRequestUse(%d)]", Index);
+    return true;
 }
 
 bool SendRequestEquipmentItem(STORAGE_TYPE iSrcType, int iSrcIndex, ITEM* pItem, STORAGE_TYPE iDstType, int iDstIndex)
@@ -1070,8 +1078,8 @@ WORD CalcMaxDurability(const ITEM* ip, ITEM_ATTRIBUTE* p, int Level)
     {
         maxDurability += 20;
     }
-    else if (ip->ExcellentFlags > 0 && !GameLogic::Items::IsSecondOrThirdTierWing(ip) &&
-             !GameLogic::Items::IsDivineArchangelWeapon(ip))
+    // Excellent, not the Divine Archangel weapons. The Horn of Fenrir's byte is its kind, no excellent options.
+    else if (GameLogic::Items::HasExcellentOptions(*ip) && !GameLogic::Items::IsDivineArchangelWeapon(ip))
     {
         maxDurability += 15;
     }
@@ -1091,12 +1099,27 @@ std::optional<int> WriteDefinitionOptionLines(const ITEM& item, int slot, int te
     {
         return std::nullopt;
     }
-    const int value = GameLogic::Items::GetSlotOptionValue(item, *slotOption);
+    return WriteOptionLines(*slotOption->option, GameLogic::Items::GetSlotOptionValue(item, *slotOption), textNum,
+                            rowLimit);
+}
+
+int WriteOptionLines(const Data::Items::ItemOption& option, int value, int textNum, int rowLimit)
+{
+    Engine::Items::OptionLines::LineValues values;
+    values.value = value;
+    for (const Data::Items::ItemOptionTerm& term : option.value.per)
+    {
+        if (term.divisor > 0)
+        {
+            values.divisor = term.divisor;
+            break;
+        }
+    }
     const int lastRow = std::min(rowLimit, MaxTextListRows);
     int row = textNum;
-    for (const std::string& name : slotOption->option->texts)
+    for (const std::string& name : option.texts)
     {
-        if (row < lastRow && Engine::Items::OptionLines::Write(name, value, TextList[row], std::size(TextList[row])))
+        if (row < lastRow && Engine::Items::OptionLines::Write(name, values, TextList[row], std::size(TextList[row])))
         {
             TextListColor[row] = TEXT_COLOR_BLUE;
             TextBold[row] = false;
@@ -1106,7 +1129,7 @@ std::optional<int> WriteDefinitionOptionLines(const ITEM& item, int slot, int te
     return row - textNum;
 }
 
-void GetSpecialOptionText(int Type, wchar_t* Text, WORD Option, WORD Value, int iMana)
+void GetSpecialOptionText(wchar_t* Text, WORD Option, WORD Value, int iMana)
 {
     switch (Option)
     {
@@ -1178,10 +1201,7 @@ void GetSpecialOptionText(int Type, wchar_t* Text, WORD Option, WORD Value, int 
         mu_swprintf(Text, I18N::Game::AdditionalDefenseD, Value);
         break;
     case AT_LIFE_REGENERATION:
-        if (!(ITEM_LOCHS_FEATHER <= Type && Type <= ITEM_INVISIBILITY_CLOAK))
-        {
-            mu_swprintf(Text, I18N::Game::AutomaticHPRecoveryD, Value);
-        }
+        mu_swprintf(Text, I18N::Game::AutomaticHPRecoveryD, Value);
         break;
     case AT_IMPROVE_LIFE:
         mu_swprintf(Text, I18N::Game::IncreaseMaxHP4);
@@ -1642,7 +1662,7 @@ static std::wstring StandardItemName(const ITEM& item, int level, bool full)
     if (full && g_csItemOption.GetSetItemName(setName, item.Type, item.AncientDiscriminator))
         name = setName;
     name += ItemAttribute[item.Type].Name;
-    if (full && item.ExcellentFlags > 0)
+    if (full && GameLogic::Items::HasExcellentOptions(item))
         name = std::wstring(I18N::Game::Excellent) + L" " + name;
     if (level > 0)
         name += L" +" + std::to_wstring(level);
@@ -1656,7 +1676,7 @@ static int StandardItemNameColor(const ITEM& item, int level)
         return TEXT_COLOR_GREEN_BLUE;
     if (g_SocketItemMgr.IsSocketItem(&item))
         return TEXT_COLOR_VIOLET;
-    if (item.SpecialNum > 0 && item.ExcellentFlags > 0)
+    if (GameLogic::Items::HasExcellentOptions(item))
         return TEXT_COLOR_GREEN;
     if (level >= 7)
         return TEXT_COLOR_YELLOW;
@@ -1786,15 +1806,37 @@ enum class ItemTooltipBuild
     Lines,       // TextList, TextListColor and TextBold hold its TextNum lines
 };
 
+// Writes what the layers say about the item (ItemTooltipLayers.h).
+static void WriteItemLayerLines(const ITEM& item)
+{
+    int rowsLeft = MaxItemLayerRows;
+    for (const ItemTooltipLine& line : Engine::Items::LayerTooltipLines(item))
+    {
+        if (rowsLeft-- == 0 || TextNum >= static_cast<int>(std::size(TextList)))
+        {
+            break;
+        }
+        // An empty row would end the tooltip: it is a blank line too.
+        if (line.text.empty() || line.text == L"\n")
+        {
+            mu_swprintf(TextList[TextNum], L"\n");
+            SkipNum++;
+        }
+        else
+        {
+            mu_swprintf(TextList[TextNum], L"%.*ls", static_cast<int>(std::size(TextList[0]) - 1), line.text.c_str());
+        }
+        TextListColor[TextNum] = line.color;
+        TextBold[TextNum] = line.bold;
+        TextNum++;
+    }
+}
+
 // Writes the lines of an item's tooltip into TextList, TextListColor and TextBold (TextNum, SkipNum), without drawing
 // them; RenderItemInfo draws them.
 static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inventype, bool bItemTextListBoxUse)
 {
     if (ip->Type == -1)
-        return ItemTooltipBuild::Nothing;
-
-    // A timed item whose end time hasn't come yet shows no tooltip.
-    if (ip->bPeriodItem && !ip->bExpiredPeriod && ip->lExpireTime == 0)
         return ItemTooltipBuild::Nothing;
 
     TextNum = 0;
@@ -2164,11 +2206,6 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
     int iMana;
     for (int i = 0; i < ip->SpecialNum; i++)
     {
-        if (ITEM_SAPPHIRE_RING <= ip->Type && ITEM_SAPPHIRE_NECKLACE >= ip->Type)
-        {
-            break;
-        }
-
         if (const std::optional<int> rows = WriteDefinitionOptionLines(*ip, i, TextNum, MaxTextListRows))
         {
             TextNum += *rows;
@@ -2176,7 +2213,7 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
         }
 
         gSkillManager.GetSkillInformation(ip->Special[i], 1, NULL, &iMana, NULL);
-        GetSpecialOptionText(ip->Type, TextList[TextNum], ip->Special[i], ip->SpecialValue[i], iMana);
+        GetSpecialOptionText(TextList[TextNum], ip->Special[i], ip->SpecialValue[i], iMana);
 
         TextListColor[TextNum] = TEXT_COLOR_BLUE;
         TextBold[TextNum] = false; TextNum++;
@@ -2194,12 +2231,6 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
             mu_swprintf(TextList[TextNum], I18N::Game::DarkLordExclusiveSkill);
             TextListColor[TextNum] = TEXT_COLOR_DARKRED; TextBold[TextNum] = false; TextNum++;
         }
-        else if (ip->Special[i] == AT_IMPROVE_DAMAGE && GameLogic::Items::IsMagicSwordType(ip->Type))
-        {
-            mu_swprintf(TextList[TextNum], I18N::Game::AdditionalWizardryDmgD, ip->SpecialValue[i]);
-            TextListColor[TextNum] = TEXT_COLOR_BLUE;
-            TextBold[TextNum] = false; TextNum++;
-        }
     }
 
     // The blank row after the options.
@@ -2208,7 +2239,7 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
 
     if (ip->Type == ITEM_HORN_OF_FENRIR)
     {
-        GetSpecialOptionText(0, TextList[TextNum], AT_SKILL_PLASMA_STORM_FENRIR, 0, 0);
+        GetSpecialOptionText(TextList[TextNum], AT_SKILL_PLASMA_STORM_FENRIR, 0, 0);
         TextListColor[TextNum] = TEXT_COLOR_BLUE;
         TextBold[TextNum] = false; TextNum++; SkipNum++;
         if (ip->ExcellentFlags == 0x01)
@@ -2395,6 +2426,7 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
 
     // The expiry lines.
     writeLayoutLines(Data::Items::TooltipSection::AfterOptions);
+    WriteItemLayerLines(*ip);
 
     if (!bItemTextListBoxUse)
     {
@@ -2866,7 +2898,7 @@ void BuildGroundItemLabelDescriptor(const OBJECT* o, const ITEM* ip, GroundItemL
             AppendGroundItemLabelText(descriptor.Name, L"%ls", I18N::Game::KnightSpecificSkill);
         }
     }
-    if (ip->OptionLevel > 0)
+    if (GameLogic::Items::HasAdditionalOption(*ip))
     {
         AppendGroundItemLabelText(descriptor.Name, L"%ls", I18N::Game::Option);
     }
@@ -2977,6 +3009,46 @@ void SetItemColor(int index, ITEM* Inv, int color)
     }
 }
 
+namespace
+{
+int FindAdditionalOptionSlot(const ITEM& item)
+{
+    for (int slot = 0; slot < item.SpecialNum; ++slot)
+    {
+        switch (item.Special[slot])
+        {
+        case AT_IMPROVE_DAMAGE:
+        case AT_IMPROVE_MAGIC:
+        case AT_IMPROVE_CURSE:
+        case AT_IMPROVE_BLOCKING:
+        case AT_IMPROVE_DEFENSE:
+        case AT_LIFE_REGENERATION:
+        case AT_IMPROVE_MAX_MANA:
+        case AT_IMPROVE_MAX_AG:
+            return slot;
+        }
+    }
+
+    return item.SpecialNum;
+}
+
+int CompareItemAdditionalOptions(const ITEM& first, const ITEM& second)
+{
+    const int firstSlot = FindAdditionalOptionSlot(first);
+    const int secondSlot = FindAdditionalOptionSlot(second);
+    const bool firstHasOption = firstSlot < first.SpecialNum;
+    const bool secondHasOption = secondSlot < second.SpecialNum;
+
+    // Different options use different scales, so the copies cannot be ranked; they are not the same either.
+    if (firstHasOption && secondHasOption && first.Special[firstSlot] != second.Special[secondSlot])
+        return Engine::Items::CompareResult::OtherOptionKind;
+
+    const int firstValue = firstHasOption ? first.SpecialValue[firstSlot] : 0;
+    const int secondValue = secondHasOption ? second.SpecialValue[secondSlot] : 0;
+    return Engine::Items::CompareAdditionalOption(firstHasOption, firstValue, secondHasOption, secondValue);
+}
+} // namespace
+
 int CompareItem(ITEM item1, ITEM item2)
 {
     int equal = 0;
@@ -3038,45 +3110,7 @@ int CompareItem(ITEM item1, ITEM item2)
                 }
                 else
                 {
-                    int     Num = std::max<int>(item1.SpecialNum, item2.SpecialNum);
-                    int     addOption1 = 0;
-                    int     addOptionV1 = 0;
-                    int     addOption2 = 0;
-                    int     addOptionV2 = 0;
-                    for (int i = 0; i < Num; ++i)
-                    {
-                        switch (item1.Special[i])
-                        {
-                        case AT_IMPROVE_DAMAGE:
-                        case AT_IMPROVE_MAGIC:
-                        case AT_IMPROVE_CURSE:
-                        case AT_IMPROVE_BLOCKING:
-                        case AT_IMPROVE_DEFENSE:
-                            addOption1 = 1;
-                            addOptionV1 = item1.SpecialValue[i];
-                            break;
-                        }
-                        switch (item2.Special[i])
-                        {
-                        case AT_IMPROVE_DAMAGE:
-                        case AT_IMPROVE_MAGIC:
-                        case AT_IMPROVE_CURSE:
-                        case AT_IMPROVE_BLOCKING:
-                        case AT_IMPROVE_DEFENSE:
-                            addOption2 = 1;
-                            addOptionV2 = item2.SpecialValue[i];
-                            break;
-                        }
-                    }
-
-                    if (addOption1 < addOption2 || addOptionV1 < addOptionV2)
-                    {
-                        equal = -1;
-                    }
-                    else if (addOption1 != addOption2 && addOptionV1 != addOptionV2)
-                    {
-                        equal = 1;
-                    }
+                    equal = CompareItemAdditionalOptions(item1, item2);
                 }
             }
             if (equal == 0)
@@ -3116,7 +3150,7 @@ void AppendItemOptionKeywords(const ITEM& item, std::wstring& options)
     {
         options += I18N::Game::Skill;
     }
-    if (item.OptionLevel)
+    if (GameLogic::Items::HasAdditionalOption(item))
     {
         options += I18N::Game::Option;
     }
@@ -3162,6 +3196,8 @@ constexpr float SelectedItemTurnSpeed = 0.45f;
 void RenderObjectScreen(int Type, int ItemLevel, int excellentFlags, int ancientDiscriminator, vec3_t Target,
                         int Select, bool PickUp)
 {
+    // A look's layers can be only for the inventory.
+    const Render::Items::Looks::InventoryDrawing inventory;
     int Level = ItemLevel;
     vec3_t Direction, Position;
 
@@ -3252,6 +3288,9 @@ static void RenderItem3DAt(float sx, float sy, float Width, float Height, int Ty
 {
     // Item previews are screen-space: keep Classic texture sampling.
     const mu::ScopedScreenSpaceSampling screenSpaceSampling;
+    // The slot in window pixels, as ScreenToWorldRay maps it.
+    const mu::ScopedUiModel uiModel(sx * g_fScreenRate_x + g_fScreenOffset_x, sy * g_fScreenRate_y + g_fScreenOffset_y,
+                                    Width * g_fScreenRate_x, Height * g_fScreenRate_y);
 
     const bool Success = UI::Items::ShouldAnimatePreview(hovered, g_pPickedItem != nullptr, PickUp);
 

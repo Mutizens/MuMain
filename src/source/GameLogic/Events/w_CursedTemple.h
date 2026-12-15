@@ -28,11 +28,15 @@ namespace SEASON3A
         bool IsHolyItemPickState();
         bool IsPartyMember(DWORD selectcharacterindex);
         void ReceiveCursedTempleInfo(const BYTE* ReceiveBuffer);
+        // A new storage shows no point effect its team's points had (the
+        // spawn hook IllusionTempleStorageReset): the allied or the
+        // illusion one.
+        void HideStoragePointEffect(bool allied);
+        bool IsStoragePointEffectShown(bool allied) const;
         void ReceiveCursedTempleState(const eCursedTempleState state);
 
     public:
         bool CreateObject(OBJECT* o);
-        CHARACTER* CreateCharacters(EMonsterType iType, int iPosX, int iPosY, int iKey);
 
     public:
         bool AttackEffectMonster(CHARACTER* c, OBJECT* o, BMD* b);
@@ -49,7 +53,7 @@ namespace SEASON3A
         bool RenderObject_AfterCharacter(const OBJECT* o, DrawLook& look, BMD* b);
         bool UpdateObjectEffects(OBJECT* o, BMD* b);
         bool UpdateMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b);
-        bool RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon = 0);
+        bool RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b);
         void UpdateTempleSystemMsg(int _Value);
         void SetGaugebarEnabled(bool bFlag);
         void SetGaugebarCloseTimer();

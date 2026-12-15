@@ -1,4 +1,11 @@
 ﻿#include "stdafx.h"
+#include "Camera/CameraManager.h"
+#include "Data/DataHandler/CameraData/PlayerZoomStorage.h"
+#include "Data/GameData/CameraData/PlayerZoom.h"
+#include "Core/Platform/Quit.h"
+#include "Core/Platform/UserFolder.h"
+#include "Core/Content/ContentStore.h"
+#include "Core/Utilities/Log/MuLogger.h"
 #include "Render/Models/ZzzBMD.h"
 #include "Core/Utilities/Random.h"
 #include "Engine/Object/ZzzInfomation.h"
@@ -8,6 +15,10 @@
 #include "Render/Terrain/ZzzLodTerrain.h"
 #include "Render/Textures/ZzzTexture.h"
 #include "Engine/Object/ZzzOpenData.h"
+#include "GameLogic/KeyConfiguration/ChatBoxConfiguration.h"
+#include "GameLogic/KeyConfiguration/KeyConfigurationGate.h"
+#include "GameLogic/Skills/SkillHotkeyConfiguration.h"
+#include "Scenes/SceneCore.h"
 #include "Engine/Object/PlayerBodyModels.h"
 #include "Data/GameConfig/GameConfig.h"
 #include "Engine/AI/ZzzAI.h"
@@ -20,18 +31,19 @@
 #include "GameLogic/Quests/CSQuest.h"
 #include "GameLogic/Items/CSItemOption.h"
 #include "Network/MoveCommandData.h"
-#include "Scenes/TitleSceneUI.h"
 #include "Data/DataHandler/LoadData.h"
 #include "World/MapInfra/MapManager.h"
 #include "GameLogic/Events/Event.h"
 #include "GameLogic/Items/MixMgr.h"
 #include "UI/Core/WindowSystem.h"
+#include "UI/HUD/HudUpdates.h"
+#include "UI/Options/OptionUpdates.h"
 #include "UI/Dialogs/HelpWindow.h"
 #include "Camera/CameraMove.h"
 #include "GameLogic/Quests/QuestMng.h"
 #include "Network/Server/ServerListManager.h"
 #include "GameLogic/Social/MonkSystem.h"
-#include "Data/DataHandler/SkillData/SkillDataHandler.h"
+#include "Data/DataHandler/SkillData/SkillStorage.h"
 
 #include "Data/DataHandler/EffectData/EffectDataHandler.h"
 #include "Data/DataHandler/ModelData/ModelFileDataHandler.h"
@@ -40,7 +52,14 @@
 #include "Data/DataHandler/LookData/LookDataHandler.h"
 #include "Data/DataHandler/MonsterData/MonsterDataHandler.h"
 #include "Data/DataHandler/MonsterData/MonsterModelLoader.h"
+#include "Data/DataHandler/BuffData/BuffStorage.h"
+#include "Data/DataHandler/SkillData/MasterSkillStorage.h"
+#include "Data/DataHandler/SkillData/MasterSkillTreeStorage.h"
+#include "Data/DataHandler/MixData/MixRecipeStorage.h"
 #include "Data/DataHandler/MapData/MapObjectSoundStorage.h"
+#include "Data/DataHandler/MapData/WarpStorage.h"
+#include "I18N/All.h"
+#include "Data/GameData/MapData/WarpDatabase.h"
 #include "Data/DataHandler/SoundData/SoundEventStorage.h"
 #include "Data/DataHandler/SoundData/SoundFileStorage.h"
 #include "Data/GameData/MonsterData/MonsterModelSlots.h"
@@ -50,71 +69,14 @@
 #include "Render/Items/ItemEffects.h"
 #include "Render/Items/LookDrawing.h"
 #include "Render/Items/ItemRenderStyles.h"
-#include "Core/Platform/ErrorDialog.h"
 #include "Core/Text/Utf8.h"
 #include "Network/Server/SocketSystem.h"
 #include "Render/Text/CUIRenderText.h"
 
+#include <chrono>
+
 ///////////////////////////////////////////
-extern BOOL g_bUseChatListBox;
 ///////////////////////////////////////////
-
-bool Flip = false;
-
-void OpenModel(int Type, wchar_t* Dir, wchar_t* ModelFileName, ...)
-{
-    wchar_t ModelName[100];
-    wchar_t AnimationName[20][100];
-    wcscpy(ModelName, Dir);
-    wcscat(ModelName, ModelFileName);
-
-    va_list Marker;
-    va_start(Marker, ModelFileName);
-    int AnimationCount = 0;
-    while (1)
-    {
-        wchar_t* Temp = va_arg(Marker, wchar_t*);
-        if (Temp == nullptr || wcscmp(Temp, L"end") == 0)
-        {
-            break;
-        }
-        else
-        {
-            wcscpy(AnimationName[AnimationCount], Dir);
-            wcscat(AnimationName[AnimationCount], Temp);
-            AnimationCount++;
-        }
-    }
-    if (AnimationCount == 0)
-    {
-        OpenSMDModel(Type, ModelName, 1, Flip);
-        OpenSMDAnimation(Type, ModelName);
-    }
-    else
-    {
-        OpenSMDModel(Type, ModelName, AnimationCount, Flip);
-        for (int i = 0; i < AnimationCount; i++)
-        {
-            bool Walk = false;
-            if (i == MONSTER01_WALK || i == MONSTER01_RUN) Walk = true;
-            OpenSMDAnimation(Type, AnimationName[i], Walk);
-        }
-    }
-    va_end(Marker);
-
-    Flip = false;
-}
-
-void OpenModels(int Model, wchar_t* FileName, int i)
-{
-    wchar_t Name[64];
-    if (i < 10)
-        mu_swprintf(Name, L"%ls0%d.smd", FileName, i);
-    else
-        mu_swprintf(Name, L"%ls%d.smd", FileName, i);
-    OpenSMDModel(Model, Name);
-    OpenSMDAnimation(Model, Name);
-}
 
 void OpenPlayers()
 {
@@ -129,8 +91,7 @@ void OpenPlayers()
     if (Models[MODEL_PLAYER].NumMeshs > 0)
     {
         g_ErrorReport.Write(L"Player.bmd file error.\r\n");
-        MessageBox(g_hWnd, L"Player.bmd file error!!!", NULL, MB_OK);
-        SendMessage(g_hWnd, WM_DESTROY, 0, 0);
+        Core::Platform::ShowFatalError(L"Error", L"Player.bmd file error!!!");
     }
 
     const bool useS6 = GameConfig::GetInstance().GetUseS6PlayerModels();
@@ -363,8 +324,7 @@ static void StopOnDataError(const char* title, const std::string& errorMessage)
 {
     const std::wstring message = Core::Text::FromUtf8(errorMessage);
     g_ErrorReport.Write(L"%ls\r\n", message.c_str());
-    Core::Platform::ErrorDialog::Show(title, errorMessage, false);
-    SendMessage(g_hWnd, WM_DESTROY, 0, 0);
+    Core::Platform::ShowFatalError(title, errorMessage);
 }
 
 static void StopOnItemDataError(const std::string& errorMessage)
@@ -420,6 +380,90 @@ static void OpenMapData()
     }
 }
 
+// Loads the warp list of the M window (Data/Maps/Warps.json), named in the UI
+// language, which they follow, as the monster names do; errors stop the game.
+static void OpenWarpData()
+{
+    std::string errorMessage;
+    if (!Data::Maps::LoadWarps(errorMessage))
+    {
+        StopOnDataError("Warp list error", errorMessage);
+    }
+    SEASON3B::CMoveCommandData::GetInstance()->SetDataFileWarps(g_WarpDatabase.GetList(), I18N::GetCurrentLocale());
+    SEASON3B::CMoveCommandData::GetInstance()->FollowUiLanguage();
+}
+
+// Loads the buffs (Data/Buffs/Buffs.json): their names, texts and the buff
+// strip's rules; errors stop the game.
+static void OpenBuffData()
+{
+    std::string errorMessage;
+    if (!Data::Buffs::LoadBuffs(errorMessage))
+    {
+        StopOnDataError("Buff data error", errorMessage);
+    }
+}
+
+// Loads the camera's zoom settings (Data/Camera/PlayerZoom.json); errors stop
+// the game.
+static void OpenCameraData()
+{
+    std::string errorMessage;
+    if (!Data::CameraData::LoadPlayerZoom(errorMessage))
+    {
+        StopOnDataError("Camera data error", errorMessage);
+    }
+    CameraManager::Instance().SetZoomLocked(Data::CameraData::CurrentPlayerZoom().lockedAtStart);
+}
+
+// Loads the skill table (Data/Skills/Skills.json); errors stop the game.
+static void OpenSkillData()
+{
+    std::string errorMessage;
+    if (!Data::Skills::LoadSkills(errorMessage))
+    {
+        StopOnDataError("Skill data error", errorMessage);
+    }
+}
+
+// Loads the master skills' buff parts (Data/Skills/MasterSkills.json), after the
+// buffs and the skill data it is checked against; errors stop the game.
+static void OpenMasterSkillData()
+{
+    std::string errorMessage;
+    if (!Data::Skills::LoadMasterSkills(errorMessage))
+    {
+        StopOnDataError("Master skill data error", errorMessage);
+    }
+}
+
+// Loads the chaos-mix recipes (Data/Mix/MixRecipes.json) into the mix window; errors stop the game.
+static void OpenMixRecipeData()
+{
+    Data::Mix::MixRecipesLoadResult recipes;
+    std::string errorMessage;
+    if (!Data::Mix::LoadMixRecipes(recipes, errorMessage))
+    {
+        StopOnDataError("Chaos-mix recipe data error", errorMessage);
+        return;
+    }
+    g_MixRecipeMgr.SetRecipes(recipes.recipes);
+}
+
+// Loads the master skill tree and its tooltips (Data/Skills/MasterSkillTree.json,
+// MasterSkillTooltips.json) into the master level window; errors stop the game.
+static void OpenMasterSkillTreeData()
+{
+    Data::Skills::MasterSkillTreeLoadResult tree;
+    std::string errorMessage;
+    if (!Data::Skills::LoadMasterSkillTree(tree, errorMessage))
+    {
+        StopOnDataError("Master skill tree data error", errorMessage);
+        return;
+    }
+    mu::ui::window::CMasterLevel::SetTreeData(std::move(tree.nodes), std::move(tree.tooltips));
+}
+
 // Loads the effect types (Data/Effects) and builds the effect registry from
 // their creation values; errors stop the game.
 // Reads the model file table (Data/Models/ModelFiles.json, MU_DATA_OVERLAY
@@ -458,10 +502,18 @@ static bool OpenItemModelData()
     return true;
 }
 
+// Opens a part model from its entry in Data/Items/Models/PartModels.json (design L28) into its slot, with its
+// textures; the code decides where it is drawn.
+static void OpenPartModel(int modelType)
+{
+    Data::Items::ModelLoader::OpenPartModel(modelType,
+                                            {Render::Items::Styles::Exists, Render::Items::ItemEffects::Exists});
+}
+
 // Models that are drawn for items, but are no item models themselves:
 // event models, the level 14/15 armor decorations and the parts of the
 // Rage Fighter weapons.
-static void OpenItemEffectModels()
+static void OpenEffectModels()
 {
     gLoadData.AccessModel(MODEL_EVENT + 18, L"Data\\Item\\", L"LifeStoneItem");
 
@@ -487,17 +539,18 @@ static void OpenItemEffectModels()
     gLoadData.AccessModel(MODEL_EVENT + 22, L"Data\\Item\\", L"obox02");
     gLoadData.AccessModel(MODEL_EVENT + 23, L"Data\\Item\\", L"blue01");
 
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_ARMLEFT, L"Data\\Item\\", L"class15_armleft");
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_ARMRIGHT, L"Data\\Item\\", L"class15_armright");
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_BODYLEFT, L"Data\\Item\\", L"class15_bodyleft");
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_BODYRIGHT, L"Data\\Item\\", L"class15_bodyright");
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_BOOTLEFT, L"Data\\Item\\", L"class15_bootleft");
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_BOOTRIGHT, L"Data\\Item\\", L"class15_bootright");
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_HEAD, L"Data\\Item\\", L"class15_head");
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_PANTLEFT, L"Data\\Item\\", L"class15_pantleft");
-    gLoadData.AccessModel(MODEL_15GRADE_ARMOR_OBJ_PANTRIGHT, L"Data\\Item\\", L"class15_pantright");
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_ARMLEFT);
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_ARMRIGHT);
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_BODYLEFT);
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_BODYRIGHT);
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_BOOTLEFT);
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_BOOTRIGHT);
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_HEAD);
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_PANTLEFT);
+    OpenPartModel(MODEL_15GRADE_ARMOR_OBJ_PANTRIGHT);
 
     g_CMonkSystem.LoadModelItem();
+    OpenPartModel(MODEL_ARMORINVEN_74);
 
     Models[MODEL_EVENT + 9].Meshs[1].NoneBlendMesh = true;
 }
@@ -527,14 +580,18 @@ void PrepareGrandSoulPantsClothMesh()
                   BITMAP_PANTS_G_SOUL, PCT_MASK_ALPHA | PCT_HEAVY | PCT_STICKED, MODEL_GRAND_SOUL_PANTS);
 }
 
-// Loads the render styles that are data (Data/Effects/RenderStyles.json), before the item models are opened, which
-// check the names of their looks.
+// Loads the looks that are data (Data/Effects/RenderStyles.json and Effects.json), before the item models are
+// opened, which check the names of their looks.
 static void OpenRenderStyleData()
 {
     std::string errorMessage;
     if (!Data::Looks::LoadRenderStyles(errorMessage))
     {
         StopOnDataError("Render style data error", errorMessage);
+    }
+    if (!Data::Looks::LoadEffects(errorMessage))
+    {
+        StopOnDataError("Effect data error", errorMessage);
     }
 }
 
@@ -547,14 +604,14 @@ void OpenItems()
         Data::Items::ModelLoader::OpenModels({Render::Items::Styles::Exists, Render::Items::ItemEffects::Exists});
         PrepareGrandSoulPantsClothMesh();
     }
-    OpenItemEffectModels();
+    OpenEffectModels();
 
     LoadBitmap(L"Item\\NCcape.tga", BITMAP_NCCAPE, GL_LINEAR, GL_REPEAT);
     LoadBitmap(L"Item\\monk_manto01.TGA", BITMAP_MANTO01, GL_LINEAR, GL_REPEAT);
     LoadBitmap(L"Item\\monke_manto.TGA", BITMAP_MANTOE, GL_LINEAR, GL_REPEAT);
 }
 
-static void OpenItemEffectModelTextures()
+static void OpenEffectModelTextures()
 {
     gLoadData.OpenTexture(MODEL_EVENT + 11, L"Item\\");
     gLoadData.OpenTexture(MODEL_EVENT + 12, L"Item\\");
@@ -579,21 +636,11 @@ static void OpenItemEffectModelTextures()
     gLoadData.OpenTexture(MODEL_EVENT + 22, L"Item\\");
     gLoadData.OpenTexture(MODEL_EVENT + 23, L"Item\\");
 
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_ARMLEFT, L"Item\\");
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_ARMRIGHT, L"Item\\");
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_BODYLEFT, L"Item\\");
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_BODYRIGHT, L"Item\\");
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_BOOTLEFT, L"Item\\");
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_BOOTRIGHT, L"Item\\");
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_HEAD, L"Item\\");
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_PANTLEFT, L"Item\\");
-    gLoadData.OpenTexture(MODEL_15GRADE_ARMOR_OBJ_PANTRIGHT, L"Item\\");
-
     g_CMonkSystem.LoadModelItemTexture();
 }
 
 // Textures that the effect code of items draws with.
-void OpenItemEffectTextures()
+void OpenEffectTextures()
 {
     LoadBitmap(L"Item\\msword01_r.jpg", BITMAP_3RDWING_LAYER, GL_LINEAR, GL_REPEAT);
     LoadBitmap(L"Item\\rollofpaper_R.jpg", BITMAP_ROOLOFPAPER_EFFECT_R, GL_LINEAR);
@@ -623,9 +670,9 @@ void OpenItemTextures()
     // Before the effect textures, like the old code: a model texture that is
     // also an effect bitmap below stays a texture of its own, with its filter.
     Data::Items::ModelLoader::OpenTextures();
-    OpenItemEffectModelTextures();
+    OpenEffectModelTextures();
     gLoadData.OpenTexture(MODEL_ARROW, L"Item\\Bow\\");
-    OpenItemEffectTextures();
+    OpenEffectTextures();
 }
 
 void DeleteNpcs()
@@ -662,6 +709,9 @@ void DeleteMonsters()
 
     // The model sounds without a SOUND_* id; their models load them again.
     Audio::SoundNumbers::ReleaseAll();
+
+    // A missing model file is tried once a map (Q-MN45c).
+    Data::Monsters::ModelLoader::ForgetMissingFiles();
 }
 
 // Opens a monster model from its entry in the model list
@@ -1177,8 +1227,7 @@ void OpenSkills()
     gLoadData.AccessModel(MODEL_WINDSPIN03, L"Data\\Effect\\", L"wind_spin03");
     gLoadData.OpenTexture(MODEL_WINDSPIN03, L"Effect\\");
 
-    gLoadData.AccessModel(MODEL_SWORD_35_WING, L"Data\\Item\\", L"sword36wing");
-    gLoadData.OpenTexture(MODEL_SWORD_35_WING, L"Item\\");
+    OpenPartModel(MODEL_SWORD_35_WING);
 
 #ifdef ASG_ADD_KARUTAN_MONSTERS
     // 콘드라 돌조각
@@ -1472,6 +1521,8 @@ void OpenSounds()
     LoadGameSound(SOUND_RAGESKILL_DRAGONKICK_ATTACK);
     LoadGameSound(SOUND_RAGESKILL_BUFF_1);
     LoadGameSound(SOUND_RAGESKILL_BUFF_2);
+    LoadGameSound(SOUND_RAGESKILL_PHOENIXSHOT);
+    LoadGameSound(SOUND_RAGESKILL_PHOENIXSHOT_ATTACK);
 }
 
 bool OpenFont()
@@ -1485,19 +1536,40 @@ bool OpenFont()
     return g_pRenderText->Create(g_hDC);
 }
 
-void SaveMacro(const wchar_t* FileName)
+// The chat macros, in the user folder; created once from the file an older client wrote into the content.
+static constexpr char MacroFileName[] = "Macro.txt";
+static constexpr char LegacyMacroFile[] = "Data/Macro.txt";
+
+static const std::filesystem::path& MacroFile()
 {
-    FILE* fp = _wfopen(FileName, L"wt");
+    static const std::filesystem::path file = []
+    {
+        std::filesystem::path path = Core::Platform::UserFolder() / MacroFileName;
+        (void)Core::Platform::SeedUserFile(path, {}, Content::ReadFile(LegacyMacroFile));
+        return path;
+    }();
+    return file;
+}
+
+void SaveMacro()
+{
+    FILE* fp = _wfopen(MacroFile().wstring().c_str(), L"wt");
+    if (fp == nullptr)
+    {
+        mu::log::Get("core")->warn("Chat macros: cannot write Macro.txt in the user folder");
+        return;
+    }
     for (int i = 0; i < 10; i++)
     {
         fwprintf(fp, L"%ls\n", MacroText[i]);
     }
     fclose(fp);
+    Core::Platform::UserFilesChanged();
 }
 
-void OpenMacro(const wchar_t* FileName)
+void OpenMacro()
 {
-    FILE* fp = _wfopen(FileName, L"rt");
+    FILE* fp = _wfopen(MacroFile().wstring().c_str(), L"rt");
     if (fp == NULL) return;
     for (int i = 0; i < 10; i++)
     {
@@ -1506,27 +1578,21 @@ void OpenMacro(const wchar_t* FileName)
     fclose(fp);
 }
 
+extern BOOL g_bGameServerConnected;
+
 void SaveOptions()
 {
+    namespace Hotkeys = GameLogic::Skills::HotkeyConfiguration;
     // 0 ~ 19 skill hotkey
-    BYTE options[30]{};
+    BYTE options[Hotkeys::KeyConfigurationSize]{};
 
-    int iSkillType = -1;
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < Hotkeys::HotkeyCount; ++i)
     {
-        iSkillType = g_pMainFrame->GetSkillHotKey(i);
-
-        int iIndex = i * 2;
-        if (iSkillType != -1)
-        {
-            options[iIndex] = HIBYTE(CharacterAttribute->Skill[iSkillType]);
-            options[iIndex + 1] = LOBYTE(CharacterAttribute->Skill[iSkillType]);
-        }
-        else
-        {
-            options[iIndex] = 0xff;
-            options[iIndex + 1] = 0xff;
-        }
+        const int iSkillType = g_pMainFrame->GetSkillHotKey(i);
+        const auto skillNumber =
+            iSkillType != -1 ? static_cast<std::uint16_t>(CharacterAttribute->Skill[iSkillType]) : Hotkeys::FreeHotkey;
+        const auto bytes = Hotkeys::Encode(skillNumber);
+        std::copy(bytes.begin(), bytes.end(), options + i * Hotkeys::BytesPerHotkey);
     }
 
     if (g_pOption->IsAutoAttack())
@@ -1556,11 +1622,9 @@ void SaveOptions()
     options[22] = static_cast<BYTE>((g_pMainFrame->GetItemHotKey(mu::ui::window::HOTKEY_W) - ITEM_POTION) & 0xFF);
     options[23] = static_cast<BYTE>((g_pMainFrame->GetItemHotKey(mu::ui::window::HOTKEY_E) - ITEM_POTION) & 0xFF);
 
-    BYTE wChatListBoxSize = g_pChatListBox->GetNumberOfLines(g_pChatListBox->GetCurrentMsgType()) / 3;
-    if (g_bUseChatListBox == FALSE)
-        wChatListBoxSize = 0;
-    BYTE wChatListBoxBackAlpha = g_pChatListBox->GetBackAlpha() * 10;
-    options[24] = (((wChatListBoxSize << 4) & 0xF0) | (wChatListBoxBackAlpha & 0x0F)) & 0xFF;
+    // The box's shown lines, not the number of messages in the log.
+    options[24] = GameLogic::KeyConfiguration::ChatBox::Encode(
+        static_cast<int>(g_pChatListBox->GetNumberOfShowingLines()), g_pChatListBox->GetBackAlpha());
     options[25] = static_cast<BYTE>((g_pMainFrame->GetItemHotKey(mu::ui::window::HOTKEY_R) - ITEM_POTION) & 0xFF);
 
     options[26] = g_pMainFrame->GetItemHotKeyLevel(mu::ui::window::HOTKEY_Q);
@@ -1569,6 +1633,65 @@ void SaveOptions()
     options[29] = g_pMainFrame->GetItemHotKeyLevel(mu::ui::window::HOTKEY_R);
 
     SocketClient->ToGameServer()->SendSaveKeyConfiguration(options, sizeof options);
+}
+
+namespace
+{
+GameLogic::KeyConfiguration::KeyConfigurationGate s_keyConfigurationGate;
+
+bool IsInGame()
+{
+    return SocketClient != nullptr && g_bGameServerConnected && SceneFlag == MAIN_SCENE;
+}
+} // namespace
+
+void SetKeyConfigurationReceived(bool received, bool everythingRestored)
+{
+    if (received)
+    {
+        s_keyConfigurationGate.Received(everythingRestored);
+    }
+    else
+    {
+        s_keyConfigurationGate.Reset();
+    }
+}
+
+void ResetKeyConfiguration()
+{
+    UI::Hud::ClearSkillHotkeys();
+    UI::Hud::ClearItemHotkeys();
+    UI::Options::ResetForNewCharacter();
+    SetKeyConfigurationReceived(false);
+}
+
+void SetJoinedMapServer()
+{
+    s_keyConfigurationGate.Joined(std::chrono::steady_clock::now());
+}
+
+void SaveOptionsIfInGame()
+{
+    if (IsInGame() && s_keyConfigurationGate.RequestSave(std::chrono::steady_clock::now()))
+    {
+        SaveOptions();
+    }
+}
+
+void SaveOptionsBeforeLeaving()
+{
+    if (IsInGame() && s_keyConfigurationGate.MaySaveNow(std::chrono::steady_clock::now()))
+    {
+        SaveOptions();
+    }
+}
+
+void SaveOptionsIfDue()
+{
+    if (IsInGame() && s_keyConfigurationGate.TakeDueSave(std::chrono::steady_clock::now()))
+    {
+        SaveOptions();
+    }
 }
 
 void OpenLogoSceneData()
@@ -1684,12 +1807,14 @@ static void OpenItemDataAndShowModelProblems()
     }
 }
 
-void OpenBasicData(HDC hDC)
+static void OpenBasicDataStep0()
 {
     // Before the first LoadGameSound: the duel sounds below.
     OpenSoundData();
-    TitleSceneUI::RenderSceneUI(hDC, 0, 11);
+}
 
+static void OpenBasicDataStep1()
+{
     LoadBitmap(L"Interface\\Cursor.tga", BITMAP_CURSOR, GL_LINEAR, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Interface\\CursorPush.tga", BITMAP_CURSOR + 1, GL_LINEAR, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Interface\\CursorAttack.tga", BITMAP_CURSOR + 2, GL_LINEAR, GL_CLAMP_TO_EDGE);
@@ -1832,6 +1957,7 @@ void OpenBasicData(HDC hDC)
     LoadBitmap(L"Effect\\joint_sword_red.jpg", BITMAP_BLUR + 11, GL_LINEAR, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Effect\\motion_blur_r2.jpg", BITMAP_BLUR + 12, GL_LINEAR, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Effect\\motion_blur_r3.jpg", BITMAP_BLUR + 13, GL_LINEAR, GL_CLAMP_TO_EDGE);
+    LoadBitmap(L"Effect\\SwordEffor2_blur.jpg", BITMAP_BLUR + 14, GL_LINEAR, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Effect\\blur02.jpg", BITMAP_BLUR2, GL_NEAREST, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Effect\\lightning2.jpg", BITMAP_LIGHTNING + 1, GL_LINEAR, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Effect\\Thunder01.jpg", BITMAP_ENERGY, GL_LINEAR, GL_REPEAT);
@@ -2004,9 +2130,10 @@ void OpenBasicData(HDC hDC)
     LoadBitmap(L"Item\\soketmagic_stape02.jpg", BITMAP_SOCKETSTAFF, GL_LINEAR, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Effect\\lightmarks.jpg", BITMAP_LIGHTMARKS, GL_LINEAR, GL_CLAMP_TO_EDGE);
     LoadBitmap(L"Effect\\lightmarks.jpg", BITMAP_LIGHTMARKS_FOREIGN, GL_LINEAR, GL_CLAMP_TO_EDGE);
+}
 
-    TitleSceneUI::RenderSceneUI(hDC, 1, 11);
-
+static void OpenBasicDataStep2()
+{
     ::LoadBitmap(L"Item\\partCharge1\\entrance_R.jpg", BITMAP_FREETICKET_R, GL_LINEAR, GL_CLAMP_TO_EDGE);
     ::LoadBitmap(L"Item\\partCharge1\\juju_R.jpg", BITMAP_CHAOSCARD_R, GL_LINEAR, GL_CLAMP_TO_EDGE);
 
@@ -2116,30 +2243,44 @@ void OpenBasicData(HDC hDC)
     g_ErrorReport.Write(L"> First Load Files OK.\r\n");
 
     OpenPlayers();
+}
 
-    TitleSceneUI::RenderSceneUI(hDC, 2, 11);
-
+static void OpenBasicDataStep3()
+{
     OpenPlayerTextures();
-    TitleSceneUI::RenderSceneUI(hDC, 3, 11);
+}
 
+static void OpenBasicDataStep4()
+{
     OpenItems();
     OpenEffectTypeData();
     OpenModelFileData();
-    TitleSceneUI::RenderSceneUI(hDC, 4, 11);
+}
 
+static void OpenBasicDataStep5()
+{
     OpenItemTextures();
     Render::Items::Looks::PrepareTextures();
-    TitleSceneUI::RenderSceneUI(hDC, 5, 11);
+    Render::Items::Looks::LogUnknownBoneThingTypes();
+}
 
+static void OpenBasicDataStep6()
+{
     OpenSkills();
-    TitleSceneUI::RenderSceneUI(hDC, 6, 11);
+}
 
+static void OpenBasicDataStep7()
+{
     OpenImages();
-    TitleSceneUI::RenderSceneUI(hDC, 7, 11);
+}
 
+static void OpenBasicDataStep8()
+{
     OpenSounds();
-    TitleSceneUI::RenderSceneUI(hDC, 8, 11);
+}
 
+static void OpenBasicDataStep9()
+{
     wchar_t Text[100];
 
     OpenServerList();
@@ -2153,22 +2294,23 @@ void OpenBasicData(HDC hDC)
 
     OpenItemDataAndShowModelProblems();
 
-    mu_swprintf(Text, L"Data\\Local\\%ls\\movereq_%ls.bmd", g_strSelectedML.c_str(), g_strSelectedML.c_str());
-    SEASON3B::CMoveCommandData::OpenMoveReqScript(Text);
+    OpenWarpData();
 
     OpenMonsterData();
     OpenMapData();
+    OpenBuffData();
+    OpenCameraData();
 
     mu_swprintf(Text, L"Data\\Local\\%ls\\Quest_%ls.bmd", g_strSelectedML.c_str(), g_strSelectedML.c_str());
     g_csQuest.OpenQuestScript(Text);
 
-    mu_swprintf(Text, L"Data\\Local\\%ls\\Skill_%ls.bmd", g_strSelectedML.c_str(), g_strSelectedML.c_str());
-    g_SkillDataHandler.Load(Text);
+    OpenSkillData();
+    OpenMasterSkillData();
 
     mu_swprintf(Text, L"Data\\Local\\%ls\\SocketItem_%ls.bmd", g_strSelectedML.c_str(), g_strSelectedML.c_str());
     g_SocketItemMgr.OpenSocketItemScript(Text);
 
-    OpenMacro(L"Data\\Macro.txt");
+    OpenMacro();
 
     g_csItemOption.OpenItemSetScript();
 
@@ -2176,17 +2318,17 @@ void OpenBasicData(HDC hDC)
 
     OpenGateScript(L"Data\\Gate.bmd");
 
-    g_MixRecipeMgr.LoadData();
+    OpenMixRecipeData();
 
     OpenFilterFile(L"Data\\Local\\Filter.bmd");
 
     OpenNameFilterFile(L"Data\\Local\\FilterName.bmd");
 
-    g_pMasterLevelInterface->OpenMasterSkillTreeData(L"Data\\Local\\MasterSkillTreeData.bmd");
-    g_pMasterLevelInterface->OpenMasterSkillTooltip(L"Data\\Local\\Eng\\MasterSkillTooltip_eng.bmd");
+    OpenMasterSkillTreeData();
+}
 
-    TitleSceneUI::RenderSceneUI(hDC, 9, 11);
-
+static void OpenBasicDataStep10()
+{
     LoadGameSound(SOUND_TITLE01);
     LoadGameSound(SOUND_MENU01);
     LoadGameSound(SOUND_CLICK01);
@@ -2203,8 +2345,14 @@ void OpenBasicData(HDC hDC)
     LoadGameSound(SOUND_RING_EVENT_READY);
     LoadGameSound(SOUND_RING_EVENT_START);
     LoadGameSound(SOUND_RING_EVENT_END);
+}
 
-    TitleSceneUI::RenderSceneUI(hDC, 10, 11);
+// The startup data, a step at a time: the title screen draws its progress between steps.
+std::vector<std::function<void()>> OpenBasicDataSteps()
+{
+    return {&OpenBasicDataStep0, &OpenBasicDataStep1, &OpenBasicDataStep2, &OpenBasicDataStep3,
+            &OpenBasicDataStep4, &OpenBasicDataStep5, &OpenBasicDataStep6, &OpenBasicDataStep7,
+            &OpenBasicDataStep8, &OpenBasicDataStep9, &OpenBasicDataStep10};
 }
 
 void ReleaseMainData()

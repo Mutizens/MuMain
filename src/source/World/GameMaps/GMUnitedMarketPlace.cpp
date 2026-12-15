@@ -51,27 +51,6 @@ bool GMUnitedMarketPlace::CreateObject(OBJECT* o)
     return false;
 }
 
-CHARACTER* GMUnitedMarketPlace::CreateMonster(int iType, int PosX, int PosY, int Key)
-{
-    CHARACTER* pCharacter = NULL;
-
-    //	switch (iType)
-    // 	{
-    // 	case 526:
-    // 		{
-    // 			OpenMonsterModel(MONSTER_MODEL_AEGIS_3);
-    // 			pCharacter = CreateCharacter(Key, MODEL_MONSTER01+185, PosX, PosY);
-    // 			wcscpy(pCharacter->ID, L"석상");
-    // 			pCharacter->Object.m_bRenderShadow = false;
-    // 			pCharacter->Object.Scale = 0.6f;
-    // 			pCharacter->Object.LifeTime = 100;
-    // 		}
-    // 		break;
-    // 	}
-
-    return pCharacter;
-}
-
 bool GMUnitedMarketPlace::MoveObject(OBJECT* o)
 {
     if (IsUnitedMarketPlace() == false)
@@ -216,7 +195,7 @@ void GMUnitedMarketPlace::MoveBlurEffect(CHARACTER* c, OBJECT* o, BMD* b)
     // 	} //switch end
 }
 
-bool GMUnitedMarketPlace::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool GMUnitedMarketPlace::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (IsUnitedMarketPlace() == false)
     {
@@ -331,24 +310,6 @@ bool GMUnitedMarketPlace::UpdateObjectEffects(OBJECT* o, BMD* b)
     return false;
 }
 
-bool GMUnitedMarketPlace::RenderMonster(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
-{
-    switch (o->Type)
-    {
-    case MODEL_STATUE:
-    {
-        if (o->CurrentAction != MONSTER01_DIE)
-        {
-            b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                          look.blendMeshV, look.hiddenMesh);
-        }
-    }
-        return true;
-    }
-
-    return false;
-}
-
 bool GMUnitedMarketPlace::UpdateMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b)
 {
     switch (o->Type)
@@ -406,7 +367,7 @@ bool GMUnitedMarketPlace::UpdateMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b)
     return false;
 }
 
-void GMUnitedMarketPlace::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+void GMUnitedMarketPlace::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (IsUnitedMarketPlace() == false)
         return;

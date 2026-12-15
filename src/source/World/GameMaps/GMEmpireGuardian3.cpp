@@ -62,46 +62,14 @@ bool GMEmpireGuardian3::CreateObject(OBJECT* o)
     return false;
 }
 
-CHARACTER* GMEmpireGuardian3::CreateMonster(int iType, int PosX, int PosY, int Key)
+bool GMEmpireGuardian3::ResetRage(std::string_view boss)
 {
-    CHARACTER* pCharacter = g_EmpireGuardian1.CreateMonster(iType, PosX, PosY, Key);
-
-    if (NULL != pCharacter)
+    if (boss == "Kato")
     {
-        return pCharacter;
-    }
-
-    switch (iType)
-    {
-    case MONSTER_DUAL_BERSERKER:
-    {
-        OpenMonsterModel(MONSTER_MODEL_DUAL_BERSERKER);
-        pCharacter = CreateCharacter(Key, MODEL_DUAL_BERSERKER, PosX, PosY);
-        pCharacter->Object.Scale = 1.35f;
-
         m_bCurrentIsRage_Kato = false;
+        return true;
     }
-    break;
-    case MONSTER_BANSHEE:
-    {
-        OpenMonsterModel(MONSTER_MODEL_BANSHEE);
-        pCharacter = CreateCharacter(Key, MODEL_BANSHEE, PosX, PosY);
-        pCharacter->Object.Scale = 1.55f;
-    }
-    break;
-    case MONSTER_HEAD_MOUNTER:
-    {
-        OpenMonsterModel(MONSTER_MODEL_HEAD_MOUNTER);
-        pCharacter = CreateCharacter(Key, MODEL_HEAD_MOUNTER, PosX, PosY);
-        pCharacter->Object.Scale = 1.25f;
-    }
-    break;
-
-    default:
-        return pCharacter;
-    }
-
-    return pCharacter;
+    return false;
 }
 
 bool GMEmpireGuardian3::MoveObject(OBJECT* o)
@@ -719,12 +687,12 @@ void GMEmpireGuardian3::MoveBlurEffect(CHARACTER* c, OBJECT* o, BMD* b)
     } // switch end
 }
 
-bool GMEmpireGuardian3::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool GMEmpireGuardian3::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (gMapManager.IsEmpireGuardian3() == false)
         return false;
 
-    if (true == g_EmpireGuardian1.RenderObjectMesh(o, look, b, ExtraMon))
+    if (true == g_EmpireGuardian1.RenderObjectMesh(o, look, b))
     {
         return true;
     }
@@ -997,7 +965,7 @@ bool GMEmpireGuardian3::UpdateObjectEffects(OBJECT* o, BMD* b)
     return false;
 }
 
-bool GMEmpireGuardian3::RenderMonster(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool GMEmpireGuardian3::RenderMonster(const OBJECT* o, DrawLook& look, BMD* b)
 {
     return false;
 }
@@ -1122,7 +1090,7 @@ bool GMEmpireGuardian3::RenderMonsterVisual(const CHARACTER* c, const OBJECT* o,
     return false;
 }
 
-void GMEmpireGuardian3::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+void GMEmpireGuardian3::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (gMapManager.IsEmpireGuardian3() == false)
         return;

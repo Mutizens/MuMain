@@ -61,12 +61,24 @@ src/bin/Data/Items/**/*.tmp
 !src/bin/Data/Monsters/
 !src/bin/Data/Monsters/**
 src/bin/Data/Monsters/**/*.tmp
+# The skill table (Data/Skills/Skills.json) and the master skills' buff parts (Data/Skills/MasterSkills.json) are
+# source-controlled; the skill effects beside them (Data/Skill) are not.
+!src/bin/Data/Skills/
+!src/bin/Data/Skills/**
+src/bin/Data/Skills/**/*.tmp
 # Effect data (JSON), e.g. the glow colors of the items.
 !src/bin/Data/Effects/
 !src/bin/Data/Effects/**
 # Map data (JSON), e.g. the light mood of the world maps.
 !src/bin/Data/Maps/
 !src/bin/Data/Maps/**
+# Buff data (JSON), the buffs and debuffs the game shows.
+!src/bin/Data/Buffs/
+!src/bin/Data/Buffs/**
+src/bin/Data/Buffs/**/*.tmp
+# The chaos-mix recipes (Data/Mix/MixRecipes.json).
+!src/bin/Data/Mix/
+!src/bin/Data/Mix/**
 # Render data (JSON), e.g. the look profile of the Enhanced features.
 !src/bin/Data/Render/
 !src/bin/Data/Render/**
@@ -123,3 +135,6 @@ docs/reviews/
 # In-game test runner output (docs/in-game-tests.md)
 in-game-test-results/
 __pycache__/
+# Camera data (Data/Camera/PlayerZoom.json).
+!src/bin/Data/Camera/
+!src/bin/Data/Camera/**

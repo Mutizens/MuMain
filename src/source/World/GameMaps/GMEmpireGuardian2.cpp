@@ -59,54 +59,14 @@ bool GMEmpireGuardian2::CreateObject(OBJECT* o)
     return false;
 }
 
-CHARACTER* GMEmpireGuardian2::CreateMonster(int iType, int PosX, int PosY, int Key)
+bool GMEmpireGuardian2::ResetRage(std::string_view boss)
 {
-    CHARACTER* pCharacter = g_EmpireGuardian1.CreateMonster(iType, PosX, PosY, Key);
-
-    if (NULL != pCharacter)
+    if (boss == "Bermont")
     {
-        return pCharacter;
-    }
-
-    switch (iType)
-    {
-    case MONSTER_HAMMERIZE:
-    {
-        OpenMonsterModel(MONSTER_MODEL_HAMMERIZE);
-        pCharacter = CreateCharacter(Key, MODEL_HAMMERIZE, PosX, PosY);
-
-        pCharacter->Object.Scale = 1.3f;
-
         m_bCurrentIsRage_Bermont = false;
+        return true;
     }
-    break;
-    case MONSTER_ATICLES_HEAD:
-    {
-        OpenMonsterModel(MONSTER_MODEL_ATICLES_HEAD);
-        pCharacter = CreateCharacter(Key, MODEL_ATICLES_HEAD, PosX, PosY);
-
-        pCharacter->Object.Scale = 1.35f;
-    }
-    break;
-    case MONSTER_DARK_GHOST:
-    {
-        OpenMonsterModel(MONSTER_MODEL_DARK_GHOST);
-        pCharacter = CreateCharacter(Key, MODEL_DARK_GHOST, PosX, PosY);
-
-        OBJECT* pObject = &pCharacter->Object;
-        pObject->Scale = 1.3f;
-
-        MoveEye(pObject, &Models[pObject->Type], 79, 33);
-        CreateJoint(BITMAP_JOINT_ENERGY, pObject->Position, pObject->Position, pObject->Angle, 22, pObject, 30.f);
-        CreateJoint(BITMAP_JOINT_ENERGY, pObject->Position, pObject->Position, pObject->Angle, 23, pObject, 30.f);
-    }
-    break;
-
-    default:
-        return pCharacter;
-    }
-
-    return pCharacter;
+    return false;
 }
 
 bool GMEmpireGuardian2::MoveObject(OBJECT* o)
@@ -519,27 +479,14 @@ void GMEmpireGuardian2::MoveBlurEffect(CHARACTER* c, OBJECT* o, BMD* b)
     }
 }
 
-bool GMEmpireGuardian2::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+bool GMEmpireGuardian2::RenderObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (gMapManager.IsEmpireGuardian2() == false)
         return false;
 
-    if (true == g_EmpireGuardian1.RenderObjectMesh(o, look, b, ExtraMon))
+    if (true == g_EmpireGuardian1.RenderObjectMesh(o, look, b))
     {
         return true;
-    }
-
-    switch (o->Type)
-    {
-    case MODEL_LUCAS:
-    case MODEL_HAMMERIZE:
-    case MODEL_ATICLES_HEAD:
-    case MODEL_DARK_GHOST:
-    {
-        RenderMonster(o, look, b, ExtraMon);
-
-        return true;
-    }
     }
 
     return false;
@@ -817,47 +764,6 @@ bool GMEmpireGuardian2::UpdateObjectEffects(OBJECT* o, BMD* b)
     return false;
 }
 
-bool GMEmpireGuardian2::RenderMonster(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
-{
-    switch (o->Type)
-    {
-    case MODEL_HAMMERIZE:
-    {
-        b->RenderBody(RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU, look.blendMeshV,
-                      look.hiddenMesh);
-    }
-        return true;
-    case MODEL_ATICLES_HEAD:
-    {
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_BRIGHT | RENDER_CHROME, look.alpha, look.blendMesh, look.blendMeshLight,
-                      look.blendMeshU, look.blendMeshV);
-    }
-        return true;
-    case MODEL_DARK_GHOST:
-    {
-        if (o->CurrentAction == MONSTER01_DIE)
-        {
-            Vector(0.3f, 1.0f, 0.2f, b->BodyLight);
-        }
-        b->RenderMesh(0, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(1, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(2, RENDER_TEXTURE, look.alpha, look.blendMesh, look.blendMeshLight, look.blendMeshU,
-                      look.blendMeshV);
-        b->RenderMesh(3, RENDER_TEXTURE | RENDER_BRIGHT, look.alpha, 3, 0.5f, look.blendMeshU, look.blendMeshV);
-    }
-        return true;
-    }
-    return false;
-}
-
 bool GMEmpireGuardian2::UpdateMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b)
 {
     if (g_EmpireGuardian1.UpdateMonsterEffects(c, o, b))
@@ -980,7 +886,7 @@ bool GMEmpireGuardian2::UpdateMonsterEffects(CHARACTER* c, OBJECT* o, BMD* b)
     return true;
 }
 
-void GMEmpireGuardian2::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b, bool ExtraMon)
+void GMEmpireGuardian2::RenderAfterObjectMesh(const OBJECT* o, DrawLook& look, BMD* b)
 {
     if (gMapManager.IsEmpireGuardian2() == false)
         return;
