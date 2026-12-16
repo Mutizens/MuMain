@@ -104,3 +104,6 @@ body, #corner-map, #corner-map * { pointer-events: none; }
 @media (max-height: 430dp) {
     .relic-compass-area { font-size: 7dp; line-height: 6.5dp; }
 }
+
+/* Suppress only the original corner painting while its actual screen bounds intersect a registered panel. */
+#corner-map.relic-frame-overlap { opacity: 0; }

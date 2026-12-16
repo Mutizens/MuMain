@@ -14,7 +14,7 @@
 	     #panel; a .sharp-text layer's own width and
 	     font size stay bound for the counter-scale (base.rcss). A button click is queued with
 	     guild_info_button(n). -->
-	<div id="panel" class="relic-menu-framed guild_info" data-model="guild_info">
+	<div id="panel" data-relic-registered-frame="true" class="relic-menu-framed guild_info" data-model="guild_info">
         <div class="relic-menu-icon relic-icon-guild"></div>
 		<div class="frame-piece frame-top"></div>
 		<div class="frame-piece frame-left"></div>

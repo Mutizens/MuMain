@@ -20,6 +20,7 @@
 #include "Render/RmlUi/RmlUiRuntime.h"
 #include "UI/HUD/MiniMapLayout.h"
 #include "UI/RmlBridge/RmlDocumentVisibility.h"
+#include "UI/RmlBridge/RmlElementBox.h"
 #include "UI/RmlBridge/RmlNativeTextSize.h"
 #include "UI/RmlBridge/RmlTheme.h"
 #include "Render/Text/CUIRenderText.h"
@@ -393,7 +394,41 @@ void mu::ui::window::CMiniMap::SyncCornerMap()
         markers.push_back({data.Kind == 2, point.x, point.y});
     }
     Sync(binder, &CornerMapRmlModel::markers, "markers", std::move(markers));
-    UI::RmlBridge::SyncDocumentVisibilityInFront(m_CornerView.Document(), true);
+    auto* document = m_CornerView.Document();
+    UI::RmlBridge::SyncDocumentVisibilityInFront(document, true);
+    // The opt-in iron preview puts a visible crest on each painted panel. DrawnBox applies
+    // the real workspace scale and user position, so only an actual overlap suppresses the
+    // display-only corner map; a moved panel, closed panel, or the real Tab map is unaffected.
+    if (UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster")
+    {
+        auto* map = document->GetElementById("corner-map");
+        auto* context = document->GetContext();
+        Rml::Vector2f mapAt, mapSize;
+        bool overlap = false;
+        if (map && context && UI::RmlBridge::DrawnBox(*map, Rml::BoxArea::Border, mapAt, mapSize))
+        {
+            for (int i = 0; i < context->GetNumDocuments(); ++i)
+            {
+                auto* other = context->GetDocument(i);
+                if (other == document || !other->IsVisible())
+                    continue;
+                auto* panel = other->QuerySelector("#panel");
+                if (!panel || (!panel->HasAttribute("data-relic-registered-frame") &&
+                               !other->QuerySelector("#relic-friends-frame-marker")))
+                    continue;
+                Rml::Vector2f panelAt, panelSize;
+                if (UI::RmlBridge::DrawnBox(*panel, Rml::BoxArea::Border, panelAt, panelSize) &&
+                    panelAt.x < mapAt.x + mapSize.x && mapAt.x < panelAt.x + panelSize.x &&
+                    panelAt.y < mapAt.y + mapSize.y && mapAt.y < panelAt.y + panelSize.y)
+                {
+                    overlap = true;
+                    break;
+                }
+            }
+        }
+        if (map)
+            map->SetClass("relic-frame-overlap", overlap);
+    }
 }
 
 void mu::ui::window::CMiniMap::SyncScreen()

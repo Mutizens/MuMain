@@ -41,3 +41,24 @@
 }
 #panel #tabs .btn:focus, #panel .actions .btn:focus { border-color: #f0c482; }
 #panel .equip-slot { border-color: #71553f; }
+
+/* Register the live text and footer against the visible bore of the painted raster,
+   not against the original square panel. Inventory's 3D anchors are native and unchanged. */
+#panel.relic-character-frame #name { top: calc(20px * var(--root-scale, 1)); }
+#panel.relic-character-frame #classname, #panel.relic-character-frame #servername {
+    top: calc(34px * var(--root-scale, 1));
+}
+#panel.relic-character-frame .modern-icon-btn-px,
+#panel.relic-inventory-frame .modern-icon-btn-px { bottom: 17px; }
+#panel.relic-inventory-frame .inv-header-rail { top: 11px; }
+#panel.relic-inventory-frame .modern-wallet-px { top: 363px; height: 20px; }
+/* Friends slots are already inset. Clear the old solid foreground rectangles that had
+   been covering three edges of the actual sprite, including the transparent crown. */
+#panel .window-shell-content.modern-content-well {
+    background-color: transparent; border-color: transparent; decorator: none; box-shadow: none;
+}
+#panel #window_shell_header {
+    background-color: transparent; border-color: transparent; decorator: none; box-shadow: none;
+}
+#panel #window_shell_header .modern-joint { display: none; }
+#relic-friends-frame-marker { display: none; }

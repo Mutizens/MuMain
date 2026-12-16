@@ -205,3 +205,10 @@
 #panel.relic-menu-framed.move_command #head .col { font-size: 0.89em; }
 #panel.relic-menu-framed.move_command #head .col-map { left: 34%; }
 #panel.relic-menu-framed.move_command #head .col-zen { left: 78%; }
+
+/* The metal footer sits inside the original absolute panel. Hold the list and the live
+   button on its body side instead of drawing either over the outer iron rim. */
+#panel.relic-menu-framed.move_command #list_box { bottom: 39px; }
+#panel.relic-menu-framed.move_command #close_bar { bottom: 22px; left: 13px; right: 13px; }
+#panel.relic-menu-framed.guild_info #btn_exit,
+#panel.relic-menu-framed.gens_ranking #btn_exit { bottom: 19px; top: auto; }
