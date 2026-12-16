@@ -57,7 +57,7 @@
 	box-shadow: 0 0 5dp #905423;
 }
 #btn_window_top.open .frame-btn-label { color: #ffe5ad; }
-#buttons_top.forge-display .frame-btn-label { font-family: "token(font-etched)"; font-weight: 600; }
+#buttons_top.forge-display .frame-btn-label { font-family: "token(font-etched)"; font-weight: normal; }
 #btn_window_top.open .menu-chevron { transform: rotate(225deg); margin-top: 2dp; }
 .dock-finial { display: none; }
 .alert-dot-top {

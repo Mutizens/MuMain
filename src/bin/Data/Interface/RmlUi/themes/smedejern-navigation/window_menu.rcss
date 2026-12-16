@@ -57,4 +57,4 @@
 	pointer-events: none;
 }
 
-.hinged-menu-row.forge-display .hinged-menu-caption { font-family: "token(font-etched)"; font-weight: 600; }
+.hinged-menu-row.forge-display .hinged-menu-caption { font-family: "token(font-etched)"; font-weight: normal; }
