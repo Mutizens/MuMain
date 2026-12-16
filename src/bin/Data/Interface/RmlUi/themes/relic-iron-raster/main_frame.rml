@@ -136,9 +136,16 @@
 	     carries its place in the list (--i) and the theme lays them out from there. -->
 	<div id="skill_list" class="hud-part">
 		<span class="relic-raster-picker" aria-hidden="true"
-      data-if="skill_grid_open &amp;&amp; skill_grid_cells.size &gt; 0"
-      data-style-left="(skill_grid_cells.size &lt;= 14 ? -skill_grid_cells.size * 16 - 22 : skill_grid_cells.size &lt; 18 ? 202 - skill_grid_cells.size*32 : -374) + 'dp'"
-      data-style-width="(skill_grid_cells.size &lt; 18 ? skill_grid_cells.size*32+44 : 620) + 'dp'"></span>
+      data-if="skill_grid_open &amp;&amp; skill_grid_cells.size &gt; 0 &amp;&amp; skill_grid_cells.size &lt;= 14"
+      data-style-left="(0 - skill_grid_cells.size * 16 - 22) + 'dp'"
+      data-style-width="(skill_grid_cells.size * 32 + 44) + 'dp'"></span>
+		<span class="relic-raster-picker" aria-hidden="true"
+      data-if="skill_grid_open &amp;&amp; skill_grid_cells.size &gt; 14 &amp;&amp; skill_grid_cells.size &lt; 18"
+      data-style-left="(202 - skill_grid_cells.size * 32) + 'dp'"
+      data-style-width="(skill_grid_cells.size * 32 + 44) + 'dp'"></span>
+		<span class="relic-raster-picker" aria-hidden="true"
+      data-if="skill_grid_open &amp;&amp; skill_grid_cells.size &gt;= 18"
+      style="left: -374dp; width: 620dp;"></span>
 		<div id="skill_grid" data-class-hidden="!skill_grid_open">
 			<div class="skill-cell" data-for="cell : skill_grid_cells"
 			     data-style---i="it_index"
