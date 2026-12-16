@@ -403,16 +403,19 @@ void mu::ui::window::CMiniMap::SyncCornerMap()
     {
         auto* map = document->GetElementById("corner-map");
         auto* context = document->GetContext();
+        auto* facing = map ? map->QuerySelector(".relic-compass-frame") : nullptr;
         Rml::Vector2f mapAt, mapSize;
         bool overlap = false;
-        if (map && context && UI::RmlBridge::DrawnBox(*map, Rml::BoxArea::Border, mapAt, mapSize))
+        if (facing && context && UI::RmlBridge::DrawnBox(*facing, Rml::BoxArea::Border, mapAt, mapSize))
         {
             for (int i = 0; i < context->GetNumDocuments(); ++i)
             {
                 auto* other = context->GetDocument(i);
                 if (other == document || !other->IsVisible())
                     continue;
-                auto* panel = other->QuerySelector("#panel");
+                // The Friends window shell is itself the #panel document root. QuerySelector
+                // searches only descendants; the other painted panels also allow a nested root.
+                Rml::Element* panel = other->GetId() == "panel" ? other : other->GetElementById("panel");
                 if (!panel || (!panel->HasAttribute("data-relic-registered-frame") &&
                                !other->QuerySelector("#relic-friends-frame-marker")))
                     continue;
