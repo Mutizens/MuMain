@@ -11,6 +11,7 @@ public static class RelicRaster {
     static readonly double[] dx={0,92,159,233,277,321,365,411,455,499,545,591,646,692,756,813,850,887,924,963,1001,1024};
     static readonly double[] sx={0,195,337,501,596,693,789,887,987,1084,1182,1278,1371,1471,1605,1732,1808,1887,1965,2045,2120,2171};
     static readonly double[] dyOrb={587,595,627,743,768}, syOrb={161,181,270,500,537};
+    static readonly double[] dyMana={587,595,641,746,768};
     static readonly double[] dyRail={587,595,668,730,753,768}, syRail={161,181,320,465,518,537};
     static readonly double[] dyMenu={587,595,662,700,739,768}, syMenu={161,181,325,404,489,537};
     static double Map(double n,double[] a,double[] b) {
@@ -31,10 +32,12 @@ public static class RelicRaster {
                 for(int row=Height-1;row>=0;row--) for(int col=0;col<Width;col++){
                     double tx=(col+.5)*1024.0/Width,ty=587+(row+.5)*181.0/Height;
                     double x=Map(tx,dx,sx);
-                    double orb=1-Smooth((tx-137)/27)+Smooth((tx-682)/22)*(1-Smooth((tx-800)/23));
+                    double orb=1-Smooth((tx-137)/27);
+                    double mana=Smooth((tx-682)/22)*(1-Smooth((tx-801)/22));
                     double menu=Smooth((tx-804)/22);
                     double y=Map(ty,dyRail,syRail);
                     y+=(Map(ty,dyOrb,syOrb)-y)*orb;
+                    y+=(Map(ty,dyMana,syOrb)-y)*mana;
                     y+=(Map(ty,dyMenu,syMenu)-y)*menu;
                     int ix=(int)x,iy=(int)y;
                     double fx=x-ix,fy=y-iy;
