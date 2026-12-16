@@ -1,0 +1,60 @@
+
+@spritesheet forge-fold-sheet { src: "forge_fold.tga"; forge-fold: 0px 0px 460px 192px; }
+@spritesheet forge-menu-glyphs {
+	src: "forge_glyphs.tga";
+	glyph-guild: 132px 0px 32px 32px;
+	glyph-gens: 165px 0px 32px 32px;
+	glyph-help: 198px 0px 32px 32px;
+	glyph-move: 231px 0px 32px 32px;
+	glyph-map: 264px 0px 32px 32px;
+	glyph-system: 297px 0px 32px 32px;
+}
+#hinged_menu_panel {
+	position: absolute; top: 34dp; left: 50%; margin-left: 0;
+	width: 244dp; height: 111dp; pointer-events: none;
+}
+#hinged_menu_art {
+	position: absolute; top: 0; bottom: 0; left: 0; right: 0;
+	decorator: image(forge-fold fill); pointer-events: none;
+}
+#hinged_menu_panel.hinges-above #hinged_menu_art { transform: scaleY(-1); }
+#hinged_menu_rows {
+	position: absolute; top: 25dp; bottom: 12dp; left: 8dp; right: 8dp;
+	display: flex; flex-wrap: wrap; align-content: space-between; justify-content: space-between;
+	pointer-events: none;
+}
+#hinged_menu_panel.hinges-above #hinged_menu_rows { top: 12dp; bottom: 25dp; }
+.hinged-menu-row {
+	position: relative; width: 49%; height: 22dp; min-width: 0;
+	display: flex; align-items: center; column-gap: 4dp;
+	padding: 0 4dp; box-sizing: border-box;
+	font-family: "token(font-body)"; color: #f0dfc0;
+	border-radius: 3dp; border: 1dp #504034;
+	decorator: linear-gradient(to bottom, #2e2822, #1a1714);
+	box-shadow: inset 0 1dp 0 #64503d, inset 0 -1dp 0 #120e0c;
+	pointer-events: auto; cursor: pointer; tab-index: auto;
+}
+.hinged-menu-row:hover, .hinged-menu-row:focus {
+	decorator: linear-gradient(to bottom, #543723, #251a13);
+	border-color: #a97644;
+}
+.hinged-menu-row:focus { box-shadow: inset 0 0 0 1dp #d0a469; }
+.hinged-menu-icon { width: 15dp; height: 15dp; flex: 0 0 auto; pointer-events: none; }
+.hinged-menu-icon.icon-guild { decorator: image(glyph-guild fill); }
+.hinged-menu-icon.icon-gens { decorator: image(glyph-gens fill); }
+.hinged-menu-icon.icon-help { decorator: image(glyph-help fill); }
+.hinged-menu-icon.icon-move { decorator: image(glyph-move fill); }
+.hinged-menu-icon.icon-map { decorator: image(glyph-map fill); }
+.hinged-menu-icon.icon-system { decorator: image(glyph-system fill); }
+.hinged-menu-caption {
+	flex: 1 1 0; min-width: 0; font-size: 9dp; line-height: 9dp; pointer-events: none;
+	font-effect: outline(1px #100c0a);
+}
+.hinged-menu-key {
+	min-width: 15dp; padding: 1dp 3dp; box-sizing: border-box; flex: 0 0 auto;
+	font-size: 8dp; line-height: 10dp; text-align: center;
+	background-color: #382d26; border: 1dp #77604b; border-radius: 2dp; color: #ffebc6;
+	pointer-events: none;
+}
+
+.hinged-menu-row.forge-display .hinged-menu-caption { font-family: "token(font-etched)"; font-weight: 600; }

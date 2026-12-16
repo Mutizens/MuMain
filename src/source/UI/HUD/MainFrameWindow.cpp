@@ -4,6 +4,7 @@
 #include "I18N/All.h"
 
 #include "UI/HUD/MainFrameWindow.h"	// self
+#include "UI/Dialogs/HingedMenuPlacement.h"
 #include "UI/Options/OptionWindow.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Widgets/UIBaseDef.h"
@@ -42,6 +43,7 @@
 #include "UI/RmlBridge/RmlTooltip.h"
 #include "Core/Utilities/StringUtils.h"
 #include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/Input.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Event.h>
 #include "GameLogic/Quests/QuestMng.h"
@@ -156,6 +158,7 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("myinven_label", &model.myInvenLabel);
     c.Bind("friend_label", &model.friendLabel);
     c.Bind("window_label", &model.windowLabel);
+    c.Bind("navigation_etched", &model.navigationEtched);
     c.Bind("party_open", &model.partyOpen);
     c.Bind("guild_open", &model.guildOpen);
     c.Bind("command_open", &model.commandOpen);
@@ -279,6 +282,17 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
         {
             if (event.GetParameter<int>("button", -1) != 1) return;
             m_ItemHotKey.OnHotkeySlotRightClick(args.empty() ? 0 : args[0].Get<int>());
+        });
+
+    c.BindEventCallback("mainframe_navigation_key",
+        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&)
+        {
+            const int key = event.GetParameter<int>("key_identifier", 0);
+            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
+            {
+                event.StopPropagation();
+                event.GetCurrentElement()->Click();
+            }
         });
 
     c.BindEventCallback("mainframe_cshop_click",
@@ -680,6 +694,12 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
     syncWide(&MainFrameRmlModel::myInvenLabel, "myinven_label", I18N::Game::Inventory);
     syncWide(&MainFrameRmlModel::friendLabel, "friend_label", I18N::Game::FriendsList);
     syncWide(&MainFrameRmlModel::windowLabel, "window_label", I18N::Game::Menu);
+    syncBool(&MainFrameRmlModel::navigationEtched, "navigation_etched",
+        UI::Layout::CanEtchNavigationCaption(I18N::Game::Shop) &&
+        UI::Layout::CanEtchNavigationCaption(I18N::Game::Character) &&
+        UI::Layout::CanEtchNavigationCaption(I18N::Game::Inventory) &&
+        UI::Layout::CanEtchNavigationCaption(I18N::Game::FriendsList) &&
+        UI::Layout::CanEtchNavigationCaption(I18N::Game::Menu));
 
     // Button tooltips: static strings, re-checked every frame for consistency but effectively set-once.
     syncWide(&MainFrameRmlModel::chaInfoTooltip, "chainfo_tooltip", I18N::Game::CharacterC);

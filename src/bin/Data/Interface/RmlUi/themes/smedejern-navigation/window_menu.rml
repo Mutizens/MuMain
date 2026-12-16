@@ -1,0 +1,22 @@
+<rml>
+<head>
+	<title>Window Menu</title>
+	<link type="text/rcss" href="base.rcss"/>
+	<link type="text/rcss" href="window_menu.rcss"/>
+</head>
+<body data-model="window_menu">
+	<div id="hinged_menu_panel">
+		<div id="hinged_menu_art"></div>
+		<div id="hinged_menu_rows">
+			<div class="hinged-menu-row" data-for="row : hinged_rows" data-class-forge-display="row.etched"
+			     data-event-click="windowmenu_select(row.index)"
+			     data-event-keydown="windowmenu_navigation_key"
+			     data-attr-data-hint="row.label">
+				<div data-attr-class="'hinged-menu-icon icon-' + row.kind"></div>
+				<span class="hinged-menu-caption">{{row.caption}}</span>
+				<span class="hinged-menu-key" data-if="row.shortcut">{{row.shortcut}}</span>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

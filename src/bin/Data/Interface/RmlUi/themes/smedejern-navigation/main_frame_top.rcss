@@ -1,0 +1,67 @@
+
+/* This derivative owns the rail chrome; the shared workspace still owns its placement. */
+@spritesheet forge-rail-sheet { src: "forge_rail.tga"; forge-rail: 0px 0px 940px 58px; }
+@spritesheet forge-plate-sheet { src: "forge_plate.tga"; forge-active: 0px 0px 144px 44px; }
+@spritesheet forge-top-glyphs {
+	src: "forge_glyphs.tga";
+	glyph-shop: 0px 0px 32px 32px;
+	glyph-character: 33px 0px 32px 32px;
+	glyph-inventory: 66px 0px 32px 32px;
+	glyph-friends: 99px 0px 32px 32px;
+}
+#top_right_row {
+	width: 100%; display: flex; justify-content: center; padding-top: 3dp;
+	box-sizing: border-box; pointer-events: none;
+}
+@media (max-width: 880dp) { #top_right_row { padding-top: 23dp; } }
+#buttons_top {
+	position: relative; width: 470dp; height: 31dp; max-width: 100%;
+	display: flex; align-items: center; box-sizing: border-box; padding: 2dp 31dp;
+	decorator: image(forge-rail fill); overflow: visible;
+	font-family: "token(font-body)"; pointer-events: none;
+}
+@media (min-width: 980dp) { #buttons_top { width: 550dp; } }
+@media (max-width: 740dp) { #buttons_top { width: 390dp; height: 29dp; padding: 2dp 22dp; } }
+#buttons_top.workspace-placed { position: absolute; transform-origin: left top; }
+.frame-btn-top {
+	position: relative; flex: 1 1 0; min-width: 0; height: 100%;
+	display: flex; align-items: center; justify-content: center; column-gap: 3dp;
+	padding: 0 2dp; box-sizing: border-box; pointer-events: auto; cursor: pointer; tab-index: auto;
+}
+.frame-btn-top:hover, .frame-btn-top:focus {
+	decorator: linear-gradient(to bottom, #393329, #251c16 65%, #56402d);
+}
+.frame-btn-top:focus { box-shadow: inset 0 0 0 1dp #cfad77; }
+#btn_chainfo_top, #btn_myinven_top { flex-grow: 1.24; }
+#btn_friend_top { flex-grow: 1.23; }
+#btn_window_top { flex-grow: .98; }
+.frame-btn-label {
+	min-width: 0; color: #eee0c8; font-size: 8dp; line-height: 9dp;
+	font-weight: bold; text-align: center; text-transform: uppercase;
+	font-effect: outline(1px #110c09); pointer-events: none;
+}
+@media (max-width: 740dp) { .frame-btn-label { font-size: 7dp; line-height: 8dp; } }
+.rail-icon { width: 15dp; height: 15dp; flex: 0 0 auto; pointer-events: none; }
+@media (max-width: 680dp) { .rail-icon { width: 12dp; height: 12dp; } }
+.icon-cshop { decorator: image(glyph-shop fill); }
+.icon-chainfo { decorator: image(glyph-character fill); }
+.icon-myinven { decorator: image(glyph-inventory fill); }
+.icon-friend { decorator: image(glyph-friends fill); }
+#btn_cshop_top, #btn_chainfo_top, #btn_myinven_top { border-right: 1dp #48382a; }
+#btn_window_top .menu-chevron {
+	order: 2; width: 5dp; height: 5dp; border-right: 1dp #ceb17e; border-bottom: 1dp #ceb17e;
+	transform: rotate(45deg); margin-top: -3dp; pointer-events: none;
+}
+#btn_window_top.open {
+	decorator: image(forge-active fill);
+	box-shadow: 0 0 5dp #905423;
+}
+#btn_window_top.open .frame-btn-label { color: #ffe5ad; }
+#buttons_top.forge-display .frame-btn-label { font-family: "token(font-etched)"; font-weight: 600; }
+#btn_window_top.open .menu-chevron { transform: rotate(225deg); margin-top: 2dp; }
+.dock-finial { display: none; }
+.alert-dot-top {
+	position: absolute; width: 5dp; height: 5dp; top: 3dp; right: 3dp;
+	border-radius: 50%; background-color: #e6953c; box-shadow: 0 0 3dp #d8791f; pointer-events: none;
+}
+.alert-dot-top.hidden { display: none; }

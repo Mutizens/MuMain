@@ -144,6 +144,7 @@ namespace mu::ui::window
             bool cShopOpen = false, chaInfoOpen = false, myInvenOpen = false, friendOpen = false, windowOpen = false;
             Rml::String cShopTooltip, chaInfoTooltip, myInvenTooltip, friendTooltip, windowTooltip;
             Rml::String cShopLabel, chaInfoLabel, myInvenLabel, friendLabel, windowLabel;
+            bool navigationEtched = false;
 
             // Bar parts the S6 HUD doesn't have, for themes that add them (classic): the Party
             // and Guild buttons (0.97), the command window button (Season 1 / 2) and the hero's
