@@ -38,3 +38,19 @@
     border-top-color: #725845;
     decorator: linear-gradient(to bottom, #32241c, #161218 21%, #111013 76%, #35241b);
 }
+
+/* The taller crest is decorative. Keep the real picker above both crest and orbs. */
+#skill_list { bottom: 114dp; }
+
+/* Overlay never changes the rendered cell's box or accepts input. */
+.relic-active-rim { display: none; pointer-events: none; }
+#skill_slots .selected .relic-active-rim,
+#current_skill_slot.relic-current .relic-active-rim {
+    display: block; position: absolute;
+    top: 0dp; right: 0dp; bottom: 0dp; left: 0dp;
+    box-sizing: border-box; border-radius: 2dp;
+    border: 1dp #cf7439;
+    border-top-color: #ffce8b;
+    border-bottom-color: #ffc274;
+    box-shadow: inset 0 0 3dp #814221, 0 0 3dp #774221;
+}
