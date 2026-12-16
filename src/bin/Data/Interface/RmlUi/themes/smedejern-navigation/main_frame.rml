@@ -106,7 +106,7 @@
 				<div id="exp_fill" data-style-width="exp_fraction * 100 + '%'"></div>
 			</div>
 		</div>
-		<span id="exp_digit">XP {{exp_value}}</span>
+		<span id="exp_digit"><span class="xp-badge">XP</span> {{exp_value}}</span>
 	</div>
 
 	<!-- Item hotkeys: hover highlight, stack count, right-click-to-use, and the icon -- the item's
