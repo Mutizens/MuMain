@@ -16,10 +16,14 @@
 	/* The map name bar's height (mu_helper_bar.rcss), so the two top bars match. */
 	height: 19dp;
 	font-family: "token(font-body)";
-	background-color: #12130f;
-	decorator: linear-gradient(to bottom, #24231b, #12130f 62%, #0c0d0a);
-	border: 1dp token(border-frame);
-	border-radius: token(radius-sm)dp;
+	/* Keep the top rail shallow: inset bevel, dark metal, and a narrow brass rim. */
+	background-color: #12100f;
+	decorator: linear-gradient(to bottom, #3e3024, #221b18 23%, #141110 64%, #0c0b0a);
+	border: 1dp #8a653d;
+	border-top-color: #bb8c52;
+	border-bottom-color: #493927;
+	border-radius: 2dp;
+	box-shadow: inset 0 1dp 0 #533d28, inset 0 -1dp 0 #211913, 0 2dp 6dp rgba(0, 0, 0, 190);
 }
 .frame-btn-top {
 	position: absolute;
@@ -31,28 +35,34 @@
 	text-align: center;
 	line-height: 13dp;
 	font-family: "token(font-body)";
-	background-color: #161712;
-	decorator: linear-gradient(to bottom, #28271e, #161712 58%, #10110e);
-	border: 1dp token(border-frame);
+	background-color: #201917;
+	decorator: linear-gradient(to bottom, #3b2e26, #221b17 48%, #13100f);
+	border: 1dp #5f4933;
+	border-top-color: #806344;
+	border-bottom-color: #34281d;
 	border-radius: 2dp;
-	color: #e6e2d5;
+	box-shadow: inset 0 1dp 0 rgba(220, 178, 114, 35), inset 0 -1dp 0 #0c0a08;
+	color: #f0dfc0;
 	font-weight: bold;
-	font-effect: outline(1dp #000000);
+	font-effect: outline(1dp #090706);
 	font-size: 9dp;
 }
-.frame-btn-top:hover {
-	color: token(accent-gold-hover);
-	border-color: token(border-hover);
+.frame-btn-top:hover, .frame-btn-top:focus {
+	color: #fff3da;
+	border-color: #c79759;
+	decorator: linear-gradient(to bottom, #60402b, #34251d 55%, #1b1411);
 }
 .frame-btn-top.open {
-	color: #fff0c8;
-	background-color: #302719;
-	border-color: token(accent-gold);
-	decorator: linear-gradient(to bottom, #493b22, #302719 62%, #1a170f);
+	color: #fff5dd;
+	background-color: #422516;
+	border-color: #d29d57;
+	decorator: linear-gradient(to bottom, #8b5933, #55301c 37%, #2d1b14 82%, #23150f);
+	box-shadow: inset 0 1dp 0 #e7ae65, inset 0 -1dp 0 #a05d31, 0 0 3dp rgba(255, 164, 71, 110);
 }
-.frame-btn-top.open:hover {
-	border-color: token(accent-gold-hover);
+.frame-btn-top.open:hover, .frame-btn-top.open:focus {
+	border-color: #ffd393;
 }
+
 #btn_cshop_top    { left: 4dp;   }
 #btn_chainfo_top  { left: 54dp;  }
 #btn_myinven_top  { left: 104dp; }

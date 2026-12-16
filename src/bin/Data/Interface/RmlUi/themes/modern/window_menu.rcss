@@ -14,21 +14,54 @@
 	width: 112px;
 	height: 146px;
 	font-family: "token(font-body)";
-	background-color: #151510;
-	decorator: linear-gradient(to bottom, #222119, #151510 46%, #0f100d);
-	border: 1px token(border-hover);
-	box-shadow: 0 3px 8px rgba(0, 0, 0, 165);
+	background-color: #171210;
+	decorator: linear-gradient(to bottom, #35261f, #1d1714 16%, #1a1513 85%, #241810);
+	border: 1px #9a7142;
+	border-top-color: #cf9a57;
+	border-bottom-color: #67482c;
+	box-shadow: 0 4px 11px rgba(0, 0, 0, 205), inset 0 0 0 1px #0e0b09;
 	pointer-events: auto;
 }
 
-#back, #frame_up, .frame-middle, #frame_down, .arrow { display: none; }
+#back {
+	position: absolute;
+	left: 3px;
+	right: 3px;
+	top: 3px;
+	bottom: 3px;
+	border: 1px #4e3826;
+	pointer-events: none;
+}
+
+/* Reuse the frame slots for chased brass rails. Ornament never owns a click. */
+#frame_up, #frame_down {
+	position: absolute;
+	left: 9px;
+	width: 94px;
+	height: 2px;
+	decorator: linear-gradient(to right, #493320, #835637 18%, #d29a55 50%, #835637 82%, #493320);
+	pointer-events: none;
+}
+#frame_up { top: 8px; }
+#frame_down { bottom: 4px; }
+
+.arrow { display: none; }
+.frame-middle {
+	position: absolute;
+	width: 3px;
+	height: 3px;
+	background-color: #ba8c52;
+	transform: rotate(45deg);
+	pointer-events: none;
+}
 
 .line {
 	position: absolute;
 	left: 15px;
 	width: 82px;
 	height: 1px;
-	background-color: token(border-frame);
+	decorator: linear-gradient(to right, #201714, #634731 50%, #201714);
+	pointer-events: none;
 }
 
 #rows {
@@ -45,9 +78,10 @@
 	pointer-events: auto;
 	cursor: pointer;
 }
-.menu-row:hover {
-	background-color: #2e281b;
-	box-shadow: inset 2px 0 0 token(accent-gold);
+.menu-row:hover, .menu-row:focus {
+	background-color: #44291c;
+	decorator: linear-gradient(to right, #321e15, #613923 50%, #321e15);
+	box-shadow: inset 0 1px 0 #905c38, inset 0 -1px 0 #65442e, inset 2px 0 0 #c88d50;
 }
 
 .menu-label {
@@ -57,22 +91,22 @@
 	top: 0;
 	/* The row's width under the scale, which the label cancels, so centring matches the
 	   original's RT3_SORT_CENTER. */
-	width: calc(112px * var(--root-scale));
+	width: calc(112px * var(--root-scale, 1));
 	transform-origin: left top;
 	text-align: center;
 	white-space: nowrap;
-	color: token(text-primary);
+	color: #f0dfc0;
+	font-effect: outline(1px #0a0807);
 	pointer-events: none;
 }
-.menu-row:hover .menu-label { color: token(accent-gold-hover); }
+.menu-row:hover .menu-label, .menu-row:focus .menu-label { color: #fff5de; }
 
-/* The frame tiles and the row separators, in the places the original drew them. The containers
-   take no space themselves. */
+/* Small lozenges mark the corners; the row separators retain their original positions. */
 .frame-middles, .lines { position: static; }
-.frame-middles .frame-middle:nth-child(1) { top: 45px; }
-.frame-middles .frame-middle:nth-child(2) { top: 60px; }
-.frame-middles .frame-middle:nth-child(3) { top: 75px; }
-.frame-middles .frame-middle:nth-child(4) { top: 90px; }
+.frame-middles .frame-middle:nth-child(1) { left: 3px; top: 3px; }
+.frame-middles .frame-middle:nth-child(2) { right: 3px; top: 3px; }
+.frame-middles .frame-middle:nth-child(3) { left: 3px; bottom: 3px; }
+.frame-middles .frame-middle:nth-child(4) { right: 3px; bottom: 3px; }
 .lines .line:nth-child(1) { top: 33px; }
 .lines .line:nth-child(2) { top: 53px; }
 .lines .line:nth-child(3) { top: 73px; }
