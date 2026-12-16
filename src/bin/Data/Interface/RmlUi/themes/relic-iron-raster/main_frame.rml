@@ -181,7 +181,7 @@
 			</div>
 		</div>
 	</div>
-	    <div id="dock_actions" role="group" data-attr-aria-label="window_label">
+	    <div id="dock_actions" role="group" data-attr-aria-label="window_tooltip">
         <div id="dock_action_0" class="dock-glyph-btn" role="button" data-attr-aria-label="cshop_label" data-focus-hint="true" data-event-keydown="mainframe_dock_key(0)" data-event-click="mainframe_cshop_click" data-attr-data-hint="cshop_tooltip ? cshop_tooltip : cshop_label" data-class-open="cshop_open" data-class-unavailable="dock_shop_unavailable"><div class="dock-glyph glyph-shop"></div></div>
         <div id="dock_action_1" class="dock-glyph-btn" role="button" data-attr-aria-label="chainfo_tooltip" data-focus-hint="true" data-event-keydown="mainframe_dock_key(1)" data-event-click="mainframe_chainfo_click" data-attr-data-hint="chainfo_tooltip" data-class-open="chainfo_open"><div class="dock-glyph glyph-character"></div></div>
         <div id="dock_action_2" class="dock-glyph-btn" role="button" data-attr-aria-label="myinven_tooltip" data-focus-hint="true" data-event-keydown="mainframe_dock_key(2)" data-event-click="mainframe_myinven_click" data-attr-data-hint="myinven_tooltip" data-class-open="myinven_open"><div class="dock-glyph glyph-inventory"></div></div>
