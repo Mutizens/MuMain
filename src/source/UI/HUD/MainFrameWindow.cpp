@@ -826,6 +826,17 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
             config.anchorX = UI::Scaling::PositionX(skillTooltipTransform, g_pSkillList->GetTooltipAnchorX());
             config.anchorY =
                 UI::Scaling::PositionY(skillTooltipTransform, g_pSkillList->GetTooltipAnchorY()) + bottomBelowAnchorPx;
+            // A HUD with raised glass can opt this skill tooltip (not the shared tooltip
+            // or legacy themes) into staying above its own top edge.
+            if (auto* document = m_RmlView.Document())
+            {
+                if (auto* hud = document->GetElementById("hud_layout"); hud && hud->IsClassSet("skill-hints-clear-hud"))
+                {
+                    constexpr float gapDp = 2.f;
+                    const float hudTopPx = hud->GetAbsoluteOffset(Rml::BoxArea::Border).y;
+                    config.anchorY = std::min(config.anchorY, hudTopPx - gapDp * skillTooltipTransform.scaleY);
+                }
+            }
             // The old #skill_tooltip's CSS (`transform: translateY(-100%)`) always grew upward,
             // unconditionally -- AboveLeft matches that; Show()'s own clamping now also covers the
             // horizontal/lower-edge cases that CSS-only transform never did.
