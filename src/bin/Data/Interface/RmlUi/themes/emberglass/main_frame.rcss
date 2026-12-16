@@ -575,7 +575,8 @@
 }
 #item_slots { margin-left: -180dp; bottom: 25dp; }
 #skill_slots { margin-left: -45dp; bottom: 24dp; }
-#skill_list { margin-left: 166dp; bottom: 104dp; }
+/* Keep the expanded 19-slot and pet grids inside the HUD canvas on narrow windows. */
+#skill_list { margin-left: 78dp; bottom: 104dp; }
 #item_slot_0, #item_slot_1, #item_slot_2, #item_slot_3,
 #skill_slot_0, #skill_slot_1, #skill_slot_2, #skill_slot_3, #skill_slot_4,
 #current_skill_slot {
