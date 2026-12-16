@@ -1,42 +1,71 @@
-/* Modern theme's top-right system-button panel (main_frame_top.rml). */
-
-/* #top_right_row / #buttons_top: the top-right system-button panel. #top_right_row is a
-   full-width flex row anchored at screen (0,0); `justify-content:flex-end` pushes #buttons_top to
-   the right edge. #buttons_top visually echoes mu_helper_bar.rcss's panel/button styling
-   (values copied, not shared -- the documents stay independent). */
+/* Modern navigation rail, with a second lane only when the 207dp-wide map/helper
+   and a centred 360dp rail cannot share the top edge (2 * 207 + 360). */
 #top_right_row {
 	width: 100%;
 	display: flex;
-	justify-content: flex-end;
+	justify-content: center;
+	box-sizing: border-box;
+	padding-top: 3dp;
+	pointer-events: none;
 }
+
+@media (max-width: 784dp) {
+	#top_right_row { padding-top: 23dp; }
+}
+
 #buttons_top.workspace-placed { position: absolute; transform-origin: left top; }
 #buttons_top {
 	position: relative;
-	width: 256dp;
-	/* The map name bar's height (mu_helper_bar.rcss), so the two top bars match. */
-	height: 19dp;
+	display: flex;
+	align-items: center;
+	column-gap: 3dp;
+	box-sizing: border-box;
+	width: 360dp;
+	max-width: 100%;
+	height: 25dp;
+	padding: 0 16dp;
 	font-family: "token(font-body)";
-	/* Keep the top rail shallow: inset bevel, dark metal, and a narrow brass rim. */
-	background-color: #12100f;
-	decorator: linear-gradient(to bottom, #3e3024, #221b18 23%, #141110 64%, #0c0b0a);
-	border: 1dp #8a653d;
-	border-top-color: #bb8c52;
-	border-bottom-color: #493927;
+	background-color: #11100f;
+	decorator: linear-gradient(to bottom, #332923, #1d1714 24%, #121110 66%, #090807);
+	border: 1dp #88653f;
+	border-top-color: #b98c57;
+	border-bottom-color: #4a3728;
 	border-radius: 2dp;
-	box-shadow: inset 0 1dp 0 #533d28, inset 0 -1dp 0 #211913, 0 2dp 6dp rgba(0, 0, 0, 190);
+	box-shadow: inset 0 1dp 0 #533c28, inset 0 -1dp 0 #261b14, 0 2dp 6dp rgba(0, 0, 0, 190);
+	pointer-events: auto;
 }
-.frame-btn-top {
+
+.dock-finial {
 	position: absolute;
-	top: 2dp;
-	width: 48dp;
-	height: 13dp;
+	top: 8dp;
+	width: 6dp;
+	height: 6dp;
+	transform: rotate(45deg);
+	background-color: #6b4c32;
+	decorator: linear-gradient(to bottom, #c29861, #563c2a);
+	border: 1dp #38281d;
+	box-shadow: inset 0 1dp 0 #dbb078;
+	pointer-events: none;
+}
+.dock-finial-left { left: 4dp; }
+.dock-finial-right { right: 4dp; }
+
+.frame-btn-top {
+	position: relative;
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	box-sizing: border-box;
+	height: 20dp;
 	cursor: pointer;
 	pointer-events: auto;
 	text-align: center;
-	line-height: 13dp;
+	padding: 0 1dp;
 	font-family: "token(font-body)";
 	background-color: #201917;
-	decorator: linear-gradient(to bottom, #3b2e26, #221b17 48%, #13100f);
+	decorator: linear-gradient(to bottom, #302620, #201916 48%, #13100f);
 	border: 1dp #5f4933;
 	border-top-color: #806344;
 	border-bottom-color: #34281d;
@@ -47,6 +76,23 @@
 	font-effect: outline(1dp #090706);
 	font-size: 9dp;
 }
+
+.frame-btn-label {
+	display: block;
+	max-width: 100%;
+	max-height: 18dp;
+	line-height: 9dp;
+	white-space: nowrap;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+/* Friends List is appreciably longer in some locales. Keep the hit area fixed,
+   but allow up to two centred lines before falling back to the full hover hint. */
+#btn_friend_top { flex-grow: 1.3; }
+#btn_friend_top .frame-btn-label { white-space: normal; }
+#btn_window_top { flex-grow: 0.75; }
+
 .frame-btn-top:hover, .frame-btn-top:focus {
 	color: #fff3da;
 	border-color: #c79759;
@@ -62,12 +108,6 @@
 .frame-btn-top.open:hover, .frame-btn-top.open:focus {
 	border-color: #ffd393;
 }
-
-#btn_cshop_top    { left: 4dp;   }
-#btn_chainfo_top  { left: 54dp;  }
-#btn_myinven_top  { left: 104dp; }
-#btn_friend_top   { left: 154dp; }
-#btn_window_top   { left: 204dp; }
 
 .alert-dot-top {
 	position: absolute;

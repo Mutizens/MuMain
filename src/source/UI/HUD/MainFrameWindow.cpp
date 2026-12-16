@@ -151,6 +151,11 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("myinven_tooltip", &model.myInvenTooltip);
     c.Bind("friend_tooltip", &model.friendTooltip);
     c.Bind("window_tooltip", &model.windowTooltip);
+    c.Bind("cshop_label", &model.cShopLabel);
+    c.Bind("chainfo_label", &model.chaInfoLabel);
+    c.Bind("myinven_label", &model.myInvenLabel);
+    c.Bind("friend_label", &model.friendLabel);
+    c.Bind("window_label", &model.windowLabel);
     c.Bind("party_open", &model.partyOpen);
     c.Bind("guild_open", &model.guildOpen);
     c.Bind("command_open", &model.commandOpen);
@@ -668,6 +673,13 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
                     static_cast<unsigned long long>(dwNexExperience));
         syncWide(&MainFrameRmlModel::expTooltip, "exp_tooltip", szTip);
     }
+
+    // Keep headings short and localised, while the independent tooltips retain their shortcuts.
+    syncWide(&MainFrameRmlModel::cShopLabel, "cshop_label", I18N::Game::Shop);
+    syncWide(&MainFrameRmlModel::chaInfoLabel, "chainfo_label", I18N::Game::Character);
+    syncWide(&MainFrameRmlModel::myInvenLabel, "myinven_label", I18N::Game::Inventory);
+    syncWide(&MainFrameRmlModel::friendLabel, "friend_label", I18N::Game::FriendsList);
+    syncWide(&MainFrameRmlModel::windowLabel, "window_label", I18N::Game::Menu);
 
     // Button tooltips: static strings, re-checked every frame for consistency but effectively set-once.
     syncWide(&MainFrameRmlModel::chaInfoTooltip, "chainfo_tooltip", I18N::Game::CharacterC);
