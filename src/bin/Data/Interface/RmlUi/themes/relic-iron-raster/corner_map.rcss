@@ -95,3 +95,12 @@ body, #corner-map, #corner-map * { pointer-events: none; }
     .relic-compass-frame { width: 90dp; height: 110.5dp; }
     .relic-compass-area { left: 15dp; width: 60dp; top: 95dp; font-size: 6dp; line-height: 6dp; }
 }
+
+/* Keep the small compass legend legible down to 800 px without moving its plate. */
+.relic-compass-area {
+    font-family: "token(font-body)"; font-size: 8dp; line-height: 7.5dp;
+    padding-top: 1dp; color: #fff0d4;
+}
+@media (max-height: 430dp) {
+    .relic-compass-area { font-size: 7dp; line-height: 6.5dp; }
+}

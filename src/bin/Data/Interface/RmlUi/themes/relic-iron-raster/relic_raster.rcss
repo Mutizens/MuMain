@@ -84,3 +84,17 @@
     color: #fff1db; font-size: 8dp; font-weight: bold;
     font-effect: outline(1px #0e0b0b);
 }
+
+/* Taller, slightly condensed digits preserve room for a full-width resource value. */
+#bar_ag .dock-secondary-value, #bar_sd .dock-secondary-value {
+    left: 1dp; right: 4dp;
+    font-size: 7dp; line-height: 7dp;
+    transform: scaleX(.88); transform-origin: right center;
+    color: #fff0d6;
+}
+/* Keyboard focus stands out from mouse hover and the currently open panel. */
+.dock-glyph-btn:focus {
+    border-color: #ffe2aa;
+    background-color: rgba(165, 109, 57, 78);
+    box-shadow: inset 0 0 0 1dp #986336;
+}
