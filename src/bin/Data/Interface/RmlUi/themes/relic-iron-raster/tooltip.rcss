@@ -93,3 +93,6 @@ body {
     background-color: transparent; border-color: transparent;
     border-radius: 0dp; box-shadow: none;
 }
+
+/* The taller painted crest occupies the old gap above XP; keep exact text just above it. */
+#tooltip_panel.tt-raised-iron { transform: translateY(-38dp); }
