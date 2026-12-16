@@ -1,0 +1,97 @@
+/* Original forged rim with the same world-local art Tab uses, unrotated.
+   This whole document is display-only, including all its individual markers. */
+body, #corner-map, #corner-map * { pointer-events: none; }
+#corner-map {
+	position: absolute;
+	right: 14dp;
+	top: 13dp;
+	width: 110dp;
+	height: 110dp;
+}
+.corner-map-bezel, .corner-map-well {
+	position: absolute;
+	box-sizing: border-box;
+}
+.corner-map-bezel {
+	left: 0;
+	top: 0;
+	width: 110dp;
+	height: 110dp;
+	border: 2dp token(metal-warm-edge);
+	border-radius: 55dp;
+	background-color: token(metal-rail);
+	decorator: linear-gradient(to bottom, token(metal-highlight), token(metal-rail) 40%, token(surface-deep));
+	box-shadow: 0 2dp 4dp rgba(0, 0, 0, 200), 0 0 0 1dp token(border-outer);
+}
+.corner-map-well {
+	left: 4dp;
+	top: 4dp;
+	width: 98dp;
+	height: 98dp;
+	border: 1dp token(border-frame);
+	border-radius: 49dp;
+	background-color: token(surface-recessed);
+	overflow: hidden;
+	/* Make the curved clip apply to absolutely positioned texture/markers. */
+	clip: always;
+}
+.corner-map-texture, .corner-map-marker, .corner-map-hero { position: absolute; }
+.corner-map-marker, .corner-map-hero {
+	transform: translate(-50%, -50%);
+	box-sizing: border-box;
+}
+.corner-map-marker {
+	width: 4dp;
+	height: 4dp;
+	border-radius: 2dp;
+	background-color: token(accent-steel-hover);
+	box-shadow: 0 0 0 1dp token(surface-deep);
+}
+.corner-map-marker.portal {
+	width: 6dp;
+	height: 6dp;
+	border: 1dp token(accent-gold-hover);
+	border-radius: 1dp;
+	background-color: token(surface-deep);
+}
+.corner-map-hero {
+	left: 50%;
+	top: 50%;
+	width: 8dp;
+	height: 8dp;
+	border: 1dp token(surface-deep);
+	transform: translate(-50%, -50%) rotate(45deg);
+	background-color: token(accent-gold-hover);
+	box-shadow: 0 0 0 1dp token(accent-gold);
+}
+
+/* Leave the top-center dock and its hit targets clear when horizontal space is short. */
+@media (max-width: 720dp) {
+	#corner-map { top: 46dp; }
+}
+@media (max-height: 430dp) {
+	#corner-map, .corner-map-bezel { width: 90dp; height: 90dp; }
+	.corner-map-bezel { border-radius: 45dp; }
+	.corner-map-well { left: 3dp; top: 3dp; width: 80dp; height: 80dp; border-radius: 40dp; }
+}
+
+/* The painted dock has no top toolbar. Keep the same inner map size/profile. */
+#corner-map { top: 6dp; right: 6dp; }
+.corner-map-bezel { border: 0dp; background-color: transparent; decorator: none; box-shadow: none; }
+.corner-map-well { left: 6dp; top: 6dp; border-color: transparent; }
+.relic-compass-frame {
+    position: absolute; width: 110dp; height: 131dp; left: 0dp; top: 0dp;
+    decorator: image(relic_compass_frame.tga fill);
+}
+.relic-compass-area {
+    position: absolute; left: 7dp; width: 96dp; top: 108dp; height: 19dp;
+    line-height: 9dp; font-family: "token(font-title)"; font-weight: 700;
+    font-size: 7dp; text-align: center; padding: 1dp 8dp 0dp;
+    box-sizing: border-box; color: #f3dec0; white-space: normal; word-break: break-word;
+    font-effect: outline(1px #0e0b0b);
+}
+@media (max-height: 430dp) {
+    .corner-map-well { left: 5dp; top: 5dp; }
+    .relic-compass-frame { width: 90dp; height: 107dp; }
+    .relic-compass-area { left: 5dp; width: 80dp; top: 88dp; font-size: 6dp; line-height: 8dp; }
+}

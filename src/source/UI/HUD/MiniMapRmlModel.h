@@ -53,6 +53,7 @@ struct CornerMapMarkerEntry
 
 struct CornerMapRmlModel
 {
+    Rml::String areaName;
     Rml::String mapSource;
     float mapLeft = 0.f, mapTop = 0.f, mapExtent = 0.f;
     std::vector<CornerMapMarkerEntry> markers;

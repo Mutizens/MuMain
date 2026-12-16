@@ -336,6 +336,7 @@ void mu::ui::window::CMiniMap::SyncRmlModel()
 
 void mu::ui::window::CMiniMap::BindCornerModel(Rml::DataModelConstructor& c, CornerMapRmlModel& model)
 {
+    c.Bind("area_name", &model.areaName);
     c.Bind("map_source", &model.mapSource);
     c.Bind("map_left", &model.mapLeft);
     c.Bind("map_top", &model.mapTop);
@@ -368,6 +369,8 @@ void mu::ui::window::CMiniMap::SyncCornerMap()
     constexpr float zoom = UI::MiniMap::CornerZoom;
     const auto offset = UI::MiniMap::CornerMapOffset(Hero->PositionX, Hero->PositionY);
     auto& binder = m_CornerView.Binder();
+    Sync(binder, &CornerMapRmlModel::areaName, "area_name",
+         StringUtils::WideToNarrow(gMapManager.GetMapName(gMapManager.WorldActive)));
     Sync(binder, &CornerMapRmlModel::mapSource, "map_source",
          "../../../../" + StringUtils::WideToNarrow(m_WorldName.c_str()) + "/mini_map.tga");
     Sync(binder, &CornerMapRmlModel::mapLeft, "map_left", offset.x);

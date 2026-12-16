@@ -1,0 +1,23 @@
+<rml>
+	<!-- bound-geometry: the existing world's map texture and its markers move together as the hero moves. -->
+<head>
+	<title>Corner Map</title>
+	<link type="text/rcss" href="base.rcss"/>
+	<link type="text/rcss" href="corner_map.rcss"/>
+</head>
+<body data-model="corner_map">
+	<div id="corner-map">
+		<div class="corner-map-bezel">
+			<div class="corner-map-well">
+				<img class="corner-map-texture" data-attr-src="map_source" data-style-left="map_left + '%'"
+				     data-style-top="map_top + '%'" data-style-width="map_extent + '%'" data-style-height="map_extent + '%'"/>
+				<div class="corner-map-marker" data-for="marker : markers" data-class-portal="marker.portal"
+				     data-style-left="marker.left + '%'" data-style-top="marker.top + '%'"></div>
+				<div class="corner-map-hero"></div>
+			</div>
+		</div>
+        <div class="relic-compass-frame" aria-hidden="true"></div>
+        <div class="relic-compass-area">{{area_name}}</div>
+	</div>
+</body>
+</rml>
