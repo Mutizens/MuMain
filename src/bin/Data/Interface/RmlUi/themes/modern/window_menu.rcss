@@ -14,8 +14,10 @@
 	width: 112px;
 	height: 146px;
 	font-family: "token(font-body)";
-	background-color: token(surface-panel);
-	border: 1px token(border-frame);
+	background-color: #151510;
+	decorator: linear-gradient(to bottom, #222119, #151510 46%, #0f100d);
+	border: 1px token(border-hover);
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 165);
 	pointer-events: auto;
 }
 
@@ -26,7 +28,7 @@
 	left: 15px;
 	width: 82px;
 	height: 1px;
-	background-color: token(metal-mid);
+	background-color: token(border-frame);
 }
 
 #rows {
@@ -43,7 +45,10 @@
 	pointer-events: auto;
 	cursor: pointer;
 }
-.menu-row:hover { background-color: token(surface-raised); }
+.menu-row:hover {
+	background-color: #2e281b;
+	box-shadow: inset 2px 0 0 token(accent-gold);
+}
 
 .menu-label {
 	display: block;

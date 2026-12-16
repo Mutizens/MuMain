@@ -16,7 +16,8 @@
 	/* The map name bar's height (mu_helper_bar.rcss), so the two top bars match. */
 	height: 19dp;
 	font-family: "token(font-body)";
-	background-color: rgba(15, 16, 13, 190);
+	background-color: #12130f;
+	decorator: linear-gradient(to bottom, #24231b, #12130f 62%, #0c0d0a);
 	border: 1dp token(border-frame);
 	border-radius: token(radius-sm)dp;
 }
@@ -30,18 +31,27 @@
 	text-align: center;
 	line-height: 13dp;
 	font-family: "token(font-body)";
-	background-color: token(surface-control);
+	background-color: #161712;
+	decorator: linear-gradient(to bottom, #28271e, #161712 58%, #10110e);
 	border: 1dp token(border-frame);
 	border-radius: 2dp;
-	color: #ffffff;
+	color: #e6e2d5;
 	font-weight: bold;
 	font-effect: outline(1dp #000000);
-	font-size: 8dp;
+	font-size: 9dp;
 }
-.frame-btn-top:hover,
+.frame-btn-top:hover {
+	color: token(accent-gold-hover);
+	border-color: token(border-hover);
+}
 .frame-btn-top.open {
-	background-color: token(accent-steel);
-	border: 1dp token(accent-steel);
+	color: #fff0c8;
+	background-color: #302719;
+	border-color: token(accent-gold);
+	decorator: linear-gradient(to bottom, #493b22, #302719 62%, #1a170f);
+}
+.frame-btn-top.open:hover {
+	border-color: token(accent-gold-hover);
 }
 #btn_cshop_top    { left: 4dp;   }
 #btn_chainfo_top  { left: 54dp;  }
