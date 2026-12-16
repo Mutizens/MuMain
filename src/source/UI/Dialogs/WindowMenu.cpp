@@ -50,6 +50,7 @@ void SyncHingedPosition(Rml::ElementDocument& document, Rml::Element& panel)
 
     Rml::Element* anchor = nullptr;
     UI::Layout::HingedMenuBox corner{};
+    bool hasLiveCorner = false;
     for (int i = 0; i < context->GetNumDocuments(); ++i)
     {
         auto* other = context->GetDocument(i);
@@ -57,13 +58,23 @@ void SyncHingedPosition(Rml::ElementDocument& document, Rml::Element& panel)
             continue;
         if (auto* button = other->GetElementById("btn_window_top"); button && button->IsVisible(true))
             anchor = button;
-        // An optional graphical corner minimap can expose its own collision bounds. This never
-        // changes its visibility, layer, hit targets, or the full-screen Tab map's behavior.
-        if (auto* map = other->GetElementById("navigation_corner_map"); map && map->IsVisible(true))
+        // Prefer the live Modern corner-map root. A custom minimap may expose the alternate
+        // marker. Neither a hidden map nor a zero-area marker should reserve screen space.
+        for (const char* id : {"corner-map", "navigation_corner_map"})
         {
+            auto* map = other->GetElementById(id);
+            if (!map || !map->IsVisible(true))
+                continue;
+            const bool isLiveMap = std::string_view(id) == "corner-map";
+            if (!isLiveMap && hasLiveCorner)
+                continue;
             Rml::Vector2f pos, size;
             if (UI::RmlBridge::DrawnBox(*map, Rml::BoxArea::Border, pos, size))
+            {
                 corner = {pos.x, pos.y, size.x, size.y};
+                hasLiveCorner = isLiveMap;
+                break;
+            }
         }
     }
 
