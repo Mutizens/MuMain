@@ -12,3 +12,6 @@ The popup sheet, relic_raster_overlays.png, is original matching art. Register t
 
 The Relikviejern compass shell is original matching alpha art. It leaves the map's unrotated coordinate system, area texture, live markers and Tab map unchanged, and labels the location from the game's localized map name. It has no geographic N glyph because the maps do not establish true north. Repack the stored source:
     pwsh tools/modern_hud/pack_relic_compass.ps1 -Source src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_compass_source.png -Destination src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_compass_frame.OZT
+
+Character, Inventory and Friends alone link the same original painted nine-slice frame. Their live titles, controls, sizes, drag/resizing and item anchors remain the native documents' source of truth. Repack the source:
+    pwsh tools/modern_hud/pack_relic_panel.ps1 -Source src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_panel_source.png -Destination src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_panel_frame.OZT

@@ -1,0 +1,43 @@
+/* Included only by the three approved views. All geometry and C++ item anchors
+   still come from the original documents; the decoration is strictly paint. */
+@spritesheet relic-panel-art {
+    src: "relic_panel_frame.tga";
+    relic-panel-outer: 0px 0px 210px 420px;
+    relic-panel-inner: 10px 40px 190px 363px;
+}
+#panel {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    decorator: ninepatch(relic-panel-outer, relic-panel-inner);
+}
+#panel .bg-panel,
+#panel .rail-fill, #panel .rail-accent, #panel .docked-header-rail-fill,
+#panel .modern-header-rail, #panel .modern-header-rail-px {
+    background-color: transparent; border-color: transparent;
+    decorator: none; box-shadow: none;
+}
+#panel .modern-shell-edge, #panel .modern-groove, #panel .inv-shell-edge,
+#panel .inv-groove, #panel .docked-rail-accent, #panel .modern-header-accent {
+    display: none;
+}
+#panel .modern-joint, #panel .modern-joint-px { visibility: hidden; }
+#panel .modern-header-title, #panel .modern-header-title-px {
+    color: #f0d7b1;
+    font-weight: 700;
+    font-effect: outline(1px #0f0c0b);
+}
+#panel #name, #panel #title { font-effect: outline(1px #0f0c0b); }
+#panel #content.modern-content-well {
+    background-color: rgba(15, 13, 14, 123); border-color: #413125; box-shadow: none;
+}
+#panel .scroll-pane { background-color: rgba(11, 10, 12, 208); border-color: #62503e; }
+#panel .headers button { color: #d3b99a; }
+#panel .headers .sorted, #panel #tabs .btn.selected { color: #f7d8a5; }
+#panel #tabs .btn, #panel .actions .btn {
+    border-color: #6b5340;
+    background-color: #231b18;
+    color: #efdbc3;
+}
+#panel #tabs .btn:focus, #panel .actions .btn:focus { border-color: #f0c482; }
+#panel .equip-slot { border-color: #71553f; }
