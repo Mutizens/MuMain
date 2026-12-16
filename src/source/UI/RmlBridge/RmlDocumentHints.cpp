@@ -22,6 +22,7 @@ namespace
 constexpr const char* kHintAttribute = "data-hint";
 
 const char s_Owner = 0;
+bool s_KeyboardMode = false;
 
 // RenderCursor() draws the pointer's 24-unit sprite from 2 units above the point it marks.
 constexpr float kCursorBottomUnits = 22.f;
@@ -60,6 +61,11 @@ float UnitAt(Rml::Element& element, const Rml::Context& context, float drawnWidt
 }
 } // namespace
 
+void SetKeyboardMode(bool keyboard)
+{
+    s_KeyboardMode = keyboard;
+}
+
 void Update(Rml::Context& context)
 {
     if (!mu::ui::ShowsHoverHintsFor(mu::ui::UiExtensions()))
@@ -67,7 +73,12 @@ void Update(Rml::Context& context)
         Tooltip::Hide(&s_Owner);
         return;
     }
-    Rml::Element* element = HintedElement(context.GetHoverElement());
+    // Mouse behavior remains unchanged for every document. On keyboard navigation,
+    // a focused control that explicitly opts in takes precedence over a parked cursor.
+    auto* focused = s_KeyboardMode ? HintedElement(context.GetFocusElement()) : nullptr;
+    auto* element = focused && focused->HasAttribute("data-focus-hint") && focused->IsVisible(true)
+                        ? focused
+                        : HintedElement(context.GetHoverElement());
     Rml::Vector2f offset, size;
     if (!element || !element->IsVisible(true) || !DrawnContentBox(*element, offset, size))
     {
