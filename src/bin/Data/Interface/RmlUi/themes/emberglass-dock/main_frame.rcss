@@ -772,16 +772,16 @@
 }
 .dock-glyph-btn.unavailable .dock-glyph { opacity: .43; }
 .dock-glyph { position: absolute; left: 3dp; top: 3dp; width: 14dp; height: 14dp; pointer-events: none; }
-.glyph-shop { decorator: image(dock-shop fit); }
-.glyph-character { decorator: image(dock-character fit); }
-.glyph-inventory { decorator: image(dock-inventory fit); }
-.glyph-friends { decorator: image(dock-friends fit); }
-.glyph-guild { decorator: image(dock-guild fit); }
-.glyph-move { decorator: image(dock-move fit); }
-.glyph-gens { decorator: image(dock-gens fit); }
-.glyph-map { decorator: image(dock-map fit); }
-.glyph-help { decorator: image(dock-help fit); }
-.glyph-system { decorator: image(dock-system fit); }
+.glyph-shop { decorator: image(dock-shop fill); }
+.glyph-character { decorator: image(dock-character fill); }
+.glyph-inventory { decorator: image(dock-inventory fill); }
+.glyph-friends { decorator: image(dock-friends fill); }
+.glyph-guild { decorator: image(dock-guild fill); }
+.glyph-move { decorator: image(dock-move fill); }
+.glyph-gens { decorator: image(dock-gens fill); }
+.glyph-map { decorator: image(dock-map fill); }
+.glyph-help { decorator: image(dock-help fill); }
+.glyph-system { decorator: image(dock-system fill); }
 #dock_action_0, #dock_action_5 { left: 0dp; }
 #dock_action_1, #dock_action_6 { left: 24dp; }
 #dock_action_2, #dock_action_7 { left: 48dp; }
