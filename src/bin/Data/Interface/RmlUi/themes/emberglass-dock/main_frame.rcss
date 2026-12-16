@@ -802,3 +802,38 @@
     .orb-glass { border-radius: 32dp; }
     .orb-liquid-grain { height: 72dp; }
 }
+
+/* Dock-only engraving. Capture exact resource text without the legacy number offset. */
+#bar_ag, #bar_sd { height: 16dp; border-radius: 2dp 4dp 3dp 2dp; }
+#bar_ag { top: 24dp; }
+#bar_sd { top: 42dp; }
+.secondary-label {
+    position: absolute; left: 3dp; top: 0dp; line-height: 7dp;
+    font-family: "token(font-title)"; font-weight: 700; font-size: 6dp; color: #dec6a2;
+}
+.secondary-track {
+    position: absolute; left: 15dp; right: 3dp; width: auto;
+    top: 3dp; height: 2dp; bottom: auto;
+}
+.dock-secondary-value {
+    position: absolute; display: block; left: 3dp; right: 3dp; top: 7dp;
+    line-height: 7dp; text-align: right; white-space: nowrap;
+    font-family: "token(font-body)"; font-size: 6dp; color: #f0dfc8;
+    pointer-events: none;
+}
+.dock-rim-mark {
+    position: absolute; bottom: 1dp; width: 7dp; height: 2dp;
+    border-radius: 1dp; border-top: 1dp #b09470; pointer-events: none;
+    decorator: linear-gradient(to right, #24181a, #86614f, #24181a);
+}
+.dock-rim-life { left: 8dp; transform: rotate(38deg); }
+.dock-rim-mana { right: 34dp; transform: rotate(-38deg); }
+#skill_slot_0, #skill_slot_1, #skill_slot_2, #skill_slot_3, #skill_slot_4, #current_skill_slot {
+    border-left-color: #53473d; border-right-color: #332a24;
+    border-radius: 2dp;
+    box-shadow: inset 0 0 0 1dp #151316;
+}
+#skill_slots .selected {
+    border-bottom-color: #ae8b62;
+    box-shadow: inset 0 -2dp 0 #71523d;
+}

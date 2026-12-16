@@ -37,7 +37,7 @@
 	<!-- Each gauge carries its readout twice, current value (.value-current) and current/max
 	     (.value-full); a theme shows one. -->
 	<div id="gauges_left" class="hud-part">
-		<div class="ember-orb-frame ember-orb-left"></div>
+		<div class="ember-orb-frame ember-orb-left"></div><div class="dock-rim-mark dock-rim-life"></div>
 		<div id="bar_hp" class="gauge-slot slot-frame slot-fill" data-attr-data-hint="hp_tooltip">
 			<div id="bar_hp_fill" class="gauge-fill gauge-fill-hp gauge-fill-vertical" data-class-poisoned="poisoned" data-style-height="hp_fraction * 100 + '%'"><div class="orb-liquid-grain" data-if="hp_fraction &gt; 0"></div></div>
 			<div class="gauge-fill gauge-fill-hp gauge-fill-horizontal" data-class-poisoned="poisoned" data-style-width="hp_fraction * 100 + '%'"></div>
@@ -53,17 +53,17 @@
 			<div class="gauge-fill gauge-fill-ag gauge-fill-vertical" data-style-height="ag_fraction * 100 + '%'"></div>
 			<span class="secondary-label">AG</span>
 			<div class="secondary-track"><div class="gauge-fill gauge-fill-ag gauge-fill-horizontal" data-style-width="ag_fraction * 100 + '%'"></div></div>
-			<span class="gauge-num value-current">{{ag_current_text}}</span>
+			<span class="dock-secondary-value">{{ag_current_text}}</span>
 			<span class="gauge-num value-full">{{ag_text}}</span>
 		</div>
 		<div id="bar_sd" class="gauge-slot slot-frame slot-fill" data-attr-data-hint="sd_tooltip">
 			<div class="gauge-fill gauge-fill-sd gauge-fill-vertical" data-style-height="sd_fraction * 100 + '%'"></div>
 			<span class="secondary-label">SD</span>
 			<div class="secondary-track"><div class="gauge-fill gauge-fill-sd gauge-fill-horizontal" data-style-width="sd_fraction * 100 + '%'"></div></div>
-			<span class="gauge-num value-current">{{sd_current_text}}</span>
+			<span class="dock-secondary-value">{{sd_current_text}}</span>
 			<span class="gauge-num value-full">{{sd_text}}</span>
 		</div>
-		<div class="ember-orb-frame ember-orb-right"></div>
+		<div class="ember-orb-frame ember-orb-right"></div><div class="dock-rim-mark dock-rim-mana"></div>
 		<div id="bar_mp" class="gauge-slot slot-frame slot-fill" data-attr-data-hint="mp_tooltip">
 			<div class="gauge-fill gauge-fill-mp gauge-fill-vertical" data-style-height="mp_fraction * 100 + '%'"><div class="orb-liquid-grain" data-if="mp_fraction &gt; 0"></div></div>
 			<div class="gauge-fill gauge-fill-mp gauge-fill-horizontal" data-style-width="mp_fraction * 100 + '%'"></div>
