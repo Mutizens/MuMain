@@ -20,6 +20,7 @@
 #include "UI/RmlBridge/RmlSyncField.h"
 #include "UI/RmlBridge/RmlDocumentVisibility.h"
 #include "UI/RmlBridge/RmlNativeTextSize.h"
+#include "UI/RmlBridge/RmlTheme.h"
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Event.h>
 
@@ -525,7 +526,10 @@ bool CInGameShop::IsInGameShopOpen()
 
     if (g_InGameShopSystem->IsShopOpen() == false)
     {
-        CreateOkMessageBoxWithTitle(I18N::Game::Error, I18N::Game::CannotOpenMUItemShopPleaseReconnectToTheGame);
+        std::wstring reason = I18N::Game::CannotOpenMUItemShopPleaseReconnectToTheGame;
+        if (UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster")
+            std::replace(reason.begin(), reason.end(), L'#', L' ');
+        CreateOkMessageBoxWithTitle(I18N::Game::Error, reason);
         g_ConsoleDebug->Write(MCD_NORMAL, L"InGameShopStatue.Txt Return - false <%ls>", I18N::Game::CannotOpenMUItemShopPleaseReconnectToTheGame);
         return false;
     }

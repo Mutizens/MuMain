@@ -315,13 +315,22 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
         });
 
     c.BindEventCallback("mainframe_dock_action",
-        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
+        [this](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args)
         {
             if (args.size() == 1)
             {
                 const int entry = args[0].Get<int>();
                 if (entry >= 0 && entry < CWindowMenu::MENU_MAX_INDEX)
+                {
+                    if (entry == CWindowMenu::MENU_MINIMAP)
+                    {
+                        // Let the native map receive Tab after a pointer or keyboard open.
+                        if (auto* element = event.GetCurrentElement();
+                            element && element->HasAttribute("data-map-releases-dock-focus"))
+                            element->Blur();
+                    }
                     m_pendingDockMenu = entry;
+                }
             }
         });
     c.BindEventCallback("mainframe_dock_key",
@@ -813,7 +822,9 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
     syncBool(&MainFrameRmlModel::dockMapUnavailable, "dock_map_unavailable", !g_pNewUIMiniMap || !g_pNewUIMiniMap->m_bSuccess);
     syncBool(&MainFrameRmlModel::dockFriendUnavailable, "dock_friend_unavailable", CharacterAttribute->Level < 6 || gMapManager.InChaosCastle());
 #ifdef PBG_ADD_INGAMESHOP_UI_MAINFRAME
-    syncBool(&MainFrameRmlModel::dockShopUnavailable, "dock_shop_unavailable", false);
+    const bool paintedDock = UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster";
+    syncBool(&MainFrameRmlModel::dockShopUnavailable, "dock_shop_unavailable",
+             paintedDock && (!g_InGameShopSystem || !g_InGameShopSystem->IsShopOpen()));
 #endif
     syncBool(&MainFrameRmlModel::partyOpen, "party_open", g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_PARTY));
     syncBool(&MainFrameRmlModel::guildOpen, "guild_open",
