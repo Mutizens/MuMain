@@ -682,3 +682,11 @@
 	#bar_sd { top: 44dp; }
 	#skill_list { bottom: 90dp; }
 }
+
+/* The normal rank is an easy neutral readout; only active Master XP gets the warm accent. */
+#ember_level, #ember_xp { color: #e4d8c8; }
+#exp.master-active #ember_xp { color: #e7c296; }
+
+/* Master 0 is valid: reserve room for both ranks only when Master XP is active. */
+#exp.master-active #ember_level { width: 96dp; }
+#exp.master-active #exp_track { left: 102dp; }

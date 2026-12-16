@@ -699,8 +699,12 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
 
         // Emberglass displays the whole active level interval; the existing themes retain their decile bar.
         syncFloat(&MainFrameRmlModel::emberXpFraction, "ember_xp_fraction", static_cast<float>(fRatio));
-        wchar_t levelText[32] = {};
-        mu_swprintf(levelText, L"LVL %d", static_cast<int>(CharacterAttribute->Level));
+        wchar_t levelText[64] = {};
+        const int baseLevel = static_cast<int>(CharacterAttribute->Level);
+        if (masterActive)
+            mu_swprintf(levelText, L"LVL %d \u00b7 Master %lld", baseLevel, static_cast<long long>(wLevel));
+        else
+            mu_swprintf(levelText, L"LVL %d", baseLevel);
         syncWide(&MainFrameRmlModel::emberXpLevel, "ember_xp_level", levelText);
         wchar_t percentText[16] = {};
         mu_swprintf(percentText, masterActive ? L"MXP %d%%" : L"XP %d%%", static_cast<int>(fRatio * 100.0 + 1e-8));
