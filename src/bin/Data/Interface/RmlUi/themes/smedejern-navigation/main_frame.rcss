@@ -296,7 +296,17 @@
 	pointer-events: none;
 }
 
-.xp-badge { font-family: "token(font-title)"; font-weight: 700; }
+/* XP is a compact indicator, not an ornamental heading. Liberation Sans keeps
+   the numeric readout tabular and visually separate from the small XP tag. */
+.xp-badge {
+    font-family: "token(font-body)";
+    font-weight: 700;
+    font-size: 7dp;
+    color: #d7bc91;
+    padding-right: 4dp;
+    margin-right: 3dp;
+    border-right: 1dp #4d3e2e;
+}
 
 /* Thin inset rails give each action its own readable well. Unlike borders, the inset
    does not move the click target or the item-model/skill icon anchor. */
