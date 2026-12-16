@@ -185,3 +185,17 @@
     background-color: #f0d7b1; transform: rotate(45deg); pointer-events: none;
 }
 .relic-help-close i { transform: rotate(-45deg); }
+
+/* RmlUi has no implicit body font in the overlay stage. Use the working help-text
+   token explicitly on both new child roles and retain the ordinary localized fallback. */
+#help_panel .help-action, #help_panel .help-keycap {
+    font-family: "token(font-body)";
+    color: #eadfce;
+    line-height: calc(var(--line-height, 0px) * var(--root-scale));
+}
+#help_panel .help-keycap { line-height: calc(var(--line-height, 0px) * var(--root-scale) - 2px); }
+#panel.relic-menu-framed #gi_hint_1, #panel.relic-menu-framed #gi_hint_2, #panel.relic-menu-framed #gi_hint_3 {
+    left: 14px; width: calc(162px * var(--root-scale)); color: #e7dccd;
+}
+#panel.relic-menu-framed .relic-guild-hint-fit { display: block; width: 100%; }
+#panel.relic-menu-framed.move_command #head { top: 65px; }

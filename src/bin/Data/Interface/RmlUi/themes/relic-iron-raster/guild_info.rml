@@ -31,11 +31,11 @@
 		<span id="gi_hint_title" class="sharp-text gi-line"
 		      data-style-font-size="hint_title.text_px + 'px'">{{hint_title.text}}</span>
 		<span id="gi_hint_1" class="sharp-text gi-note"
-		      data-style-font-size="hint_line1.text_px + 'px'">{{hint_line1.text}}</span>
+		      data-style-font-size="hint_line1.text_px + 'px'"><span class="text-fit relic-guild-hint-fit">{{hint_line1.text}}</span></span>
 		<span id="gi_hint_2" class="sharp-text gi-note"
-		      data-style-font-size="hint_line2.text_px + 'px'">{{hint_line2.text}}</span>
+		      data-style-font-size="hint_line2.text_px + 'px'"><span class="text-fit relic-guild-hint-fit">{{hint_line2.text}}</span></span>
 		<span id="gi_hint_3" class="sharp-text gi-note"
-		      data-style-font-size="hint_line3.text_px + 'px'">{{hint_line3.text}}</span>
+		      data-style-font-size="hint_line3.text_px + 'px'"><span class="text-fit relic-guild-hint-fit">{{hint_line3.text}}</span></span>
 		</div>
 
 		<!-- The tabs' hit areas: the original's 56-unit columns over the top 90 units. Without a guild
