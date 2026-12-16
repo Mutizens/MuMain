@@ -39,7 +39,7 @@ RIBS = (
 def color(x, y, grain):
     left = max(2.0, 11.0 - (y-44) * .27) if y < 74 else max(2.0, (y-78) * .65)
     right = 640.0 - left
-    bottom = 85.0 - max(0.0, (16-x)*.18, (x-624)*.18)
+    bottom = 89.0 - max(0.0, (16-x)*.18, (x-624)*.18)
     edge = min(x-left, right-x, y-top_edge(x), bottom-y)
     if edge < 0:
         return 0, 0, 0, 0
