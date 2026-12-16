@@ -33,3 +33,31 @@
     border-color: #dc9751;
     background-color: rgba(120, 58, 25, 82);
 }
+
+/* These measured insets are for the painted plaque skin, not the geometry shared
+   by the older themes. Keep the label, proportional bar and exact value apart. */
+#bar_ag { top: 26dp; }
+#bar_sd { top: 44dp; }
+#bar_ag .secondary-label, #bar_sd .secondary-label {
+    left: 4dp; top: 1dp; line-height: 7dp;
+}
+#bar_ag .secondary-track, #bar_sd .secondary-track {
+    left: 16dp; right: 4dp; top: 4dp; height: 2dp;
+}
+#bar_ag .dock-secondary-value, #bar_sd .dock-secondary-value {
+    left: 4dp; right: 5dp; top: 8dp;
+}
+/* Live glass stays inside the painted circles. Place exact numbers on the
+   lower glass, visibly inset from the ornamental lower rim. */
+#bar_hp { top: 2.5dp; left: 10.5dp; width: 71dp; height: 71dp; border-radius: 35.5dp; }
+#bar_mp { top: 5.5dp; right: 35.5dp; width: 69dp; height: 69dp; border-radius: 34.5dp; }
+#bar_hp .orb-glass { border-radius: 35.5dp; }
+#bar_mp .orb-glass { border-radius: 34.5dp; }
+#gauges_left .resource-summary, #gauges_right .resource-summary {
+    top: 57dp; width: 58dp; line-height: 8dp; font-size: 7.5dp;
+    background-color: rgba(15, 11, 15, 155);
+    border-radius: 2dp;
+    color: #fbecd5;
+}
+#gauges_left .resource-summary { left: 17dp; }
+#gauges_right .resource-summary { right: 41dp; }
