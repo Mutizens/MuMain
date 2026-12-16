@@ -57,4 +57,8 @@
 	pointer-events: none;
 }
 
-.hinged-menu-row.forge-display .hinged-menu-caption { font-family: "token(font-etched)"; font-weight: normal; }
+.hinged-menu-row.forge-display .hinged-menu-caption {
+	font-family: "token(font-etched)"; font-weight: normal;
+	/* An unhyphenated long localized word may be wider than the caption column. */
+	word-break: break-word;
+}
