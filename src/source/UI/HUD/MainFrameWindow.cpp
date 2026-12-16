@@ -143,6 +143,9 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("exp_digit", &model.expDigit);
     c.Bind("exp_tooltip", &model.expTooltip);
     c.Bind("exp_value", &model.expValue);
+    c.Bind("ember_xp_fraction", &model.emberXpFraction);
+    c.Bind("ember_xp_level", &model.emberXpLevel);
+    c.Bind("ember_xp_percent", &model.emberXpPercent);
 
     c.Bind("cshop_open", &model.cShopOpen);
     c.Bind("chainfo_open", &model.chaInfoOpen);
@@ -692,6 +695,15 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
         mu_swprintf(expValue, L"%llu / %llu", static_cast<unsigned long long>(dwExperience),
                     static_cast<unsigned long long>(dwNexExperience));
         syncWide(&MainFrameRmlModel::expValue, "exp_value", expValue);
+
+        // Emberglass displays the whole active level interval; the existing themes retain their decile bar.
+        syncFloat(&MainFrameRmlModel::emberXpFraction, "ember_xp_fraction", static_cast<float>(fRatio));
+        wchar_t levelText[32] = {};
+        mu_swprintf(levelText, masterActive ? L"MLVL %lld" : L"LVL %lld", static_cast<long long>(wLevel));
+        syncWide(&MainFrameRmlModel::emberXpLevel, "ember_xp_level", levelText);
+        wchar_t percentText[16] = {};
+        mu_swprintf(percentText, L"XP %d%%", static_cast<int>(fRatio * 100.0 + 1e-8));
+        syncWide(&MainFrameRmlModel::emberXpPercent, "ember_xp_percent", percentText);
     }
 
     // Keep headings short and localised, while the independent tooltips retain their shortcuts.
