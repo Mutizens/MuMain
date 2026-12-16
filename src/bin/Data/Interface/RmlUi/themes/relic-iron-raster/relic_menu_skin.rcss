@@ -199,3 +199,9 @@
 }
 #panel.relic-menu-framed .relic-guild-hint-fit { display: block; width: 100%; }
 #panel.relic-menu-framed.move_command #head { top: 65px; }
+
+/* Preserve both labelled columns on the tight 800x600 dock as well as the header's original
+   real reference positions. This adjusts only the heading captions, never the warp rows. */
+#panel.relic-menu-framed.move_command #head .col { font-size: 0.89em; }
+#panel.relic-menu-framed.move_command #head .col-map { left: 34%; }
+#panel.relic-menu-framed.move_command #head .col-zen { left: 78%; }
