@@ -76,22 +76,22 @@ body, #corner-map, #corner-map * { pointer-events: none; }
 }
 
 /* The painted dock has no top toolbar. Keep the same inner map size/profile. */
-#corner-map { top: 6dp; right: 6dp; }
+#corner-map { top: 4dp; right: 5dp; }
 .corner-map-bezel { border: 0dp; background-color: transparent; decorator: none; box-shadow: none; }
-.corner-map-well { left: 6dp; top: 6dp; border-color: transparent; }
+.corner-map-well { left: 6dp; top: 13.5dp; border-color: transparent; }
 .relic-compass-frame {
-    position: absolute; width: 110dp; height: 131dp; left: 0dp; top: 0dp;
+    position: absolute; width: 110dp; height: 135dp; left: 0dp; top: 0dp;
     decorator: image(relic_compass_frame.tga fill);
 }
 .relic-compass-area {
-    position: absolute; left: 7dp; width: 96dp; top: 108dp; height: 19dp;
-    line-height: 9dp; font-family: "token(font-title)"; font-weight: 700;
-    font-size: 7dp; text-align: center; padding: 1dp 8dp 0dp;
+    position: absolute; left: 19dp; width: 72dp; top: 117dp; height: 17dp;
+    line-height: 6.5dp; font-family: "token(font-title)"; font-weight: 700;
+    font-size: 7dp; text-align: center; padding: 2dp 4dp 0dp;
     box-sizing: border-box; color: #f3dec0; white-space: normal; word-break: break-word;
     font-effect: outline(1px #0e0b0b);
 }
 @media (max-height: 430dp) {
-    .corner-map-well { left: 5dp; top: 5dp; }
-    .relic-compass-frame { width: 90dp; height: 107dp; }
-    .relic-compass-area { left: 5dp; width: 80dp; top: 88dp; font-size: 6dp; line-height: 8dp; }
+    .corner-map-well { left: 5dp; top: 11dp; }
+    .relic-compass-frame { width: 90dp; height: 110.5dp; }
+    .relic-compass-area { left: 15dp; width: 60dp; top: 95dp; font-size: 6dp; line-height: 6dp; }
 }

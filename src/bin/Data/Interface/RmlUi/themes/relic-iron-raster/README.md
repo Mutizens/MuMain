@@ -9,3 +9,6 @@ The 960×170 texture is registered to the existing control locations and has a t
 The popup sheet, relic_raster_overlays.png, is original matching art. Register the alpha sprites without changing interaction:
     pwsh tools/modern_hud/pack_relic_overlay.ps1 -Source src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_raster_overlays.png -Destination src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_raster_picker.OZT -Left 0 -Top 100 -Width 1774 -Height 295 -OutputWidth 780 -OutputHeight 130
     pwsh tools/modern_hud/pack_relic_overlay.ps1 -Source src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_raster_overlays.png -Destination src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_raster_xp.OZT -Left 322 -Top 523 -Width 1131 -Height 295 -OutputWidth 384 -OutputHeight 100
+
+The Relikviejern compass shell is original matching alpha art. It leaves the map's unrotated coordinate system, area texture, live markers and Tab map unchanged, and labels the location from the game's localized map name. It has no geographic N glyph because the maps do not establish true north. Repack the stored source:
+    pwsh tools/modern_hud/pack_relic_compass.ps1 -Source src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_compass_source.png -Destination src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_compass_frame.OZT
