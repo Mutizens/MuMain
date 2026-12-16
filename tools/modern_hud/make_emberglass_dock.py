@@ -15,8 +15,29 @@ def top_edge(x):
     horn = 8.0 * math.exp(-((x - 619.0) / 15.0) ** 2)
     return 32.0 - first - second - horn
 
+def distance(x, y, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((x - ax)*dx + (y - ay)*dy)/(dx*dx + dy*dy)))
+    return math.hypot(x - ax - t*dx, y - ay - t*dy)
+
+
+# Curved-looking bevel ribs, segmented like the ribs on a forged iron bracket.
+# The path sits behind the opaque live gauges and never slides over their fills.
+RIBS = (
+    (4, 33, 17, 25), (17, 25, 30, 12),
+    (4, 78, 17, 70), (17, 70, 30, 54),
+    (78, 39, 93, 30), (93, 30, 123, 32),
+    (78, 65, 92, 75), (92, 75, 120, 81),
+    (417, 34, 439, 25), (439, 25, 452, 14),
+    (490, 17, 505, 26), (505, 26, 520, 31),
+    (490, 66, 504, 74), (504, 74, 530, 80),
+    (617, 29, 630, 34), (630, 34, 637, 42),
+    (619, 80, 633, 72), (633, 72, 636, 64),
+)
+
+
 def color(x, y, grain):
-    left = max(2.0, 22.0 - (y-47) * .52) if y < 72 else 3.0
+    left = max(2.0, 11.0 - (y-44) * .27) if y < 74 else max(2.0, (y-78) * .65)
     right = 640.0 - left
     bottom = 85.0 - max(0.0, (16-x)*.18, (x-624)*.18)
     edge = min(x-left, right-x, y-top_edge(x), bottom-y)
@@ -35,6 +56,14 @@ def color(x, y, grain):
         shade = 46 + grain
     if y > bottom - 11.5 and 75 < x < 565 and y < bottom - 8:
         shade += 5
+    if (x < 128 or x > 410) and edge > 1.4:
+        rib = min(distance(x, y, *segment) for segment in RIBS)
+        if rib < .65:
+            shade = max(shade, 91 + grain)
+        elif rib < 1.8:
+            shade = max(shade, 59 + grain)
+        elif rib < 3.6:
+            shade = max(shade, 25 + grain)
     return (*(max(0, min(255, int(shade*k))) for k in (1.0, .94, .88)), 255)
 
 def write(path):
