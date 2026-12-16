@@ -19,6 +19,7 @@
 	     real size, so a row is as tall as its text, as the original's were. Column positions
 	     inside those boxes are percentages, so they stay put at every scale. -->
 	<div id="panel" class="relic-menu-framed move_command" data-model="move_command">
+        <div class="relic-menu-icon relic-icon-move"></div>
 
 		<span class="counter-scaled" id="title"
 		      data-style-font-size="text_px + 'px'">{{title_text}}</span>

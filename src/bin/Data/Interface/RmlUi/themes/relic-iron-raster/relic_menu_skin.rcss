@@ -114,3 +114,74 @@
     #panel.system-menu .gmd-button-cell { margin-bottom: 5dp; }
     #panel.system-menu .gmd-sys-footer { height: 30dp; }
 }
+
+@spritesheet relic-menu-symbols {
+    src: "../emberglass-dock/forge_glyphs.tga";
+    relic-guild-symbol: 132px 0px 32px 32px;
+    relic-gens-symbol: 165px 0px 32px 32px;
+    relic-help-symbol: 198px 0px 32px 32px;
+    relic-move-symbol: 231px 0px 32px 32px;
+    relic-system-symbol: 297px 0px 32px 32px;
+}
+.relic-menu-icon {
+    position: absolute; top: 20px; left: 18px; width: 15px; height: 15px;
+    pointer-events: none;
+}
+.relic-icon-move { decorator: image(relic-move-symbol fill); }
+.relic-icon-guild { decorator: image(relic-guild-symbol fill); }
+.relic-icon-gens { decorator: image(relic-gens-symbol fill); }
+.relic-icon-help { decorator: image(relic-help-symbol fill); }
+.relic-icon-system { decorator: image(relic-system-symbol fill); }
+#panel.relic-menu-framed.move_command #title { top: 18px; }
+#panel.relic-menu-framed.move_command #head { top: 61px; left: 5px; }
+#panel.relic-menu-framed.move_command #list_box { top: 76px; left: 5px; right: 7px; bottom: 32px; }
+#panel.relic-menu-framed.move_command #close_bar {
+    left: 10px; right: 10px; bottom: 14px;
+    background-color: #30130f; border-color: #7a3d2c;
+    decorator: linear-gradient(to bottom, #411c15 0%, #28110e 100%);
+}
+#panel.relic-menu-framed.move_command #close_bar:hover {
+    background-color: #54231a; border-color: #bf7351; decorator: none;
+}
+#panel.relic-menu-framed #gi_hint_title, #panel.relic-menu-framed #gi_title {
+    top: 22px; color: #f0d7b1;
+    font-family: "token(font-title)"; font-weight: 700;
+}
+#panel.relic-menu-framed #gi_hint_1 { top: 100px; }
+#panel.relic-menu-framed #gi_hint_2 { top: 116px; }
+#panel.relic-menu-framed #gi_hint_3 { top: 132px; }
+#panel.relic-menu-framed.guild_info #btn_exit { bottom: 13px; top: auto; }
+#panel.system-menu .window-shell-content { padding-top: 9dp; }
+#panel.system-menu .gmd-sys-title { padding-left: 35dp; }
+#panel.system-menu .relic-icon-system {
+    left: 8dp; top: 19dp; width: 21dp; height: 21dp;
+}
+#panel.system-menu .gmd-btn {
+    decorator: linear-gradient(to bottom, #262320 0%, #13100f 100%);
+}
+#help_panel { min-width: calc(225px * var(--root-scale)); }
+#help_panel .relic-icon-help { top: 20px; left: 20px; width: 18px; height: 18px; }
+#help_panel .help-line.keyed {
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+    color: #e7dccd; margin-left: 2px; margin-right: 2px;
+    border-bottom: 1px #2b231e;
+}
+#help_panel .help-action {
+    display: block; margin-right: 7px; white-space: nowrap;
+}
+#help_panel .help-keycap {
+    display: block; min-width: 17px; padding: 0 4px; white-space: nowrap; text-align: center;
+    background-color: #1c1714; border: 1px #745640;
+}
+.relic-help-close {
+    position: absolute; top: 17px; right: 17px; width: 21px; height: 21px;
+    background-color: #1f1916; border: 1px #79563e; cursor: pointer; pointer-events: auto;
+}
+.relic-help-close:hover, .relic-help-close:focus {
+    border-color: #c78752; background-color: #35251e;
+}
+.relic-help-close span, .relic-help-close i {
+    position: absolute; top: 9px; left: 4px; width: 12px; height: 2px;
+    background-color: #f0d7b1; transform: rotate(45deg); pointer-events: none;
+}
+.relic-help-close i { transform: rotate(-45deg); }

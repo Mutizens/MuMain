@@ -15,6 +15,7 @@
 	     font size stay bound for the counter-scale (base.rcss). A button click is queued with
 	     guild_info_button(n). -->
 	<div id="panel" class="relic-menu-framed guild_info" data-model="guild_info">
+        <div class="relic-menu-icon relic-icon-guild"></div>
 		<div class="frame-piece frame-top"></div>
 		<div class="frame-piece frame-left"></div>
 		<div class="frame-piece frame-right"></div>

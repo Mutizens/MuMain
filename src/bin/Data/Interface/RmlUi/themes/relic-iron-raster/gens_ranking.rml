@@ -15,6 +15,7 @@
 	     stays bound: it is laid out in physical pixels and counter-scaled out of the panel
 	     (base.rcss). -->
 	<div id="panel" class="relic-menu-framed gens_ranking" data-model="gens_ranking">
+        <div class="relic-menu-icon relic-icon-gens"></div>
 		<div class="frame-piece frame-top"></div>
 		<div class="frame-piece frame-left"></div>
 		<div class="frame-piece frame-right"></div>

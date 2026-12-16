@@ -18,7 +18,7 @@
 <body template="window_shell" data-model="generic_menu_dialog" data-class-system-menu="is_system_menu"
       data-attr-data-id="menu_id">
 	<div class="gmd-sys-header" data-class-hidden="!is_system_menu">
-		<div class="gmd-sys-title">{{system_menu_label}}</div>
+		<div class="relic-menu-icon relic-icon-system"></div><div class="gmd-sys-title">{{system_menu_label}}</div>
 		<div class="gmd-sys-close" data-event-click="gmd_cancel">
 			<div class="gmd-sys-close-bar gmd-sys-close-bar-a"></div>
 			<div class="gmd-sys-close-bar gmd-sys-close-bar-b"></div>
