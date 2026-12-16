@@ -212,3 +212,5 @@
 #panel.relic-menu-framed.move_command #close_bar { bottom: 22px; left: 13px; right: 13px; }
 #panel.relic-menu-framed.guild_info #btn_exit,
 #panel.relic-menu-framed.gens_ranking #btn_exit { bottom: 19px; top: auto; }
+
+#panel.relic-menu-framed.move_command #list_box { bottom: 45px; }

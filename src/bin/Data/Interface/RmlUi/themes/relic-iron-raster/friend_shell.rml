@@ -5,6 +5,7 @@
     <link type="text/rcss" href="friend_shell.rcss"/>
     <link type="text/template" href="window_shell.rml"/>
     <link type="text/rcss" href="relic_panel_frame.rcss"/>
+    <link type="text/rcss" href="relic_friends_registered.rcss"/>
 </head>
 <!-- Handlers are data-event-*, never on*: on* is RmlUi's inline script event and this build has no
      script interpreter, so those bind to nothing at all and fail silently. A BindEventCallback is

@@ -62,3 +62,24 @@
 }
 #panel #window_shell_header .modern-joint { display: none; }
 #relic-friends-frame-marker { display: none; }
+
+/* A true visual-only backplate encloses the live icon footer without changing its
+   workspace dimensions. The extra bottom art is much smaller than the HUD breathing room. */
+#panel.relic-character-frame, #panel.relic-inventory-frame { decorator: none; }
+#panel .relic-portrait-decoration {
+    position: absolute; top: 0; left: 0; right: 0; bottom: -13px; pointer-events: none;
+    decorator: ninepatch(relic-panel-outer, relic-panel-inner);
+}
+#panel.relic-character-frame .modern-icon-btn-px,
+#panel.relic-inventory-frame .modern-icon-btn-px { bottom: 23px; height: 24px; }
+#panel.relic-inventory-frame .modern-wallet-px { height: 18px; }
+
+/* Clip the 3D foreground only; keep the exact image bounds and projection by
+   counter-offsetting its existing -20px x/y origin inside the new aperture.
+   Slot rectangles, drag/drop, tooltips and cell counts remain where the model binds them. */
+#panel .relic-item-aperture {
+    position: absolute; left: 10px; right: 10px; top: 39px; bottom: 66px;
+    overflow: hidden; pointer-events: none;
+}
+#panel .relic-item-aperture #item_view { left: -30px; top: -59px; }
+#panel.relic-inventory-frame #slot_wing_item { left: 3px; right: 9px; top: 4px; bottom: 5px; }
