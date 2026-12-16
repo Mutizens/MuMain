@@ -143,3 +143,6 @@
 /* Left-align the first heading inside the rail; centring the longer caption on
    the 20px native mark clips its first letters at the actual viewport edge. */
 #head .col-strife { left: 2px; transform: none; }
+
+/* The wide first caption used to overlap its neighbour; keep heading-only separation. */
+#head .col-map { left: 32.5%; }
