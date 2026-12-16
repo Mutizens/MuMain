@@ -139,6 +139,7 @@ namespace mu::ui::window
             float expFraction = 0.f;
             Rml::String expDigit;
             Rml::String expTooltip;
+            Rml::String expValue; // Numeric total for the Modern XP plate; other themes retain their decile label.
 
             // Corner buttons: "Open" mirrors SetBtnState()'s bStateDown; tooltips are static strings pushed once.
             bool cShopOpen = false, chaInfoOpen = false, myInvenOpen = false, friendOpen = false, windowOpen = false;

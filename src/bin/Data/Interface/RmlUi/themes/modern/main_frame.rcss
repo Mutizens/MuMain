@@ -14,9 +14,9 @@
    where the original drew them: margin-left is the part's x in the original's 640x480 frame
    minus 320, bottom is 480 minus its lower edge. Move a part by changing its rule alone; its
    contents are laid out from its own corner. */
-/* The root measures the strip plus EXP; popups may overflow above it. */
+/* The root measures the orbs, strip and EXP; popups may overflow above it. */
 #hud_layout { position: absolute; left: 50%; bottom: 0; margin-left: -320dp;
-    width: 640dp; height: 51dp; overflow: visible; pointer-events: none; }
+    width: 640dp; height: 98dp; overflow: visible; pointer-events: none; }
 #hud_layout.workspace-placed { margin-left: 0; bottom: auto; transform-origin: left top; }
 .hud-part {
 	position: absolute;
@@ -24,14 +24,16 @@
 	font-family: "token(font-body)";
 	font-size: 9dp;
 }
-/* HP/SD stack far left, MP/AG stack far right, potions and skills centred between. */
+/* HP and MP orbs flank the action strip, with SD and AG in the rails below them. */
 #hud_strip    { margin-left: -320dp; bottom: 10dp; width: 640dp; height: 41dp; }
-#gauges_left  { margin-left: -312dp; bottom: 17dp; width: 124dp; height: 26dp; }
-#gauges_right { margin-left: 190dp;  bottom: 17dp; width: 122dp; height: 26dp; }
-#exp          { margin-left: -320dp; bottom: 4dp;  width: 640dp; height: 6dp; }
-#item_slots   { margin-left: -174dp; bottom: 11dp; width: 146dp; height: 38dp; }
-#skill_slots  { margin-left: -20dp;  bottom: 10dp; width: 194dp; height: 41dp; }
-#skill_list   { margin-left: 143dp;  bottom: 52dp; width: 32dp;  height: 38dp; }
+#gauges_left  { margin-left: -312dp; bottom: 11dp; width: 124dp; height: 76dp; }
+#gauges_right { margin-left: 190dp;  bottom: 11dp; width: 122dp; height: 76dp; }
+#exp          { margin-left: -175dp; bottom: 3dp;  width: 350dp; height: 10dp; }
+#item_slots   { margin-left: -208dp; bottom: 11dp; width: 128dp; height: 38dp; }
+#skill_slots  { margin-left: -73dp; bottom: 10dp; width: 194dp; height: 41dp; }
+/* Near the right orb, the original 52dp row intersected the top of the bezel.
+   Keep the same horizontal anchor and cell targets, but clear all of the casting. */
+#skill_list   { margin-left: 143dp;  bottom: 101dp; width: 32dp;  height: 38dp; }
 /* The strip and EXP take the pointer so clicks on the HUD don't reach the world. */
 #hud_strip { pointer-events: auto; }
 
@@ -43,60 +45,158 @@
 	background-color: rgba(10, 10, 10, 150);
 }
 
-/* HP/SD left column, MP/AG right column. pointer-events:auto is required -- these would
-   otherwise inherit body's `none` (base.rcss's pointer-events trap) and their hints could
-   never show. */
-.gauge-slot {
-	position: absolute;
-	pointer-events: auto;
-}
-#bar_hp { left: 0dp; top: 0dp;  width: 124dp; height: 16dp; }
-#bar_sd { left: 0dp; top: 18dp; width: 124dp; height: 8dp;  }
-#bar_mp { left: 0dp; top: 0dp;  width: 122dp; height: 16dp; }
-#bar_ag { left: 0dp; top: 18dp; width: 122dp; height: 8dp;  }
-
-/* One continuous top edge spanning the full row instead of three separately-outlined pieces --
-   no fill of its own: RmlUi paints after the still-legacy potion/skill icons in the middle, so a
-   background here would hide them. #gauge_fill_left/right carry the actual fill, restricted to
-   the icon-free zones. */
+/* The casting is decorative and sits behind the unchanged action targets and icons. */
+#gauge_fill_left, #gauge_fill_right, #item_band_fill, #skill_band_fill { display: none; }
 #gauge_frame {
 	position: absolute;
-	left: 0dp;
-	top: 0dp;
+	left: 0;
+	top: -47dp;
 	width: 640dp;
-	height: 41dp;
-	border-top: 1dp token(border-frame);
+	height: 98dp;
+	decorator: image(modern_hud_casting.tga fill);
 	pointer-events: none;
 }
 
-/* The strip's backing, four segments end to end under #gauge_frame's border: the gauge zones at
-   each end, the item and skill bands between. Rounded only on the strip's outer corners. */
-#gauge_fill_left {
+/* Place the live liquid into the artwork's recessed orbs. A neutral lens highlight
+   remains visible at zero without faking a fill. */
+.gauge-slot { position: absolute; pointer-events: auto; }
+#bar_hp, #bar_mp {
+	top: 2dp;
+	width: 74dp;
+	height: 74dp;
+	box-sizing: border-box;
+	border: 1dp token(border-outer);
+	border-radius: 37dp;
+	background-color: #111318;
+	overflow: hidden;
+	clip: always;
+}
+#bar_hp { left: 15dp; background-color: #181115; }
+#bar_mp { right: 15dp; background-color: #101520; }
+/* Right-side live secondary meters have a single framed pocket. The meters
+   sit between the current skill (ends x=441) and mana (starts x=546). */
+#secondary_gauge_well {
 	position: absolute;
-	left: 0dp;
-	top: 0dp;
-	width: 140dp;
-	height: 41dp;
-	background-color: rgba(10, 10, 10, 150);
-	border-radius: 3dp 0 0 3dp;
+	left: -59dp;
+	top: 28dp;
+	width: 90dp;
+	height: 40dp;
+	background-color: transparent;
 	pointer-events: none;
 }
-#gauge_fill_right {
+#bar_sd, #bar_ag {
+	left: -54dp;
+	width: 80dp;
+	height: 11dp;
+	box-sizing: border-box;
+	border: 0dp token(border-inner);
+	border-radius: 2dp;
+	background-color: transparent;
+}
+#bar_ag { top: 35dp; }
+#bar_sd { top: 49dp; }
+.secondary-label {
 	position: absolute;
-	left: 502dp;
-	top: 0dp;
-	width: 138dp;
-	height: 41dp;
-	background-color: rgba(10, 10, 10, 150);
-	border-radius: 0 3dp 3dp 0;
+	left: 3dp;
+	top: 0;
+	line-height: 11dp;
+	font-size: 7dp;
+	color: #e9dac4;
 	pointer-events: none;
 }
-/* The item band backs #item_slots, the skill band #skill_slots (292-502 pads the skill icons'
-   300-494 by 8px a side, as the item band pads the potions), so the segments meet flush. Keep them
-   in step with those parts' rules above. */
-#item_band_fill, #skill_band_fill { position: absolute; top: 0dp; }
-#item_band_fill  { left: 140dp; width: 152dp; height: 41dp; }
-#skill_band_fill { left: 292dp; width: 210dp; height: 41dp; }
+.secondary-track {
+	position: absolute;
+	left: 17dp;
+	width: 33dp;
+	top: 3dp;
+	bottom: 3dp;
+	background-color: rgba(8, 8, 8, 64);
+	overflow: hidden;
+	pointer-events: none;
+}
+#bar_sd .value-current, #bar_ag .value-current {
+	display: block;
+	left: 52dp;
+	width: 25dp;
+	font-size: 8dp;
+	text-align: right;
+}
+
+#bar_hp .gauge-fill-horizontal, #bar_mp .gauge-fill-horizontal,
+#bar_hp .gauge-num, #bar_mp .gauge-num,
+#bar_sd .value-full, #bar_ag .value-full { display: none; }
+#bar_hp .gauge-fill-vertical, #bar_mp .gauge-fill-vertical {
+	display: block;
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	pointer-events: none;
+}
+.orb-glass {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	border-radius: 36dp;
+	decorator: image(modern_hud_glass.tga fill),
+		radial-gradient(ellipse at 42% 34%, transparent 36%, rgba(12, 8, 15, 50) 68%, rgba(9, 6, 12, 152) 100%);
+	opacity: 0.80;
+	pointer-events: none;
+}
+
+/* Bottom-anchored tonal grain is clipped by the actual liquid height and then by
+   the globe. This avoids stretching the pattern or painting it into empty glass. */
+#bar_hp .gauge-fill-vertical, #bar_mp .gauge-fill-vertical { overflow: hidden; clip: always; }
+.orb-liquid-grain {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	height: 72dp;
+	decorator: image(modern_hud_liquid_grain.tga fill);
+	pointer-events: none;
+}
+.gauge-fill-hp.poisoned .orb-liquid-grain { display: none; }
+@media (max-height: 420dp) {
+	.orb-liquid-grain { height: 58dp; }
+}
+
+/* One live current/max readout per globe. Keep it over, rather than inside, the
+   round mask so two maximum-width values can wrap at their existing spaces. */
+.resource-summary {
+	position: absolute;
+	top: 43dp;
+	width: 68dp;
+	display: block;
+	font-family: "token(font-body)";
+	font-size: 8dp;
+	line-height: 10dp;
+	font-weight: bold;
+	white-space: normal;
+	color: #f0dfc8;
+	font-effect: outline(1px #100e0c);
+	text-align: center;
+	pointer-events: none;
+}
+#gauges_left .resource-summary { left: 18dp; }
+#gauges_right .resource-summary { right: 18dp; }
+@media (max-height: 420dp) {
+	#hud_layout { height: 79dp; }
+	#skill_list { bottom: 82dp; }
+	#gauge_frame { top: -28dp; height: 79dp; decorator: image(modern_hud_casting_compact.tga fill); }
+	#gauges_left, #gauges_right { height: 67dp; }
+	#bar_hp, #bar_mp { top: 4dp; width: 60dp; height: 60dp; border-radius: 30dp; }
+	#bar_hp, #gauges_left .resource-summary { left: 22dp; }
+	#bar_mp, #gauges_right .resource-summary { right: 22dp; }
+	.orb-glass { border-radius: 29dp; }
+	#secondary_gauge_well { top: 23dp; }
+	#bar_ag { top: 30dp; }
+	#bar_sd { top: 44dp; }
+	.resource-summary { top: 36dp; width: 60dp; }
+}
+
 /* The original RenderCenterFrame() quad, RenderColorQuadARGB(222, kHudTop, 160, 40, 0x40FFFFFF),
    shown while the hotkey row is on its upper set; one pixel lower so it leaves the strip's top
    border alone. */
@@ -112,11 +212,17 @@
 }
 /* background-color is the reliable base color; a live-resized gradient decorator alone has
    rendered solid white once, so it's layered on top as an enhancement, not relied on alone. */
-.gauge-fill-hp { background-color: token(resource-hp); decorator: linear-gradient(to bottom, #d94a3a, token(resource-hp) 45%, #4a0a05); }
-.gauge-fill-hp.poisoned { background-color: #4caf50; decorator: linear-gradient(to bottom, #a0eab0, #4caf50 45%, #2e6e35); }
-.gauge-fill-mp { background-color: token(resource-mp); decorator: linear-gradient(to bottom, #5588c8, token(resource-mp) 45%, #0f2450); }
-.gauge-fill-ag { background-color: token(resource-ag); decorator: linear-gradient(to bottom, #a97bb6, token(resource-ag) 45%, #2e1736); }
-.gauge-fill-sd { background-color: token(resource-sd); decorator: linear-gradient(to bottom, #e8c073, token(resource-sd) 45%, #6c4c1a); }
+.gauge-fill-hp {
+	background-color: #541528;
+	decorator: linear-gradient(to bottom, #c96a76 0%, #963d51 1.4%, #682036 4%, #50182d 29%, #391223 66%, #1d0a16 100%);
+}
+.gauge-fill-hp.poisoned { background-color: #4caf50; decorator: radial-gradient(ellipse at 32% 18%, #a0eab0, #4caf50 54%, #164624); }
+.gauge-fill-mp {
+	background-color: #1c2856;
+	decorator: linear-gradient(to bottom, #829df2 0%, #4f62b0 1.4%, #2e3e7d 4%, #202e60 29%, #182344 66%, #0c1327 100%);
+}
+.gauge-fill-ag { background-color: #507c35; decorator: linear-gradient(to bottom, #95ae6d, #527639 50%, #304923); }
+.gauge-fill-sd { background-color: #2d5980; decorator: linear-gradient(to bottom, #8cb4d3, #426d93 53%, #244058); }
 
 .gauge-num {
 	position: absolute;
@@ -132,48 +238,73 @@
 	white-space: nowrap;
 	pointer-events: none;
 }
-#bar_ag .gauge-num, #bar_sd .gauge-num { font-size: 7dp; }
 
 /* left = original anchor (bar center) minus half the fixed 160px width, replacing
    translateX(-50%) -- see the comment above for why. */
 
-/* EXP across the whole strip. pointer-events:auto is required so its hint can show. */
+/* Forged EXP rail. The built-in fraction is the current decile, the label is
+   the same localized total used in the native tooltip. Keep hit testing on #exp. */
 #exp { pointer-events: auto; }
 #exp_track {
 	position: absolute;
+	left: 0dp;
+	right: 0dp;
+	top: 1dp;
+	height: 5dp;
+	border: 1dp #382d25;
+	border-top-color: #6b5543;
+	border-bottom-color: #544031;
+	border-radius: 4dp;
+	background-color: #0c0a0c;
+	box-shadow: 0 1dp 1dp #070709;
+	pointer-events: none;
+}
+#exp_channel {
+	position: absolute;
 	left: 2dp;
-	right: 1dp;
-	top: 0;
-	bottom: 0;
+	right: 2dp;
+	top: 1dp;
+	height: 3dp;
+	overflow: hidden;
+	border-radius: 2dp;
+	background-color: #171319;
+	pointer-events: none;
 }
 #exp_fill {
 	position: absolute;
 	left: 0;
 	top: 0;
 	height: 100%;
-	background-color: #d6a83c;
-	border-top: 1dp rgba(255, 255, 255, 120);
+	decorator: linear-gradient(to bottom, #b29dcb 0%, #9579ae 36%, #694e81 71%, #4b365a 100%);
+	pointer-events: none;
 }
 #exp_digit {
 	position: absolute;
-	right: 4dp;
-	top: 50%;
-	transform: translateY(-50%);
-	color: #ffffff;
-	font-weight: bold;
-	font-effect: outline(1px #000000);
+	left: 50%;
+	margin-left: -42dp;
+	width: 84dp;
+	top: 0dp;
+	line-height: 9dp;
+	text-align: center;
+	background-color: #191413;
+	decorator: linear-gradient(to bottom, #2c221b 0%, #181413 37%, #120f10 80%, #30241b 100%);
+	color: #f0dfc7;
+	font-effect: outline(1px #080708);
 	font-family: "token(font-body)";
 	font-size: 7dp;
+	white-space: nowrap;
 	pointer-events: none;
 }
 
-/* Item-hotkey (potion) and skill-icon slots, with no border or fill of their own: the strip's
-   bands back them. */
+/* Thin inset rails give each action its own readable well. Unlike borders, the inset
+   does not move the click target or the item-model/skill icon anchor. */
 
 #item_slot_0, #item_slot_1, #item_slot_2, #item_slot_3,
 #skill_slot_0, #skill_slot_1, #skill_slot_2, #skill_slot_3, #skill_slot_4,
 #current_skill_slot {
-	border: none;
+	border: 0dp token(border-frame);
+	background-color: transparent;
+	decorator: none;
 }
 
 /* Real hover/click targets -- opt back into pointer-events (inherited `none` from body,
@@ -190,33 +321,44 @@
    original's 20x20 at the spot it always had inside it -- drawn at whatever size it is shown, so
    this theme can move or resize it here alone. */
 #item_slot_0 { position: absolute; left: 0dp;   top: 0dp; width: 32dp; height: 38dp; }
-#item_slot_1 { position: absolute; left: 38dp;  top: 0dp; width: 32dp; height: 38dp; }
-#item_slot_2 { position: absolute; left: 76dp;  top: 0dp; width: 32dp; height: 38dp; }
-#item_slot_3 { position: absolute; left: 114dp; top: 0dp; width: 32dp; height: 38dp; }
-.item-icon { position: absolute; left: 4dp; top: 12dp; width: 20dp; height: 20dp; pointer-events: none; }
+#item_slot_1 { position: absolute; left: 32dp;  top: 0dp; width: 32dp; height: 38dp; }
+#item_slot_2 { position: absolute; left: 64dp;  top: 0dp; width: 32dp; height: 38dp; }
+#item_slot_3 { position: absolute; left: 96dp;  top: 0dp; width: 32dp; height: 38dp; }
+.item-icon { position: absolute; left: 4dp; top: 1dp; width: 24dp; height: 24dp; pointer-events: none; }
 
-/* Upper-left corner of the slot box. */
+/* The potion keycaps are separate inserts, not part of the 3D item render. */
 .slot-hotkey-label {
 	position: absolute;
-	left: 2dp;
-	top: 2dp;
-	color: #ffffff;
-	font-weight: bold;
+	left: 8dp;
+	bottom: 1dp;
+	width: 16dp;
+	height: 12dp;
+	line-height: 12dp;
+	color: #ead4ac;
 	font-family: "token(font-body)";
-	font-effect: outline(1px #000000);
-	font-size: 8dp;
-	line-height: 8dp;
+	text-align: center;
+	background-color: #211b19;
+	decorator: linear-gradient(to bottom, #454039 0%, #2f2925 19%, #211c1a 52%, #161212 82%, #29211b 100%);
+	border: 1dp #30271f;
+	border-top-color: #746451;
+	border-right-color: #564537;
+	border-bottom-color: #140f0f;
+	border-radius: 2dp;
+	box-shadow: 0 1dp 0 #120e0d;
+	box-sizing: border-box;
+	font-effect: outline(1px #0e0c0a);
+	font-size: 9dp;
 	white-space: nowrap;
+	z-index: 1;
 	pointer-events: none;
 }
 
-/* Stack count for a bound potion -- bottom-right corner. Empty string (0 or unbound) renders
-   nothing. */
+/* The actual stack count stays on the 3D well, out of the keycap row. */
 .item-stack-label {
 	position: absolute;
 	right: 2dp;
-	bottom: 2dp;
-	color: #ffffff;
+	bottom: 15dp;
+	color: #f1e4d2;
 	font-weight: bold;
 	font-family: "token(font-body)";
 	font-effect: outline(1px #000000);
@@ -236,9 +378,10 @@
 	font-weight: bold;
 	font-family: "token(font-body)";
 	font-effect: outline(1px #000000);
-	font-size: 8dp;
-	line-height: 8dp;
+	font-size: 9dp;
+	line-height: 10dp;
 	white-space: nowrap;
+	z-index: 1;
 	pointer-events: none;
 }
 
@@ -253,10 +396,22 @@
 #skill_slot_0 { border-radius: 3dp 0 0 3dp; }
 #skill_slot_1, #skill_slot_2, #skill_slot_3 { border-radius: 0; }
 #skill_slot_4 { border-radius: 0 3dp 3dp 0; }
-/* Same hover-highlight look for either slot family -- one rule, not duplicated per group. */
-#item_slots .selected, #skill_slots .selected {
+/* The gold outline marks an active skill; a pill around its key adds a shape cue.
+   Potion selection is hover feedback (not an active skill). No slot or mouse geometry moves. */
+#item_slots .selected {
+	border: 1dp token(accent-steel-hover);
+	background-color: token(surface-control);
+}
+#skill_slots .selected, .skill-cell.selected {
 	border: 1dp token(accent-gold-hover);
+	box-shadow: inset 0 -2dp 0 token(accent-gold);
 	background-color: rgba(180, 138, 50, 25); /* border-selected's rgb @ 25 alpha */
+}
+#skill_slots .selected .skill-hotkey-label, .skill-cell.selected .skill-hotkey-label {
+	color: token(accent-gold-hover);
+	background-color: token(surface-recessed);
+	box-shadow: 0 0 0 1dp token(accent-gold);
+	border-radius: 2dp;
 }
 /* The current-skill frame, padded 4px around its 20x28 icon. */
 #current_skill_slot { position: absolute; left: 166dp; top: 4dp; width: 28dp; height: 36dp; }
@@ -295,11 +450,6 @@
 	border: 1dp token(border-frame);
 	border-radius: token(radius-sm)dp;
 }
-.skill-cell.selected {
-	border: 1dp token(accent-gold-hover);
-	background-color: rgba(180, 138, 50, 25); /* border-selected's rgb @ 25 alpha */
-}
-
 /* Bottom-anchored translucent wipe -- shrinks from the top down as cooldown counts down.
    Height is bound per-instance (data-style-height, main_frame.rml). */
 .cooldown-wipe {
@@ -307,7 +457,8 @@
 	left: 0;
 	bottom: 0;
 	width: 100%;
-	background-color: rgba(255, 128, 128, 128);
+	background-color: rgba(0, 0, 0, 175); /* readable without relying on colour */
+	decorator: linear-gradient(to bottom, token(accent-gold) 0%, transparent 18%);
 	pointer-events: none;
 }
 
