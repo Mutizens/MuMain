@@ -415,7 +415,7 @@ void mu::ui::window::CMiniMap::SyncCornerMap()
                     continue;
                 // The Friends window shell is itself the #panel document root. QuerySelector
                 // searches only descendants; the other painted panels also allow a nested root.
-                Rml::Element* panel = other->GetId() == "panel" ? other : other->GetElementById("panel");
+                Rml::Element* panel = other->GetId() == "panel" ? other : other->QuerySelector("#panel");
                 if (!panel || (!panel->HasAttribute("data-relic-registered-frame") &&
                                !other->QuerySelector("#relic-friends-frame-marker")))
                     continue;
