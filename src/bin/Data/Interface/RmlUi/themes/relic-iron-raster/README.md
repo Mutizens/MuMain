@@ -15,3 +15,5 @@ The Relikviejern compass shell is original matching alpha art. It leaves the map
 
 Character, Inventory and Friends alone link the same original painted nine-slice frame. Their live titles, controls, sizes, drag/resizing and item anchors remain the native documents' source of truth. Repack the source:
     pwsh tools/modern_hud/pack_relic_panel.ps1 -Source src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_panel_source.png -Destination src/bin/Data/Interface/RmlUi/themes/relic-iron-raster/relic_panel_frame.OZT
+
+World art and renderer settings are not bundled with this UI theme. The clean client ships no Lorencia grade (Data/Grading/World1.png). The optional development Blue Hour comparison uses its own explicitly installed fixture asset; it is not part of this preview and should not be copied into an ordinary test queue.

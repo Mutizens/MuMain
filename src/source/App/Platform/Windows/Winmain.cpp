@@ -44,6 +44,7 @@
 #include "Render/Look/TuningSetting.h"
 #include "Render/RmlUi/RmlUiRuntime.h"
 #include "UI/RmlBridge/RmlRuntimeHooks.h"
+#include "UI/RmlBridge/RmlTheme.h"
 #include "Engine/Object/ZzzOpenData.h"
 #include "Scenes/SceneCore.h"
 #include "Scenes/SceneManager.h"
@@ -1580,7 +1581,15 @@ bool RouteActionInput(SDL_Event& event, bool synthetic, bool& propagates)
         propagates = Core::Input::RouteToUi(event, g_sdlWindow);
         return true;
     case SDL_EVENT_KEY_DOWN:
-        propagates = Core::Input::RouteToUi(event, g_sdlWindow);
+        // Reserve Tab for the already-open native map before RmlUi can use it
+        // to cycle through the optional raster dock and other documents.
+        if (event.key.scancode == SDL_SCANCODE_TAB &&
+            g_pNewUISystem != nullptr &&
+            g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MINI_MAP) &&
+            UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster")
+            propagates = true;
+        else
+            propagates = Core::Input::RouteToUi(event, g_sdlWindow);
         // Scripted keys keep their own held state (Synthetic::IsKeyHeld).
         if (propagates && !synthetic)
             Core::Input::RecordPressEdge(event);
