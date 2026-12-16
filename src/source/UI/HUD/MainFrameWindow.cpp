@@ -334,10 +334,25 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
             }
         });
     c.BindEventCallback("mainframe_dock_key",
-        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args)
+        [this](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args)
         {
             const int key = event.GetParameter<int>("key_identifier", 0);
             auto* target = event.GetCurrentElement();
+            // When the painted dock retains keyboard focus, Tab must still return
+            // from the native full map rather than visiting the next dock button.
+            if (key == Rml::Input::KI_TAB && g_pNewUISystem != nullptr &&
+                g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MINI_MAP))
+            {
+                if (auto* document = target->GetOwnerDocument())
+                    if (auto* map = document->GetElementById("dock_action_7");
+                        map && map->HasAttribute("data-map-releases-dock-focus"))
+                    {
+                        event.StopPropagation();
+                        m_pendingDockMenu = CWindowMenu::MENU_MINIMAP;
+                        target->Blur();
+                        return;
+                    }
+            }
             if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
             {
                 event.StopPropagation();
