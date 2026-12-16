@@ -58,7 +58,7 @@
 }
 
 .hinged-menu-row.forge-display .hinged-menu-caption {
-	font-family: "token(font-etched)"; font-weight: normal;
+	font-family: "token(font-etched)"; font-weight: 700;
 	/* An unhyphenated long localized word may be wider than the caption column. */
 	word-break: break-word;
 }

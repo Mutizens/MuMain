@@ -22,6 +22,10 @@
 #include "UI/Scaling/UITransform.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/HUD/ChatLogWindow.h"
+#include "I18N/All.h"
+
+#include <RmlUi/Core/Factory.h>
+#include <string>
 
 namespace UI::RmlBridge
 {
@@ -60,6 +64,20 @@ void InstallRuntimeHooks()
     };
     hooks.beforeUpdate = []
     {
+        // RCSS font tokens resolve when documents load, not when translated labels change. Apply
+        // a locale-dependent theme's new choices after input dispatch, before the next layout.
+        static std::string fontLocale;
+        const char* locale = I18N::GetCurrentLocale();
+        if (fontLocale != locale)
+        {
+            const bool hadLocale = !fontLocale.empty();
+            fontLocale = locale;
+            if (hadLocale && (GetActiveThemeToken("font-title-locales") || GetActiveThemeToken("font-etched-locales")))
+            {
+                Rml::Factory::ClearStyleSheetCache();
+                ReloadAllThemedDocuments();
+            }
+        }
         SuspendMainSceneDocumentsOutsideMainScene();
         ApplySceneStackingDepths();
         Tooltip::ExpireUnrefreshed();
