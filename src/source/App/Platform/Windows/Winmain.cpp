@@ -1586,17 +1586,20 @@ bool RouteActionInput(SDL_Event& event, bool synthetic, bool& propagates)
     case SDL_EVENT_KEY_DOWN:
         switch (event.key.scancode)
         {
-        case SDL_SCANCODE_U: case SDL_SCANCODE_TAB:
-        case SDL_SCANCODE_LEFT: case SDL_SCANCODE_RIGHT:
-        case SDL_SCANCODE_UP: case SDL_SCANCODE_DOWN:
+        case SDL_SCANCODE_U:
+        case SDL_SCANCODE_TAB:
+        case SDL_SCANCODE_LEFT:
+        case SDL_SCANCODE_RIGHT:
+        case SDL_SCANCODE_UP:
+        case SDL_SCANCODE_DOWN:
             UI::RmlBridge::DocumentHints::SetKeyboardMode(true);
             break;
-        default: break;
+        default:
+            break;
         }
         // Reserve Tab for the already-open native map before RmlUi can use it
         // to cycle through the optional raster dock and other documents.
-        if (event.key.scancode == SDL_SCANCODE_TAB &&
-            g_pNewUISystem != nullptr &&
+        if (event.key.scancode == SDL_SCANCODE_TAB && g_pNewUISystem != nullptr &&
             g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MINI_MAP) &&
             UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster")
             propagates = true;

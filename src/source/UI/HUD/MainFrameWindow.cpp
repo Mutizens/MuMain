@@ -304,51 +304,57 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
         });
 
     c.BindEventCallback("mainframe_navigation_key",
-        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&)
-        {
-            const int key = event.GetParameter<int>("key_identifier", 0);
-            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
-            {
-                event.StopPropagation();
-                event.GetCurrentElement()->Click();
-            }
-        });
+                        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&)
+                        {
+                            const int key = event.GetParameter<int>("key_identifier", 0);
+                            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
+                            {
+                                event.StopPropagation();
+                                event.GetCurrentElement()->Click();
+                            }
+                        });
 
     c.BindEventCallback("mainframe_dock_action",
-        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
-        {
-            if (args.size() == 1)
-            {
-                const int entry = args[0].Get<int>();
-                if (entry >= 0 && entry < CWindowMenu::MENU_MAX_INDEX)
-                    m_pendingDockMenu = entry;
-            }
-        });
+                        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
+                        {
+                            if (args.size() == 1)
+                            {
+                                const int entry = args[0].Get<int>();
+                                if (entry >= 0 && entry < CWindowMenu::MENU_MAX_INDEX)
+                                    m_pendingDockMenu = entry;
+                            }
+                        });
     c.BindEventCallback("mainframe_dock_key",
-        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args)
-        {
-            const int key = event.GetParameter<int>("key_identifier", 0);
-            auto* target = event.GetCurrentElement();
-            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
-            {
-                event.StopPropagation();
-                target->Click();
-                return;
-            }
-            if (args.size() != 1) return;
-            int next = args[0].Get<int>();
-            if (key == Rml::Input::KI_LEFT && next % 5 > 0) --next;
-            else if (key == Rml::Input::KI_RIGHT && next % 5 < 4) ++next;
-            else if (key == Rml::Input::KI_UP && next >= 5) next -= 5;
-            else if (key == Rml::Input::KI_DOWN && next < 5) next += 5;
-            else return;
-            if (auto* document = target->GetOwnerDocument())
-                if (auto* button = document->GetElementById("dock_action_" + std::to_string(next)))
-                {
-                    event.StopPropagation();
-                    button->Focus();
-                }
-        });
+                        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args)
+                        {
+                            const int key = event.GetParameter<int>("key_identifier", 0);
+                            auto* target = event.GetCurrentElement();
+                            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
+                            {
+                                event.StopPropagation();
+                                target->Click();
+                                return;
+                            }
+                            if (args.size() != 1)
+                                return;
+                            int next = args[0].Get<int>();
+                            if (key == Rml::Input::KI_LEFT && next % 5 > 0)
+                                --next;
+                            else if (key == Rml::Input::KI_RIGHT && next % 5 < 4)
+                                ++next;
+                            else if (key == Rml::Input::KI_UP && next >= 5)
+                                next -= 5;
+                            else if (key == Rml::Input::KI_DOWN && next < 5)
+                                next += 5;
+                            else
+                                return;
+                            if (auto* document = target->GetOwnerDocument())
+                                if (auto* button = document->GetElementById("dock_action_" + std::to_string(next)))
+                                {
+                                    event.StopPropagation();
+                                    button->Focus();
+                                }
+                        });
 
     c.BindEventCallback("mainframe_cshop_click",
         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickCShop(); });
@@ -787,11 +793,11 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
     syncWide(&MainFrameRmlModel::friendLabel, "friend_label", I18N::Game::FriendsList);
     syncWide(&MainFrameRmlModel::windowLabel, "window_label", I18N::Game::Menu);
     syncBool(&MainFrameRmlModel::navigationEtched, "navigation_etched",
-        UI::Layout::CanEtchNavigationCaption(I18N::Game::Shop) &&
-        UI::Layout::CanEtchNavigationCaption(I18N::Game::Character) &&
-        UI::Layout::CanEtchNavigationCaption(I18N::Game::Inventory) &&
-        UI::Layout::CanEtchNavigationCaption(I18N::Game::FriendsList) &&
-        UI::Layout::CanEtchNavigationCaption(I18N::Game::Menu));
+             UI::Layout::CanEtchNavigationCaption(I18N::Game::Shop) &&
+                 UI::Layout::CanEtchNavigationCaption(I18N::Game::Character) &&
+                 UI::Layout::CanEtchNavigationCaption(I18N::Game::Inventory) &&
+                 UI::Layout::CanEtchNavigationCaption(I18N::Game::FriendsList) &&
+                 UI::Layout::CanEtchNavigationCaption(I18N::Game::Menu));
 
     // Button tooltips: static strings, re-checked every frame for consistency but effectively set-once.
     syncWide(&MainFrameRmlModel::chaInfoTooltip, "chainfo_tooltip", I18N::Game::CharacterC);
@@ -810,8 +816,10 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
     syncBool(&MainFrameRmlModel::dockGensOpen, "dock_gens_open", g_pNewUISystem->IsVisible(INTERFACE_GENSRANKING));
     syncBool(&MainFrameRmlModel::dockMapOpen, "dock_map_open", g_pNewUISystem->IsVisible(INTERFACE_MINI_MAP));
     syncBool(&MainFrameRmlModel::dockHelpOpen, "dock_help_open", g_pNewUISystem->IsVisible(INTERFACE_HELP));
-    syncBool(&MainFrameRmlModel::dockMapUnavailable, "dock_map_unavailable", !g_pNewUIMiniMap || !g_pNewUIMiniMap->m_bSuccess);
-    syncBool(&MainFrameRmlModel::dockFriendUnavailable, "dock_friend_unavailable", CharacterAttribute->Level < 6 || gMapManager.InChaosCastle());
+    syncBool(&MainFrameRmlModel::dockMapUnavailable, "dock_map_unavailable",
+             !g_pNewUIMiniMap || !g_pNewUIMiniMap->m_bSuccess);
+    syncBool(&MainFrameRmlModel::dockFriendUnavailable, "dock_friend_unavailable",
+             CharacterAttribute->Level < 6 || gMapManager.InChaosCastle());
 #ifdef PBG_ADD_INGAMESHOP_UI_MAINFRAME
     const bool paintedDock = UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster";
     syncBool(&MainFrameRmlModel::dockShopUnavailable, "dock_shop_unavailable",

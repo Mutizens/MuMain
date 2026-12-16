@@ -26,36 +26,34 @@ using namespace mu::ui::window;
 
 namespace
 {
-    // Keep headings, chat pages, translations with different order and unrecognised key
-    // spelling intact. Only split proven shortcut prefixes from the real localized row.
-    constexpr std::string_view keys[] = {
-        "F1", "F2", "F3", "F4", "F8", "F9", "F10", "F11", "Home", "J", "Enter", "C", "I,V",
-        "P", "G", "Q", "W", "E", "Shift", "Ctrl+Num", "Num", "Alt", "Alt+items", "Ctrl+Click", "Print Screen"
-    };
-    void SplitHelpShortcut(HelpLineEntry& row)
+// Keep headings, chat pages, translations with different order and unrecognised key
+// spelling intact. Only split proven shortcut prefixes from the real localized row.
+constexpr std::string_view keys[] = {
+    "F1", "F2", "F3", "F4", "F8", "F9",    "F10",      "F11", "Home", "J",         "Enter",      "C",           "I,V",
+    "P",  "G",  "Q",  "W",  "E",  "Shift", "Ctrl+Num", "Num", "Alt",  "Alt+items", "Ctrl+Click", "Print Screen"};
+void SplitHelpShortcut(HelpLineEntry& row)
+{
+    const std::string_view text{row.text};
+    for (const std::string_view sep : {std::string_view{":"}, std::string_view{" - "}, std::string_view{"："}})
     {
-        const std::string_view text{row.text};
-        for (const std::string_view sep : {std::string_view{":"}, std::string_view{" - "}, std::string_view{"："}})
+        const auto delim = text.find(sep);
+        if (delim == std::string_view::npos)
+            continue;
+        const auto prefix = text.substr(0, delim);
+        const auto end = prefix.find_last_not_of(' ');
+        if (end == std::string_view::npos)
+            continue;
+        const auto key = prefix.substr(0, end + 1);
+        const auto value = text.find_first_not_of(' ', delim + sep.size());
+        if (value != std::string_view::npos && std::find(std::begin(keys), std::end(keys), key) != std::end(keys))
         {
-            const auto delim = text.find(sep);
-            if (delim == std::string_view::npos)
-                continue;
-            const auto prefix = text.substr(0, delim);
-            const auto end = prefix.find_last_not_of(' ');
-            if (end == std::string_view::npos)
-                continue;
-            const auto key = prefix.substr(0, end + 1);
-            const auto value = text.find_first_not_of(' ', delim + sep.size());
-            if (value != std::string_view::npos && std::find(std::begin(keys), std::end(keys), key) != std::end(keys))
-            {
-                row.key = key;
-                row.action = text.substr(value);
-                return;
-            }
+            row.key = key;
+            row.action = text.substr(value);
+            return;
         }
     }
 }
-
+} // namespace
 
 mu::ui::window::CHelpWindow::CHelpWindow()
 {

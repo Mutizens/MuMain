@@ -68,7 +68,8 @@ private:
         [this](Rml::DataModelConstructor& c, MiniMapRmlModel& model) { BindRmlModel(c, model); },
         {{"Data/Interface/RmlUi/mini_map.rml"}}};
     void BindCornerModel(Rml::DataModelConstructor& c, CornerMapRmlModel& model);
-    UI::RmlBridge::ThemedView<CornerMapRmlModel> m_CornerView{"corner_map",
+    UI::RmlBridge::ThemedView<CornerMapRmlModel> m_CornerView{
+        "corner_map",
         [this](Rml::DataModelConstructor& c, CornerMapRmlModel& model) { BindCornerModel(c, model); },
         {{"Data/Interface/RmlUi/corner_map.rml"}}};
     bool m_PendingClose = false;

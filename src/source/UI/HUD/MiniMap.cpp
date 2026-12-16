@@ -386,8 +386,8 @@ void mu::ui::window::CMiniMap::SyncCornerMap()
         if ((data.Kind != 1 && data.Kind != 2) || !MarkerDrawn(data))
             continue;
 
-        const auto point = UI::MiniMap::CornerMarkerPosition(Hero->PositionX, Hero->PositionY,
-                                                             data.Location[0], data.Location[1]);
+        const auto point =
+            UI::MiniMap::CornerMarkerPosition(Hero->PositionX, Hero->PositionY, data.Location[0], data.Location[1]);
         // Edges and the curved mask clip the pixels. Don't add markers too far to reach the well.
         if (point.x < -5.f || point.x > 105.f || point.y < -5.f || point.y > 105.f)
             continue;

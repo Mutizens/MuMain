@@ -52,13 +52,11 @@ public:
     // Shared by the classic window menu and the opt-in dock; dispatch outside RmlUi events.
     void RunMenuEntry(int entry);
 
-
 private:
     void BuildRmlUi();
     void SyncRmlModel();
     void SyncTransform();
     // The pending menu action is dispatched from Update(), outside RmlUi events.
-
 
 private:
     CManager* m_pNewUIMng;

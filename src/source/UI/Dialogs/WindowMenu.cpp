@@ -32,8 +32,8 @@ static_assert(std::size(kMenuLabels) == CWindowMenu::MENU_MAX_INDEX, "one label 
 
 const char* const kMenuKeys[] = {"Esc", "F1", "G", "M", "Tab", "B"};
 const char* const kMenuKinds[] = {"system", "help", "guild", "move", "map", "gens"};
-constexpr int kHingedOrder[] = {CWindowMenu::MENU_GUILD, CWindowMenu::MENU_MOVE,
-    CWindowMenu::MENU_GENS, CWindowMenu::MENU_MINIMAP, CWindowMenu::MENU_HELP, CWindowMenu::MENU_SYSTEM};
+constexpr int kHingedOrder[] = {CWindowMenu::MENU_GUILD,   CWindowMenu::MENU_MOVE, CWindowMenu::MENU_GENS,
+                                CWindowMenu::MENU_MINIMAP, CWindowMenu::MENU_HELP, CWindowMenu::MENU_SYSTEM};
 
 void SetPixelPosition(Rml::Element& element, Rml::PropertyId id, float value)
 {
@@ -90,8 +90,9 @@ void SyncHingedPosition(Rml::ElementDocument& document, Rml::Element& panel)
         at = {static_cast<float>(viewport.x) / 2.f + bounds.x / 2.f - 9.f * dp, 0.f};
         size = {0.f, 31.f * dp};
     }
-    const auto pos = UI::Layout::PlaceHingedMenu({at.x, at.y, size.x, size.y},
-        {0.f, 0.f, bounds.x, bounds.y}, static_cast<float>(viewport.x), static_cast<float>(viewport.y), dp, corner);
+    const auto pos =
+        UI::Layout::PlaceHingedMenu({at.x, at.y, size.x, size.y}, {0.f, 0.f, bounds.x, bounds.y},
+                                    static_cast<float>(viewport.x), static_cast<float>(viewport.y), dp, corner);
     SetPixelPosition(panel, Rml::PropertyId::Left, pos.x);
     SetPixelPosition(panel, Rml::PropertyId::Top, pos.y);
     panel.SetClass("hinges-above", pos.above);
@@ -236,15 +237,15 @@ void mu::ui::window::CWindowMenu::BindRmlModel(Rml::DataModelConstructor& c, Win
     c.Bind("hinged_rows", &model.hingedRows);
 
     c.BindEventCallback("windowmenu_navigation_key",
-        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&)
-        {
-            const int key = event.GetParameter<int>("key_identifier", 0);
-            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
-            {
-                event.StopPropagation();
-                event.GetCurrentElement()->Click();
-            }
-        });
+                        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&)
+                        {
+                            const int key = event.GetParameter<int>("key_identifier", 0);
+                            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
+                            {
+                                event.StopPropagation();
+                                event.GetCurrentElement()->Click();
+                            }
+                        });
 
     c.BindEventCallback("windowmenu_select",
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& arguments)
@@ -266,8 +267,8 @@ void mu::ui::window::CWindowMenu::BindRmlModel(Rml::DataModelConstructor& c, Win
             caption.resize(caption.size() - suffix.size());
             shortcut = kMenuKeys[i];
         }
-        model.rows.push_back({label, i, caption, shortcut, kMenuKinds[i],
-                              UI::Layout::CanEtchNavigationCaption(*kMenuLabels[i])});
+        model.rows.push_back(
+            {label, i, caption, shortcut, kMenuKinds[i], UI::Layout::CanEtchNavigationCaption(*kMenuLabels[i])});
     }
     model.hingedRows.clear();
     for (const int index : kHingedOrder)
