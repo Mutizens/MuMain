@@ -1,4 +1,6 @@
 <rml>
+<!-- rml-contract-optional-id: hinged_menu_panel: Only Smedejern Navigation places the existing menu at the top rail. -->
+<!-- rml-contract-optional-callback: windowmenu_navigation_key: The existing vertical popup keeps its mouse and Escape routing. -->
 <head>
 	<title>Window Menu</title>
 	<link type="text/rcss" href="base.rcss"/>

@@ -35,9 +35,9 @@
 				<div class="alert-dot-top" data-class-hidden="!friend_alert"></div>
 			</div>
 			<div id="btn_window_top" class="frame-btn-top" data-event-keydown="mainframe_navigation_key" data-class-open="window_open" data-event-click="mainframe_window_click" data-attr-data-hint="window_tooltip">
-				<div class="menu-chevron"></div>
 				<span class="frame-btn-label" data-if="window_label">{{window_label}}</span>
 				<span class="frame-btn-label" data-if="!window_label">MENU</span>
+				<div class="menu-chevron"></div>
 			</div>
 		</div>
 	</div>

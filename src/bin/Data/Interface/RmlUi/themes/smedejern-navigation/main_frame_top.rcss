@@ -49,7 +49,7 @@
 .icon-friend { decorator: image(glyph-friends fill); }
 #btn_cshop_top, #btn_chainfo_top, #btn_myinven_top { border-right: 1dp #48382a; }
 #btn_window_top .menu-chevron {
-	order: 2; width: 5dp; height: 5dp; border-right: 1dp #ceb17e; border-bottom: 1dp #ceb17e;
+	width: 5dp; height: 5dp; border-right: 1dp #ceb17e; border-bottom: 1dp #ceb17e;
 	transform: rotate(45deg); margin-top: -3dp; pointer-events: none;
 }
 #btn_window_top.open {
@@ -62,6 +62,6 @@
 .dock-finial { display: none; }
 .alert-dot-top {
 	position: absolute; width: 5dp; height: 5dp; top: 3dp; right: 3dp;
-	border-radius: 50%; background-color: #e6953c; box-shadow: 0 0 3dp #d8791f; pointer-events: none;
+	border-radius: 3dp; background-color: #e6953c; box-shadow: 0 0 3dp #d8791f; pointer-events: none;
 }
 .alert-dot-top.hidden { display: none; }
