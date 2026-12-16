@@ -60,6 +60,7 @@ std::string& ActiveThemeNameStorage()
 // theme.ini [Capabilities] keys (see ThemeUsesNativeTextSize() and ThemeKeepsHelperBar()).
 constexpr const char* NativeTextSizeCapability = "NativeTextSize";
 constexpr const char* KeepsHelperBarCapability = "KeepsHelperBar";
+constexpr const char* CornerMapCapability = "CornerMap";
 
 bool ReadCapability(const std::string& themeName, const char* key)
 {
@@ -78,6 +79,12 @@ bool& KeepsHelperBarStorage()
 {
     static bool keepsHelperBar = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
     return keepsHelperBar;
+}
+
+bool& ShowsCornerMapStorage()
+{
+    static bool showsCornerMap = ReadCapability(ActiveThemeNameStorage(), CornerMapCapability);
+    return showsCornerMap;
 }
 
 // The active theme's chain, for its [Stacking] entries: read once per theme, not on every
@@ -144,11 +151,17 @@ bool ThemeKeepsHelperBar()
     return KeepsHelperBarStorage();
 }
 
+bool ThemeShowsCornerMap()
+{
+    return ShowsCornerMapStorage();
+}
+
 void SetActiveThemeName(const std::string& themeName)
 {
     ActiveThemeNameStorage() = ToLower(themeName);
     UsesNativeTextSizeStorage() = ReadCapability(ActiveThemeNameStorage(), NativeTextSizeCapability);
     KeepsHelperBarStorage() = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
+    ShowsCornerMapStorage() = ReadCapability(ActiveThemeNameStorage(), CornerMapCapability);
     ActiveThemeInheritanceStorage().reset();
 
     // Both themes deliberately reuse the same <template name="..."> for a shared concept

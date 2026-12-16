@@ -145,6 +145,7 @@ void mu::ui::window::CMiniMap::Release()
         m_pNewUIMng = NULL;
     }
 
+    m_CornerView.Release();
     m_RmlView.Release();
 }
 
@@ -179,6 +180,7 @@ bool mu::ui::window::CMiniMap::Render()
 
 bool mu::ui::window::CMiniMap::Update()
 {
+    SyncCornerMap();
     SyncRmlModel();
 
     if (m_PendingClose)
@@ -199,6 +201,7 @@ void mu::ui::window::CMiniMap::LoadImages(const wchar_t* Filename)
     {
         m_bSuccess = false;
         m_WorldName.clear();
+        m_CornerView.Hide();
         return;
     }
     else
@@ -254,6 +257,7 @@ void mu::ui::window::CMiniMap::LoadImages(const wchar_t* Filename)
 void mu::ui::window::CMiniMap::UnloadImages()
 {
     m_WorldName.clear();
+    m_CornerView.Hide();
 }
 
 bool mu::ui::window::CMiniMap::UpdateMouseEvent()
@@ -328,6 +332,65 @@ void mu::ui::window::CMiniMap::SyncRmlModel()
     SyncClips();
     SyncMap();
     SyncHint();
+}
+
+void mu::ui::window::CMiniMap::BindCornerModel(Rml::DataModelConstructor& c, CornerMapRmlModel& model)
+{
+    c.Bind("map_source", &model.mapSource);
+    c.Bind("map_left", &model.mapLeft);
+    c.Bind("map_top", &model.mapTop);
+    c.Bind("map_extent", &model.mapExtent);
+    auto marker = c.RegisterStruct<CornerMapMarkerEntry>();
+    marker.RegisterMember("portal", &CornerMapMarkerEntry::portal);
+    marker.RegisterMember("left", &CornerMapMarkerEntry::left);
+    marker.RegisterMember("top", &CornerMapMarkerEntry::top);
+    c.RegisterArray<std::vector<CornerMapMarkerEntry>>();
+    c.Bind("markers", &model.markers);
+}
+
+void mu::ui::window::CMiniMap::SyncCornerMap()
+{
+    if (!UI::RmlBridge::ThemeShowsCornerMap())
+    {
+        m_CornerView.Hide();
+        return;
+    }
+    // Keep availability and marker rules tied to the same loaded world data as Tab's map.
+    // The corner view never replaces, opens or closes the full-screen map.
+    if (IsVisible() || !m_bSuccess || m_WorldName.empty() || !Hero)
+    {
+        m_CornerView.Hide();
+        return;
+    }
+    if (!m_CornerView.Ensure())
+        return;
+
+    constexpr float zoom = UI::MiniMap::CornerZoom;
+    const auto offset = UI::MiniMap::CornerMapOffset(Hero->PositionX, Hero->PositionY);
+    auto& binder = m_CornerView.Binder();
+    Sync(binder, &CornerMapRmlModel::mapSource, "map_source",
+         "../../../../" + StringUtils::WideToNarrow(m_WorldName.c_str()) + "/mini_map.tga");
+    Sync(binder, &CornerMapRmlModel::mapLeft, "map_left", offset.x);
+    Sync(binder, &CornerMapRmlModel::mapTop, "map_top", offset.y);
+    Sync(binder, &CornerMapRmlModel::mapExtent, "map_extent", zoom * 100.f);
+
+    std::vector<CornerMapMarkerEntry> markers;
+    for (const MINI_MAP& data : m_Mini_Map_Data)
+    {
+        if (data.Kind <= 0)
+            break;
+        if ((data.Kind != 1 && data.Kind != 2) || !MarkerDrawn(data))
+            continue;
+
+        const auto point = UI::MiniMap::CornerMarkerPosition(Hero->PositionX, Hero->PositionY,
+                                                             data.Location[0], data.Location[1]);
+        // Edges and the curved mask clip the pixels. Don't add markers too far to reach the well.
+        if (point.x < -5.f || point.x > 105.f || point.y < -5.f || point.y > 105.f)
+            continue;
+        markers.push_back({data.Kind == 2, point.x, point.y});
+    }
+    Sync(binder, &CornerMapRmlModel::markers, "markers", std::move(markers));
+    UI::RmlBridge::SyncDocumentVisibilityInFront(m_CornerView.Document(), true);
 }
 
 void mu::ui::window::CMiniMap::SyncScreen()
