@@ -146,6 +146,7 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("ember_xp_fraction", &model.emberXpFraction);
     c.Bind("ember_xp_level", &model.emberXpLevel);
     c.Bind("ember_xp_percent", &model.emberXpPercent);
+    c.Bind("ember_xp_master", &model.emberXpMaster);
 
     c.Bind("cshop_open", &model.cShopOpen);
     c.Bind("chainfo_open", &model.chaInfoOpen);
@@ -699,10 +700,11 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
         // Emberglass displays the whole active level interval; the existing themes retain their decile bar.
         syncFloat(&MainFrameRmlModel::emberXpFraction, "ember_xp_fraction", static_cast<float>(fRatio));
         wchar_t levelText[32] = {};
-        mu_swprintf(levelText, masterActive ? L"MLVL %lld" : L"LVL %lld", static_cast<long long>(wLevel));
+        mu_swprintf(levelText, L"LVL %d", static_cast<int>(CharacterAttribute->Level));
         syncWide(&MainFrameRmlModel::emberXpLevel, "ember_xp_level", levelText);
         wchar_t percentText[16] = {};
-        mu_swprintf(percentText, L"XP %d%%", static_cast<int>(fRatio * 100.0 + 1e-8));
+        mu_swprintf(percentText, masterActive ? L"MXP %d%%" : L"XP %d%%", static_cast<int>(fRatio * 100.0 + 1e-8));
+        syncBool(&MainFrameRmlModel::emberXpMaster, "ember_xp_master", masterActive);
         syncWide(&MainFrameRmlModel::emberXpPercent, "ember_xp_percent", percentText);
     }
 

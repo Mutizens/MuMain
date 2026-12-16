@@ -98,7 +98,7 @@
 	</div>
 
 	<!-- The active normal or Master level; its hint gives the exact experience. -->
-	<div id="exp" class="hud-part" data-attr-data-hint="exp_tooltip">
+	<div id="exp" class="hud-part" data-hint-placement="raised-iron" data-attr-data-hint="(ember_xp_master ? 'MXP ' : 'XP ') + exp_value">
 		<div id="exp_frame_left" class="exp-frame"></div>
 		<div id="exp_frame_middle" class="exp-frame"></div>
 		<div id="exp_frame_right" class="exp-frame"></div>

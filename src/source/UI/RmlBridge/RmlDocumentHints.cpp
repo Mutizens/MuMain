@@ -85,6 +85,8 @@ void Update(Rml::Context& context)
         line.text = std::move(text);
         config.lines.push_back(std::move(line));
     }
+    const auto* placement = element->GetAttribute("data-hint-placement");
+    config.raisedIronHint = placement && placement->Get<Rml::String>() == "raised-iron";
     config.box = Tooltip::Config::Box::ButtonHint;
     config.textAlign = Tooltip::Config::TextAlign::Center;
     config.centerHorizontally = true;
@@ -96,7 +98,9 @@ void Update(Rml::Context& context)
         g_fWindowMouseY +
         kCursorBottomUnits * UI::Scaling::PointerScale(static_cast<int>(WindowWidth), static_cast<int>(WindowHeight));
     config.anchor = Tooltip::AnchorPoint::AboveLeft;
-    config.anchorY = anchor.aboveY;
+    // The Emberglass XP rail is below its potion and skill row. Lift this opt-in hint so
+    // it clears the controls without becoming a second tooltip or intercepting the pointer.
+    config.anchorY = anchor.aboveY - (config.raisedIronHint ? 46.0f * unit : 0.0f);
     config.flipAnchorY = std::max(anchor.belowY, cursorBottom);
     config.transform = UI::Scaling::Transform{unit, unit, 0.f, 0.f, unit};
     Tooltip::Show(config, &s_Owner);

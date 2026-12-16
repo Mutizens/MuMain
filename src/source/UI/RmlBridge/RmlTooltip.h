@@ -138,6 +138,7 @@ namespace UI::RmlBridge::Tooltip
         // first frame nothing shows it again, so it goes when the window that drew it closes, or
         // stops drawing it, without a Hide() of its own on that path.
         bool refreshEachFrame = false;
+        bool raisedIronHint = false;
     };
 
     // Show()'s edge-clamping always wins over `anchor`/`centerHorizontally`'s preferred direction:
