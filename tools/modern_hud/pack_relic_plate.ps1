@@ -19,9 +19,6 @@ public static class RelicRaster {
         return b[b.Length-1];
     }
     static double Smooth(double t) {t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);}
-    static bool Well(double x,double y,double cx,double rx) {
-        double u=(x-cx)/rx,v=(y-384)/122; return u*u+v*v<1.035;
-    }
     public static void Pack(string source,string destination) {
         using(var b=new Bitmap(source)) {
             if(b.Width!=2172||b.Height!=724)throw new ArgumentException("Expected exact 2172 x 724 source art.");
@@ -48,10 +45,6 @@ public static class RelicRaster {
                       (int)((q*c.R+r*d.R+s*e.R+t*f.R)/sum+.5),
                       (int)((q*c.G+r*d.G+s*e.G+t*f.G)/sum+.5),
                       (int)((q*c.B+r*d.B+s*e.B+t*f.B)/sum+.5));
-                    // Dark well mat: keeps scenery out of any fractional gap between the
-                    // painted rim and the separate live globe. It contains no data or glow.
-                    if(outColor.A<80 && (Well(x,y,195,118)||Well(x,y,1605,117)))
-                        outColor=Color.FromArgb(255,17,13,16);
                     if(outColor.A<5)clear++;
                     if(outColor.A>=240){opaque++;if(row==Height-1)floor++;}
                     w.Write(outColor.B);w.Write(outColor.G);w.Write(outColor.R);w.Write(outColor.A);

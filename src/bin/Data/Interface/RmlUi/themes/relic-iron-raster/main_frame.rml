@@ -23,6 +23,17 @@
 	<div id="hud_layout" class="skill-hints-clear-hud">
 	<!-- The strip's backing: the original menu art (.frame-art), or flat zone and band fills under
 	     #gauge_frame's border, which comes after them so their backgrounds don't cover it. -->
+	<!-- Passive liquid is painted first; the carved alpha apertures cover its oversized edges. -->
+	<div class="raster-orb-underlay" aria-hidden="true">
+		<div class="raster-rear-glass raster-rear-life">
+			<div class="gauge-fill gauge-fill-hp gauge-fill-vertical" data-class-poisoned="poisoned" data-style-height="hp_fraction * 100 + '%'"><div class="orb-liquid-grain" data-if="hp_fraction &gt; 0"></div></div>
+			<div class="orb-glass"></div>
+		</div>
+		<div class="raster-rear-glass raster-rear-mana">
+			<div class="gauge-fill gauge-fill-mp gauge-fill-vertical" data-style-height="mp_fraction * 100 + '%'"><div class="orb-liquid-grain" data-if="mp_fraction &gt; 0"></div></div>
+			<div class="orb-glass"></div>
+		</div>
+	</div>
 	<div id="hud_strip" class="hud-part">
 		<div id="frame_left" class="frame-art"></div>
 		<div id="frame_middle" class="frame-art"></div>
