@@ -13,7 +13,12 @@ def top_edge(x):
     first = 27.0 * math.exp(-((x - 55.0) / 41.0) ** 2)
     second = 17.0 * math.exp(-((x - 475.0) / 36.0) ** 2)
     horn = 8.0 * math.exp(-((x - 619.0) / 15.0) ** 2)
-    return 32.0 - first - second - horn
+    # A continuous higher lintel joins the potion/skill rail and metal menu.
+    # Soft ramps preserve the carved shoulder transitions at the outer edges.
+    a = max(0.0, min(1.0, (x - 46.0) / 42.0))
+    b = max(0.0, min(1.0, (639.0 - x) / 24.0))
+    lintel = 9.0 * a*a*(3.0 - 2.0*a) * b*b*(3.0 - 2.0*b)
+    return 32.0 - max(lintel, first, second) - horn
 
 def distance(x, y, ax, ay, bx, by):
     dx, dy = bx - ax, by - ay
@@ -26,9 +31,9 @@ def distance(x, y, ax, ay, bx, by):
 RIBS = (
     (4, 33, 17, 25), (17, 25, 30, 12),
     (4, 78, 17, 70), (17, 70, 30, 54),
-    (78, 39, 93, 30), (93, 30, 123, 32),
+    (78, 33, 93, 25), (93, 25, 123, 25),
     (78, 65, 92, 75), (92, 75, 120, 81),
-    (417, 34, 439, 25), (439, 25, 452, 14),
+    (417, 28, 439, 24), (439, 24, 452, 16),
     (490, 17, 505, 26), (505, 26, 520, 31),
     (490, 66, 504, 74), (504, 74, 530, 80),
     (617, 29, 630, 34), (630, 34, 637, 42),
