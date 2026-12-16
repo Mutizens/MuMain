@@ -17,3 +17,19 @@
     box-shadow: inset 0 0 0 1dp #a1502a, 0 0 5dp #a54922;
 }
 .dock-glyph-btn:hover, .dock-glyph-btn:focus, .dock-glyph-btn.open { border-color: #d3a166; background-color: rgba(165, 109, 57, 48); }
+
+/* Width follows the learned first-row cells; dormant/pet rows retain native support. */
+.relic-raster-picker {
+    display: block; position: absolute; top: -8dp; height: 54dp;
+    decorator: image(relic_raster_picker.tga fill);
+    pointer-events: none;
+}
+#skill_grid .skill-cell, #pet_skill_row .skill-cell {
+    border-color: #514034;
+    border-radius: 2dp;
+    background-color: rgba(15, 13, 14, 200);
+}
+#skill_grid .skill-cell.selected, #pet_skill_row .skill-cell.selected {
+    border-color: #dc9751;
+    background-color: rgba(120, 58, 25, 82);
+}

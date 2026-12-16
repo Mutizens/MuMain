@@ -135,6 +135,10 @@
 	     The grid's cells fan out from the part's own box, which is where its first cell goes; each
 	     carries its place in the list (--i) and the theme lays them out from there. -->
 	<div id="skill_list" class="hud-part">
+		<span class="relic-raster-picker" aria-hidden="true"
+      data-if="skill_grid_open &amp;&amp; skill_grid_cells.size &gt; 0"
+      data-style-left="(skill_grid_cells.size &lt;= 14 ? -skill_grid_cells.size * 16 - 22 : skill_grid_cells.size &lt; 18 ? 202 - skill_grid_cells.size*32 : -374) + 'dp'"
+      data-style-width="(skill_grid_cells.size &lt; 18 ? skill_grid_cells.size*32+44 : 620) + 'dp'"></span>
 		<div id="skill_grid" data-class-hidden="!skill_grid_open">
 			<div class="skill-cell" data-for="cell : skill_grid_cells"
 			     data-style---i="it_index"
