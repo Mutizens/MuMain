@@ -1,4 +1,7 @@
 <rml>
+<!-- rml-contract-optional-id: dock_action_0: only the opt-in dock owns a bottom-menu focus target. -->
+<!-- rml-contract-optional-callback: mainframe_dock_action: the ten-button lower dock is an opt-in layout. -->
+<!-- rml-contract-optional-callback: mainframe_dock_key: other layouts retain their own keyboard routes. -->
 	<!-- bound-geometry: the health/mana/SD/AG gauges, the experience bar and every cooldown wipe are
 	     fractions -->
 <head>

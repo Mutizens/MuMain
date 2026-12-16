@@ -81,6 +81,7 @@ namespace mu::ui::window
 
         // Called externally when a button's target panel opens/closes, to sync its bound "open" model boolean.
         void SetBtnState(int iBtnType, bool bStateDown);
+        bool FocusDockNavigation();
 
         // Set by the RmlUi document's data-event-click bindings; polled and cleared like other windows' RmlClickX().
         void RmlClickCShop() { m_bRmlCShopClicked = true; }
@@ -149,6 +150,9 @@ namespace mu::ui::window
             Rml::String cShopTooltip, chaInfoTooltip, myInvenTooltip, friendTooltip, windowTooltip;
             Rml::String cShopLabel, chaInfoLabel, myInvenLabel, friendLabel, windowLabel;
             bool navigationEtched = false;
+            bool dockMoveOpen = false, dockGensOpen = false, dockMapOpen = false, dockHelpOpen = false;
+            bool dockMapUnavailable = false, dockFriendUnavailable = false, dockShopUnavailable = true;
+            Rml::String dockMoveTip, dockGensTip, dockMapTip, dockHelpTip, dockSystemTip;
 
             // Bar parts the S6 HUD doesn't have, for themes that add them (classic): the Party
             // and Guild buttons (0.97), the command window button (Season 1 / 2) and the hero's
@@ -213,6 +217,7 @@ namespace mu::ui::window
         bool m_bRmlMyInvenClicked = false;
         bool m_bRmlFriendClicked = false;
         bool m_bRmlWindowClicked = false;
+        int m_pendingDockMenu = -1;
         bool m_bRmlPartyClicked = false;
         bool m_bRmlGuildClicked = false;
         bool m_bRmlCommandClicked = false;

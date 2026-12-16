@@ -5,6 +5,8 @@
 
 #include "UI/HUD/MainFrameWindow.h"	// self
 #include "UI/Dialogs/HingedMenuPlacement.h"
+#include "UI/Dialogs/WindowMenu.h"
+#include "UI/HUD/MiniMap.h"
 #include "UI/Options/OptionWindow.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Widgets/UIBaseDef.h"
@@ -164,6 +166,18 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("friend_label", &model.friendLabel);
     c.Bind("window_label", &model.windowLabel);
     c.Bind("navigation_etched", &model.navigationEtched);
+    c.Bind("dock_move_open", &model.dockMoveOpen);
+    c.Bind("dock_gens_open", &model.dockGensOpen);
+    c.Bind("dock_map_open", &model.dockMapOpen);
+    c.Bind("dock_help_open", &model.dockHelpOpen);
+    c.Bind("dock_map_unavailable", &model.dockMapUnavailable);
+    c.Bind("dock_friend_unavailable", &model.dockFriendUnavailable);
+    c.Bind("dock_shop_unavailable", &model.dockShopUnavailable);
+    c.Bind("dock_move_tip", &model.dockMoveTip);
+    c.Bind("dock_gens_tip", &model.dockGensTip);
+    c.Bind("dock_map_tip", &model.dockMapTip);
+    c.Bind("dock_help_tip", &model.dockHelpTip);
+    c.Bind("dock_system_tip", &model.dockSystemTip);
     c.Bind("party_open", &model.partyOpen);
     c.Bind("guild_open", &model.guildOpen);
     c.Bind("command_open", &model.commandOpen);
@@ -300,6 +314,42 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
             }
         });
 
+    c.BindEventCallback("mainframe_dock_action",
+        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
+        {
+            if (args.size() == 1)
+            {
+                const int entry = args[0].Get<int>();
+                if (entry >= 0 && entry < CWindowMenu::MENU_MAX_INDEX)
+                    m_pendingDockMenu = entry;
+            }
+        });
+    c.BindEventCallback("mainframe_dock_key",
+        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args)
+        {
+            const int key = event.GetParameter<int>("key_identifier", 0);
+            auto* target = event.GetCurrentElement();
+            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
+            {
+                event.StopPropagation();
+                target->Click();
+                return;
+            }
+            if (args.size() != 1) return;
+            int next = args[0].Get<int>();
+            if (key == Rml::Input::KI_LEFT && next % 5 > 0) --next;
+            else if (key == Rml::Input::KI_RIGHT && next % 5 < 4) ++next;
+            else if (key == Rml::Input::KI_UP && next >= 5) next -= 5;
+            else if (key == Rml::Input::KI_DOWN && next < 5) next += 5;
+            else return;
+            if (auto* document = target->GetOwnerDocument())
+                if (auto* button = document->GetElementById("dock_action_" + std::to_string(next)))
+                {
+                    event.StopPropagation();
+                    button->Focus();
+                }
+        });
+
     c.BindEventCallback("mainframe_cshop_click",
         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickCShop(); });
     c.BindEventCallback("mainframe_chainfo_click",
@@ -316,6 +366,14 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickGuild(); });
     c.BindEventCallback("mainframe_command_click",
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickCommand(); });
+}
+
+bool mu::ui::window::CMainFrameWindow::FocusDockNavigation()
+{
+    if (auto* document = m_RmlView.Document())
+        if (auto* first = document->GetElementById("dock_action_0"); first && first->IsVisible(true))
+            return first->Focus();
+    return false;
 }
 
 void mu::ui::window::CMainFrameWindow::OnRmlReloaded()
@@ -434,6 +492,16 @@ bool mu::ui::window::CMainFrameWindow::Update()
             {
                 g_pNewUISystem->Toggle(mu::ui::window::INTERFACE_FRIEND);
             }
+            PlayBuffer(SOUND_CLICK01);
+        }
+    }
+    if (m_pendingDockMenu >= 0)
+    {
+        const int entry = m_pendingDockMenu;
+        m_pendingDockMenu = -1;
+        if (g_pWindowMenu != nullptr)
+        {
+            g_pWindowMenu->RunMenuEntry(entry);
             PlayBuffer(SOUND_CLICK01);
         }
     }
@@ -733,6 +801,20 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
     syncWide(&MainFrameRmlModel::partyTooltip, "party_tooltip", I18N::Game::PartyP);
     syncWide(&MainFrameRmlModel::guildTooltip, "guild_tooltip", I18N::Game::GuildG);
     syncWide(&MainFrameRmlModel::commandTooltip, "command_tooltip", I18N::Game::CommandD);
+    syncWide(&MainFrameRmlModel::dockMoveTip, "dock_move_tip", I18N::Game::MoveM);
+    syncWide(&MainFrameRmlModel::dockGensTip, "dock_gens_tip", I18N::Game::GensInfoB);
+    syncWide(&MainFrameRmlModel::dockMapTip, "dock_map_tip", I18N::Game::MapTab);
+    syncWide(&MainFrameRmlModel::dockHelpTip, "dock_help_tip", I18N::Game::HelpF1);
+    syncWide(&MainFrameRmlModel::dockSystemTip, "dock_system_tip", I18N::Game::SystemEsc);
+    syncBool(&MainFrameRmlModel::dockMoveOpen, "dock_move_open", g_pNewUISystem->IsVisible(INTERFACE_MOVEMAP));
+    syncBool(&MainFrameRmlModel::dockGensOpen, "dock_gens_open", g_pNewUISystem->IsVisible(INTERFACE_GENSRANKING));
+    syncBool(&MainFrameRmlModel::dockMapOpen, "dock_map_open", g_pNewUISystem->IsVisible(INTERFACE_MINI_MAP));
+    syncBool(&MainFrameRmlModel::dockHelpOpen, "dock_help_open", g_pNewUISystem->IsVisible(INTERFACE_HELP));
+    syncBool(&MainFrameRmlModel::dockMapUnavailable, "dock_map_unavailable", !g_pNewUIMiniMap || !g_pNewUIMiniMap->m_bSuccess);
+    syncBool(&MainFrameRmlModel::dockFriendUnavailable, "dock_friend_unavailable", CharacterAttribute->Level < 6 || gMapManager.InChaosCastle());
+#ifdef PBG_ADD_INGAMESHOP_UI_MAINFRAME
+    syncBool(&MainFrameRmlModel::dockShopUnavailable, "dock_shop_unavailable", false);
+#endif
     syncBool(&MainFrameRmlModel::partyOpen, "party_open", g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_PARTY));
     syncBool(&MainFrameRmlModel::guildOpen, "guild_open",
              g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_GUILDINFO));

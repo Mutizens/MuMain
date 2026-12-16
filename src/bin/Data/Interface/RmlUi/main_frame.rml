@@ -1,4 +1,7 @@
 <rml>
+<!-- rml-contract-optional-id: dock_action_0: only the opt-in dock owns a bottom-menu focus target. -->
+<!-- rml-contract-optional-callback: mainframe_dock_action: the ten-button lower dock is an opt-in layout. -->
+<!-- rml-contract-optional-callback: mainframe_dock_key: other layouts retain their own keyboard routes. -->
 <!-- rml-contract-optional-callback: mainframe_party_click: the S6 bar has no Party button; the P key opens the party window -->
 <!-- rml-contract-optional-callback: mainframe_guild_click: the S6 bar has no Guild button; the G key opens the guild window -->
 <!-- rml-contract-optional-callback: mainframe_command_click: the S6 bar has no command window button; the D key opens it -->
