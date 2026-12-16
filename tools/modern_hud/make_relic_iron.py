@@ -75,13 +75,13 @@ def pixel(x, y, grain):
     if margin < .75:
         base = 33 + grain
     elif margin < 1.6:
-        base = 106 + 12*wav + grain
+        base = 132 + 17*wav + grain
     elif margin < 2.45:
         base = 63 + 4*wav + grain
     elif margin < 3.2:
         base = 29 + grain
     elif margin < 4.1:
-        base = 70 + 7*wav + grain
+        base = 81 + 11*wav + grain
     if 2 < floor-y < 14:
         lo = abs(floor-y - (6.6 + 1.4*math.cos(x*.113)))
         if lo < .48:
@@ -102,7 +102,7 @@ def pixel(x, y, grain):
         dx, dy = abs(x-px), abs(y-py)
         if dx < 9 and dy < 6:
             star = min(dx+.58*dy, .52*dx+dy)
-            ember = max(ember, max(0, 1-star/4.6)**2)
+            ember = max(ember, max(0, 1-star/5.5)**1.75)
     if ember:
         base += 119*ember
     return (*rgb(base+45*ember, base*.91-14*ember, base*.83-36*ember), 255)

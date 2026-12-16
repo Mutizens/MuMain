@@ -54,3 +54,13 @@
     border-bottom-color: #ffc274;
     box-shadow: inset 0 0 3dp #814221, 0 0 3dp #774221;
 }
+#current_skill_slot .relic-active-rim {
+    display: block;
+    top: 0dp; right: 0dp; bottom: 0dp; left: 0dp;
+    position: absolute;
+    border: 1dp #bf6536;
+    border-top: 2dp #ffbb70;
+    border-bottom: 1dp #f49b4c;
+    border-radius: 2dp;
+    pointer-events: none;
+}
