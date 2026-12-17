@@ -821,7 +821,7 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
     syncBool(&MainFrameRmlModel::dockFriendUnavailable, "dock_friend_unavailable",
              CharacterAttribute->Level < 6 || gMapManager.InChaosCastle());
 #ifdef PBG_ADD_INGAMESHOP_UI_MAINFRAME
-    const bool paintedDock = UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster";
+    const bool paintedDock = UI::RmlBridge::ThemeShowsShopAvailability();
     syncBool(&MainFrameRmlModel::dockShopUnavailable, "dock_shop_unavailable",
              paintedDock && (!g_InGameShopSystem || !g_InGameShopSystem->IsShopOpen()));
 #endif

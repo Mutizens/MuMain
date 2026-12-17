@@ -61,6 +61,9 @@ std::string& ActiveThemeNameStorage()
 constexpr const char* NativeTextSizeCapability = "NativeTextSize";
 constexpr const char* KeepsHelperBarCapability = "KeepsHelperBar";
 constexpr const char* CornerMapCapability = "CornerMap";
+constexpr const char* RoutesTabToMapCapability = "RouteTabToMap";
+constexpr const char* HidesCornerMapWhenCoveredCapability = "HideCornerMapWhenCovered";
+constexpr const char* ShowsShopAvailabilityCapability = "ShowShopAvailability";
 
 bool ReadCapability(const std::string& themeName, const char* key)
 {
@@ -85,6 +88,24 @@ bool& ShowsCornerMapStorage()
 {
     static bool showsCornerMap = ReadCapability(ActiveThemeNameStorage(), CornerMapCapability);
     return showsCornerMap;
+}
+
+bool& RoutesTabToMapStorage()
+{
+    static bool value = ReadCapability(ActiveThemeNameStorage(), RoutesTabToMapCapability);
+    return value;
+}
+
+bool& HidesCornerMapWhenCoveredStorage()
+{
+    static bool value = ReadCapability(ActiveThemeNameStorage(), HidesCornerMapWhenCoveredCapability);
+    return value;
+}
+
+bool& ShowsShopAvailabilityStorage()
+{
+    static bool value = ReadCapability(ActiveThemeNameStorage(), ShowsShopAvailabilityCapability);
+    return value;
 }
 
 // The active theme's chain, for its [Stacking] entries: read once per theme, not on every
@@ -156,12 +177,30 @@ bool ThemeShowsCornerMap()
     return ShowsCornerMapStorage();
 }
 
+bool ThemeRoutesTabToMap()
+{
+    return RoutesTabToMapStorage();
+}
+
+bool ThemeHidesCornerMapWhenCovered()
+{
+    return HidesCornerMapWhenCoveredStorage();
+}
+
+bool ThemeShowsShopAvailability()
+{
+    return ShowsShopAvailabilityStorage();
+}
+
 void SetActiveThemeName(const std::string& themeName)
 {
     ActiveThemeNameStorage() = ToLower(themeName);
     UsesNativeTextSizeStorage() = ReadCapability(ActiveThemeNameStorage(), NativeTextSizeCapability);
     KeepsHelperBarStorage() = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
     ShowsCornerMapStorage() = ReadCapability(ActiveThemeNameStorage(), CornerMapCapability);
+    RoutesTabToMapStorage() = ReadCapability(ActiveThemeNameStorage(), RoutesTabToMapCapability);
+    HidesCornerMapWhenCoveredStorage() = ReadCapability(ActiveThemeNameStorage(), HidesCornerMapWhenCoveredCapability);
+    ShowsShopAvailabilityStorage() = ReadCapability(ActiveThemeNameStorage(), ShowsShopAvailabilityCapability);
     ActiveThemeInheritanceStorage().reset();
 
     // Both themes deliberately reuse the same <template name="..."> for a shared concept

@@ -85,6 +85,12 @@ namespace UI::RmlBridge
     bool ThemeKeepsHelperBar();
     // Whether the active theme shows the non-interactive world corner map (CornerMap=1).
     bool ThemeShowsCornerMap();
+    // Route Tab to the world map when it is open, ahead of document focus.
+    bool ThemeRoutesTabToMap();
+    // Hide the decorative corner map under an overlapping painted panel.
+    bool ThemeHidesCornerMapWhenCovered();
+    // Expose native Shop availability through the optional HUD dock.
+    bool ThemeShowsShopAvailability();
 
     // Builds the virtual source URL a themed document should be loaded against, e.g.
     // "Data/Interface/RmlUi/themes/modern/login.rml" -- this path need not exist on disk (the RML

@@ -116,7 +116,7 @@
 }
 
 @spritesheet relic-menu-symbols {
-    src: "../emberglass-dock/forge_glyphs.tga";
+    src: "forge_glyphs.tga";
     relic-guild-symbol: 132px 0px 32px 32px;
     relic-gens-symbol: 165px 0px 32px 32px;
     relic-help-symbol: 198px 0px 32px 32px;

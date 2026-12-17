@@ -1270,10 +1270,7 @@ void HandleContentScaleChange()
 {
     if (!RefreshWindowContentScale())
         return;
-    ReinitializeFonts();
-    RmlUiRuntime::Instance().RefreshScale();
-    UI::Placement::Invalidate();
-    CSceneUICoordinator::Instance().RepositionSceneUI();
+    RefreshScaledText();
 }
 
 void HandleWindowResize(int width, int height)
@@ -1600,8 +1597,7 @@ bool RouteActionInput(SDL_Event& event, bool synthetic, bool& propagates)
         // Reserve Tab for the already-open native map before RmlUi can use it
         // to cycle through the optional raster dock and other documents.
         if (event.key.scancode == SDL_SCANCODE_TAB && g_pNewUISystem != nullptr &&
-            g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MINI_MAP) &&
-            UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster")
+            g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MINI_MAP) && UI::RmlBridge::ThemeRoutesTabToMap())
             propagates = true;
         else
             propagates = Core::Input::RouteToUi(event, g_sdlWindow);
@@ -2014,6 +2010,14 @@ void ReinitializeFonts()
     RefreshInventoryEquipmentSlots();
     // Text fields render through g_pRenderText and resolve their font by kind
     // each frame, so they need no per-control rebuild after a resolution change.
+}
+
+void RefreshScaledText()
+{
+    ReinitializeFonts();
+    RmlUiRuntime::Instance().RefreshScale();
+    UI::Placement::Invalidate();
+    CSceneUICoordinator::Instance().RepositionSceneUI();
 }
 
 DWORD GetDesktopBitsPerPel()

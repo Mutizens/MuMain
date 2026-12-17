@@ -12,6 +12,7 @@ mu_add_test(
         test_map_name.cpp
         test_map_name_ornament.cpp
         test_text_fit.cpp
+        test_text_size_fit.cpp
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS MuClient Freetype::Freetype mu_test_rml_layout_fixture
 )
@@ -23,6 +24,15 @@ target_compile_definitions(map_name_tests PRIVATE
 )
 # GCC 13 reports a -Wstringop-overflow false positive in it with the precompiled header.
 mu_allow_gcc13_stringop_overflow(map_name_tests test_map_name.cpp)
+
+# Where the potions and other carried items are looked for: the main grid, then the unlocked extension pages.
+mu_add_test(
+    NAME carried_items_tests
+    SOURCES
+        test_carried_items.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
 
 mu_add_test(
     NAME held_item_update_tests
@@ -279,6 +289,14 @@ mu_add_test(
         ${CMAKE_SOURCE_DIR}/src/source/UI/HUD/Skills/SkillIconAtlas.cpp
     LINK_LIBS
         mu_test_master_skill_tree_layout
+)
+
+# Which damage line a skill's tooltip shows (UI/HUD/Skills/SkillDamageLine.cpp).
+mu_add_test(
+    NAME skill_damage_line_tests
+    SOURCES
+        test_skill_damage_line.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/UI/HUD/Skills/SkillDamageLine.cpp
 )
 
 mu_add_test(

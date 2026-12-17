@@ -1,6 +1,6 @@
-# Smedejern Navigation
+# Relikviejern artwork and license
 
-Optional Modern-derived theme; select **Smedejern Navigation** or use `$theme smedejern-navigation`. The top rail and folded panel use the original Smedejern decorative art with no baked-in names or icons. The glyphs are original. The shared workspace still owns the live rail position; the separate, existing window menu reads the rendered Menu button position so it can fold under the rail without duplicating any menu actions.
+Optional Modern-derived theme; select **Relikviejern (malet jern)** or use `$theme relic-iron-raster`. The top rail and folded panel assets were developed in Smedejern Navigation. The top rail and folded panel use the original Smedejern decorative art with no baked-in names or icons. The glyphs are original. The shared workspace still owns the live rail position; the separate, existing window menu reads the rendered Menu button position so it can fold under the rail without duplicating any menu actions.
 
 The fold uses the live Modern `corner-map` element's drawn bounds for collision avoidance. A custom minimap may use the RmlUi ID `navigation_corner_map` instead. Neither is used when hidden, and the fold does not manage either minimap.
 

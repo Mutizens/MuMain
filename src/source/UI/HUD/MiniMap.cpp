@@ -399,7 +399,7 @@ void mu::ui::window::CMiniMap::SyncCornerMap()
     // The opt-in iron preview puts a visible crest on each painted panel. DrawnBox applies
     // the real workspace scale and user position, so only an actual overlap suppresses the
     // display-only corner map; a moved panel, closed panel, or the real Tab map is unaffected.
-    if (UI::RmlBridge::GetActiveThemeName() == "relic-iron-raster")
+    if (UI::RmlBridge::ThemeHidesCornerMapWhenCovered())
     {
         auto* map = document->GetElementById("corner-map");
         auto* context = document->GetContext();
