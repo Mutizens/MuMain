@@ -1,0 +1,4 @@
+06c6a4d97742f86efac03ab4f37ce4a5d79cb71c4dc1375faea7d3f12faf8c95  Data/Object1/gateAsh1.OZJ
+487ce4caa3b0c644275730a7dea02148f8e7ad7a5a271e4f77ddaf1dd5ead750  Data/Object1/gateAsh2.OZJ
+0fbf8584c3f809e704d26772a964e7223d24ae49b4cee9435d94d11fe0b42f68  Data/Object1/gateAsh3.OZJ
+775c2510a25fc259d025f2bf80294af9087fd1fa4f9bf940b528f5e4102c8d40  Data/Object1/StoneMuWall01.bmd
