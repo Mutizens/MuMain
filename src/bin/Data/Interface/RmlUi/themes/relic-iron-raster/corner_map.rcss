@@ -76,7 +76,8 @@ body, #corner-map, #corner-map * { pointer-events: none; }
 }
 
 /* The painted dock has no top toolbar. Keep the same inner map size/profile. */
-#corner-map { top: 4dp; right: 5dp; }
+/* Compensate for the transparent outer pixels of the painted frame. */
+#corner-map { top: 0dp; right: -2dp; }
 .corner-map-bezel { border: 0dp; background-color: transparent; decorator: none; box-shadow: none; }
 .corner-map-well { left: 6dp; top: 13.5dp; border-color: transparent; }
 .relic-compass-frame {
