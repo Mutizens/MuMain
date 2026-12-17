@@ -3,6 +3,7 @@
 #include "UI/Scaling/UITransform.h"
 #include "UI/Chat/Chat.h"
 #include "UI/Character/NameWindow.h"
+#include "UI/Character/MonsterNameLayers.h"
 #include "Render/Models/ZzzBMD.h"
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzCharacter.h"
@@ -276,7 +277,8 @@ void mu::ui::window::CNameWindow::RenderName()
         {
             g_pRenderText->SetTextColor(255, 230, 200, 255);
             g_pRenderText->SetBgColor(100, 0, 0, 255);
-            g_pRenderText->RenderText(320, 2, c->ID, 0, 0, RT3_WRITE_CENTER);
+            const wchar_t* layerName = UI::Character::FindLayerMonsterName(*c);
+            g_pRenderText->RenderText(320, 2, layerName != nullptr ? layerName : c->ID, 0, 0, RT3_WRITE_CENTER);
 
             if (UI::Combat::HealthBar::ShouldRenderSelected(c->HealthStatus))
             {
