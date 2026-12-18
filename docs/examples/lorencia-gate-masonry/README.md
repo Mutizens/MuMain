@@ -1,36 +1,17 @@
-# Optional Lorencia gate masonry preview
+# Optional Lorencia north gate preview
 
-A local art study for all four Lorencia gates. It replaces three wall-face
-textures and remaps only those faces to three original 2048 × 2048 patterns.
-It does not replace the portcullis, bridge, paving, or any map object, spawn
-or collision data. The shipped client and its data are unchanged.
+This example adds only the north-gate details: two rounded stone piers and their mounted flags, two adjoining wall sections with recessed ironwork, and darker stone. No engine changes. Other gates, the rest of the ring wall, lights and terrain remain stock. It excludes later experiments with damaged walls and local light tuning.
 
-- Expected stock model: `Data/Object1/StoneMuWall01.bmd`, SHA-256
-  `b689bb0eea842b5c3fcbeecc02040c0091cedda1e83682da8669d56cb49a1037`.
-- On a **disposable offline client copy**, with the game shut down, back up
-  that model (outside Data), check that `gateAsh1.OZJ`, `gateAsh2.OZJ` and
-  `gateAsh3.OZJ` do not already exist, then copy the four example files from
-  `Data/Object1` into that copy's `Data/Object1`. There is no global overwrite
-  of the shared wall textures and no overlay loader requirement.
-- To restore, close the test client, restore the stock model from the backup
-  and remove only the three added textures if their hashes still match
-  `SHA256.txt`. Do not reuse the example on a modified model or install it on
-  a shared live client.
-- Regenerate into a **new** output directory using Blender 4.5.17:
-  `blender -b -t 4 --factory-startup --python-exit-code 1 -P build.py -- <stock Data/Object1> <new output folder>`.
-  The generator checks the stock hash and compares all five meshes' vertices,
-  normals and topology plus the full rig. It also checks that the bridge and
-  paving meshes are byte-for-byte unchanged.
+Rebuild from your own matching stock client data, the pinned Poly Haven CC0 scans, Python 3.12 and Blender 4.5.17 LTS for Windows x64. No stock or generated game asset is distributed in this example. The two sources are [Modular Fort 01](https://polyhaven.com/a/modular_fort_01) and [Stone Tiles 02](https://polyhaven.com/a/stone_tiles_02). The exact download URLs and relative file names are in official-scan-sources.json.
 
-## Tested
+Run from this directory in PowerShell, replacing each quoted path:
 
-On Windows x64, used the same exact-main Release client at
-`4f3c7324463f6d8ccd17af19bef7e39f9c3111a5` for the default and optional assets.
-A separate local OpenMU demo was connected by loopback. Matched camera captures
-were taken at (115,128), (134,109), (134,148) and (153,128) at 3440 × 1440.
-A Dark Knight went through the west gate from (115,128) to (110,128) and
-returned in both cases. Teleport was used only to stage camera positions.
-The normal game installation and the test map remained unchanged. No
-full runtime scenario suite, other platform, performance benchmark, or
-walking test at the other three gates was performed. The ringwall preview
-is a separate visual study, not required for this one.
+    python build-preview.py --stock-data "path-to-stock-Data" --fort "folder-containing-fort-gltf" --stone "path-to-stone_tiles_02.jpg" --blender "path-to-blender.exe" --work "new-work-path"
+
+The work path must not exist. This checks every supplied input and reconstructs and verifies the 15 source art artifacts of the local test scene. It makes no edits to the client. Never install this proof intermediate, which contains additional local test assets. Use the second step to stage only the pieces belonging to this example:
+
+    python stage-portable.py "same-work-path-after-build-preview"
+
+This creates portable-preview/Data with seven art files and a placement map. Starting from the stock map, it changes only six records: two north piers, two north wall fields, and two flags. The two grille models use unused stock slot 100 (Carriage03.bmd) and the piers slot 73. The ring-wall and well slots are not changed.
+
+Use only a separate, disposable stock-client copy for review. Do not copy over your normal client or combine with another preview that provides World1/EncTerrain1.obj (including the Hanzo smithy preview). Keep the stock files and drop the scratch copy to revert. This is not a change to the default game, a new runtime or a server update.
