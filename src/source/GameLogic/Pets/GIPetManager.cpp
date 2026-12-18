@@ -14,6 +14,7 @@
 #include <cwctype>
 #include <string>
 
+#include "Engine/Object/ItemTooltipLayers.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInfomation.h"
 #include "Character/CharacterManager.h"
@@ -741,6 +742,26 @@ static std::uint8_t g_tabBar = 0;
             appendLine(TEXT_COLOR_WHITE, false, true, I18N::Game::AttackSpeedD, pPetInfo->m_wAttackSpeed);
         }
         appendLine(TEXT_COLOR_WHITE, false, true, I18N::Game::LifeD, pPetInfo->m_wLife);
+
+        // What the layers say about the item (ItemTooltipLayers.h), as in the tooltip of any other item.
+        int layerRowsLeft = MaxItemLayerRows;
+        for (const ItemTooltipLine& line : Engine::Items::LayerTooltipLines(*pItem))
+        {
+            if (layerRowsLeft-- == 0)
+            {
+                break;
+            }
+
+            if (line.text.empty() || line.text == L"\n")
+            {
+                appendEmptyLine();
+            }
+            else
+            {
+                appendLine(line.color, line.bold, true, L"%.*ls", static_cast<int>(kTooltipBufferCapacity - 1),
+                           line.text.c_str());
+            }
+        }
 
         if (pItem->Type == ITEM_DARK_HORSE_ITEM)
         {
