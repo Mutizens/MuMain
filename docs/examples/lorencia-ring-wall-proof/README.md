@@ -46,3 +46,20 @@ are reproducible separately from the north-gate pilot. The prototype
 client can be used to review the geometry and gameplay passage in an isolated
 runtime. This does not constitute a clean-upstream loader validation. Native
 before/after evidence for a render-facing review belongs in the PR body.
+
+## Integrated ring: replace ornamental recesses with masonry
+
+The optional revision in this folder infills the large decorative blind arches
+and keeps the narrow, sealed arrow slits on their existing sections. It edits
+only the wall meshes in three models. The west gate shares a file with one of
+these wall sections; its gate meshes and the skeleton remain unchanged. No
+terrain, object placement, bridge, collision, or lighting files are written.
+
+Run with Blender 4.5.17 LTS on the three **pre-infill integrated test-fixture**
+models, not the stock client or the standalone proof generated above:
+
+    blender --background --factory-startup --python-exit-code 1 --python remove-blind-arches.py -- INTEGRATED_OBJECT1 NEW_OUTPUT
+
+The integrated input fixture is not shipped with this example. The revision
+pins all three input and output hashes and refuses stock or different inputs.
+It does not add model aliases to the stock client or install any files.
