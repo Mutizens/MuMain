@@ -153,6 +153,12 @@ namespace mu::ui::window
             bool dockMoveOpen = false, dockGensOpen = false, dockMapOpen = false, dockHelpOpen = false;
             bool dockMapUnavailable = false, dockFriendUnavailable = false, dockShopUnavailable = true;
             Rml::String dockMoveTip, dockGensTip, dockMapTip, dockHelpTip, dockSystemTip;
+            // rml-contract-unused: pet_label: for a theme that labels the pet commands; none shipped
+            Rml::String petLabel;
+            // CNameWindow::ItemNamesShown(): the names of the items on the ground show (Alt), for a theme
+            // that shows the state.
+            // rml-contract-unused: item_names_shown: for a theme that shows the state; none shipped
+            bool itemNamesShown = false;
 
             // Bar parts the S6 HUD doesn't have, for themes that add them (classic): the Party
             // and Guild buttons (0.97), the command window button (Season 1 / 2) and the hero's

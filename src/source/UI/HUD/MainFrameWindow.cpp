@@ -178,6 +178,8 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("dock_map_tip", &model.dockMapTip);
     c.Bind("dock_help_tip", &model.dockHelpTip);
     c.Bind("dock_system_tip", &model.dockSystemTip);
+    c.Bind("pet_label", &model.petLabel);
+    c.Bind("item_names_shown", &model.itemNamesShown);
     c.Bind("party_open", &model.partyOpen);
     c.Bind("guild_open", &model.guildOpen);
     c.Bind("command_open", &model.commandOpen);
@@ -804,6 +806,9 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
     syncWide(&MainFrameRmlModel::myInvenTooltip, "myinven_tooltip", I18N::Game::InventoryIV);
     syncWide(&MainFrameRmlModel::friendTooltip, "friend_tooltip", I18N::Game::FriendF);
     syncWide(&MainFrameRmlModel::windowTooltip, "window_tooltip", I18N::Game::MenuU);
+    syncWide(&MainFrameRmlModel::petLabel, "pet_label", I18N::Game::Pet);
+    if (const CNameWindow* names = g_pNewUISystem->GetUI_NewNameWindow())
+        syncBool(&MainFrameRmlModel::itemNamesShown, "item_names_shown", names->ItemNamesShown());
     syncWide(&MainFrameRmlModel::partyTooltip, "party_tooltip", I18N::Game::PartyP);
     syncWide(&MainFrameRmlModel::guildTooltip, "guild_tooltip", I18N::Game::GuildG);
     syncWide(&MainFrameRmlModel::commandTooltip, "command_tooltip", I18N::Game::CommandD);
