@@ -12,6 +12,8 @@ of the blacksmith model and move or stay put as appropriate.
    `Data/NPC/`, replacing the copy of `Smith01.bmd`. Do not modify a normal
    installation. The files are self-contained; no other Lorencia art example
    or model alias is required.
+   Run `python verify_preview.py` to check the packaged files or pass the
+   disposable runtime's `Data/NPC/` directory to verify the installed copy.
 3. On a local OpenMU server, visit Hanzo in Lorencia. Confirm the model and
    hammer are visible, watch a strike at the anvil, then click Hanzo to open
    his shop. Do not copy these files to a shared server or release.
