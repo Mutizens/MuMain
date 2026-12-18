@@ -91,6 +91,9 @@ namespace UI::RmlBridge
     bool ThemeHidesCornerMapWhenCovered();
     // Expose native Shop availability through the optional HUD dock.
     bool ThemeShowsShopAvailability();
+    // Whether the active theme draws a worn item that would run past its equipment slot smaller, to fit it, instead
+    // of at the original's size (FitsWornItems=1; UI/Inventory/WornItemFit.h).
+    bool ThemeFitsWornItems();
 
     // Builds the virtual source URL a themed document should be loaded against, e.g.
     // "Data/Interface/RmlUi/themes/modern/login.rml" -- this path need not exist on disk (the RML
