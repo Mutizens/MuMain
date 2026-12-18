@@ -377,7 +377,7 @@ void CSkillManager::RebuildSkillAttributeRequirementsCache()
         skillRequirements.SkillVitality = 0;
         int reqEnergy = 0;
         GetSkillInformation_Energy(baseSkill, &reqEnergy);
-        skillRequirements.SkillEnergy = static_cast<WORD>(reqEnergy);
+        skillRequirements.SkillEnergy = reqEnergy;
         skillRequirements.SkillCharisma = g_SkillDatabase.Get(baseSkill).Charisma;
 
         m_aSkillAttributeRequirementsMet[skillType] = (skillRequirements <= heroCharacterInfo);
