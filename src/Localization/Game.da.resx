@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="You have been disconnected from the server." xml:space="preserve">
+    <value>Forbindelsen til serveren blev afbrudt.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuller</value>
+  </data>
+  <data name="close" xml:space="preserve">
+    <value>luk</value>
+  </data>
+  <data name="You will exit game in %d seconds." xml:space="preserve">
+    <value>Spillet afsluttes om %d sekunder.</value>
+  </data>
+  <data name="Exit Game" xml:space="preserve">
+    <value>Afslut spillet</value>
+  </data>
+  <data name="Option385" xml:space="preserve">
+    <value>Indstillinger</value>
+  </data>
+  <data name="Automatic Attack" xml:space="preserve">
+    <value>Automatisk angreb</value>
+  </data>
+  <data name="Beep sound for whispering" xml:space="preserve">
+    <value>Lyd ved privatbeskeder</value>
+  </data>
+  <data name="Sound volume" xml:space="preserve">
+    <value>Lydeffekter</value>
+  </data>
+  <data name="Music volume" xml:space="preserve">
+    <value>Musiklydstyrke</value>
+  </data>
+  <data name="Render full effects" xml:space="preserve">
+    <value>Vis alle effekter</value>
+  </data>
+  <data name="Resolution" xml:space="preserve">
+    <value>Opløsning</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Sprog</value>
+  </data>
+  <data name="Translate Item Names" xml:space="preserve">
+    <value>Oversæt genstandsnavne</value>
+  </data>
+  <data name="Display mode" xml:space="preserve">
+    <value>Visningstilstand</value>
+  </data>
+  <data name="Windowed" xml:space="preserve">
+    <value>Vindue</value>
+  </data>
+  <data name="Borderless fullscreen" xml:space="preserve">
+    <value>Fuldskærm uden kant</value>
+  </data>
+  <data name="Fullscreen" xml:space="preserve">
+    <value>Fuldskærm</value>
+  </data>
+  <data name="Display mode tooltip" xml:space="preserve">
+    <value>Fuldskærm uden kant fylder skærmen i skrivebordets opløsning
+og lader dig skifte til andre vinduer med det samme.
+Fuldskærm skifter skærmen til den valgte opløsning.</value>
+  </data>
+  <data name="Enhanced graphics" xml:space="preserve">
+    <value>Forbedret grafik</value>
+  </data>
+  <data name="Gameplay" xml:space="preserve">
+    <value>Spil</value>
+  </data>
+  <data name="Audio" xml:space="preserve">
+    <value>Lyd</value>
+  </data>
+  <data name="Graphics" xml:space="preserve">
+    <value>Grafik</value>
+  </data>
+  <data name="Display" xml:space="preserve">
+    <value>Skærm</value>
+  </data>
+  <data name="Interface" xml:space="preserve">
+    <value>Brugerflade</value>
+  </data>
+  <data name="Quality" xml:space="preserve">
+    <value>Kvalitet</value>
+  </data>
+  <data name="Effects" xml:space="preserve">
+    <value>Effekter</value>
+  </data>
+  <data name="Shadows" xml:space="preserve">
+    <value>Skygger</value>
+  </data>
+  <data name="Enhanced Lighting" xml:space="preserve">
+    <value>Forbedret belysning</value>
+  </data>
+  <data name="Sunlight" xml:space="preserve">
+    <value>Sollys</value>
+  </data>
+  <data name="Dynamic Lights" xml:space="preserve">
+    <value>Dynamisk lys</value>
+  </data>
+  <data name="Light Mood" xml:space="preserve">
+    <value>Mørkere lys på kortet</value>
+  </data>
+  <data name="Enhanced Movement" xml:space="preserve">
+    <value>Forbedret bevægelse</value>
+  </data>
+  <data name="WASD Movement" xml:space="preserve">
+    <value>Bevægelse med WASD</value>
+  </data>
+  <data name="Bloom And Colour Grading" xml:space="preserve">
+    <value>Lysglød og farvejustering</value>
+  </data>
+  <data name="VSync Always On" xml:space="preserve">
+    <value>Altid aktiv her: Skærmen styrer selv timingen af hvert billede.</value>
+  </data>
+  <data name="FPS Limit" xml:space="preserve">
+    <value>FPS-grænse</value>
+  </data>
+  <data name="Disable Effects" xml:space="preserve">
+    <value>Slå effekter fra</value>
+  </data>
+  <data name="Disable Particles" xml:space="preserve">
+    <value>Slå partikler fra</value>
+  </data>
+  <data name="Disable Skill Effect Models" xml:space="preserve">
+    <value>Slå færdighedseffekter fra</value>
+  </data>
+  <data name="Disable Ambient Wildlife" xml:space="preserve">
+    <value>Skjul dyreliv</value>
+  </data>
+  <data name="Disable Wing Shadow" xml:space="preserve">
+    <value>Slå vingeskygger fra</value>
+  </data>
+  <data name="Disable Shadows" xml:space="preserve">
+    <value>Slå skygger fra</value>
+  </data>
+  <data name="Show FPS Counter" xml:space="preserve">
+    <value>Vis FPS-tæller</value>
+  </data>
+  <data name="Show Debug Info" xml:space="preserve">
+    <value>Vis fejlfindingsinfo</value>
+  </data>
+  <data name="UI Theme" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="UI Scale" xml:space="preserve">
+    <value>Skalering af brugerfladen</value>
+  </data>
+  <data name="UI Scale Tooltip" xml:space="preserve">
+    <value>Justerer brugerfladens størrelse ud over den automatiske tilpasning til vinduet</value>
+  </data>
+  <data name="S6 player models" xml:space="preserve">
+    <value>S6-figurer</value>
+  </data>
+  <data name="S6 Player Models Tooltip" xml:space="preserve">
+    <value>Til: originale S6-modeller. Fra: forbedrede modeller. Genstart spillet for at anvende ændringen.</value>
+  </data>
+  <data name="Texture Pack" xml:space="preserve">
+    <value>Teksturpakke</value>
+  </data>
+  <data name="Original Textures" xml:space="preserve">
+    <value>Originale</value>
+  </data>
+  <data name="Texture Pack Tooltip" xml:space="preserve">
+    <value>Mapper i Data/TexturePacks. Ændringen træder i kraft, når spillet genstartes</value>
+  </data>
+  <data name="Uncapped" xml:space="preserve">
+    <value>Ubegrænset</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Fra</value>
+  </data>
+  <data name="Anti-aliasing" xml:space="preserve">
+    <value>Kantudjævning</value>
+  </data>
+  <data name="Anti-aliasing Tooltip" xml:space="preserve">
+    <value>Udglatter kanter i Forbedret grafik. Klassisk grafik bruger det ikke</value>
+  </data>
+  <data name="Edge Smoothing" xml:space="preserve">
+    <value>Kantudjævning (FXAA)</value>
+  </data>
+  <data name="Edge Smoothing Tooltip" xml:space="preserve">
+    <value>Udglatter også flimren i højlys, lyskanter og fine teksturer. Kun i Forbedret grafik. Sænker skarpheden en smule</value>
+  </data>
+  <data name="Style Brightness" xml:space="preserve">
+    <value>Lysstyrke</value>
+  </data>
+  <data name="Style Brightness Tooltip" xml:space="preserve">
+    <value>Gør billedet lysere eller mørkere uden at miste detaljer i højlys. Kræver Forbedret grafik med efterbehandling</value>
+  </data>
+  <data name="Style Warmth" xml:space="preserve">
+    <value>Farvetemperatur</value>
+  </data>
+  <data name="Style Warmth Tooltip" xml:space="preserve">
+    <value>Varmere (mere røde) eller koldere (mere blå) farver. Kræver Forbedret grafik med efterbehandling</value>
+  </data>
+  <data name="Style Contrast" xml:space="preserve">
+    <value>Kontrast</value>
+  </data>
+  <data name="Style Contrast Tooltip" xml:space="preserve">
+    <value>Øger eller mindsker forskellen mellem lys og mørke. Kræver Forbedret grafik med efterbehandling</value>
+  </data>
+  <data name="Style Default" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Graphics Quality" xml:space="preserve">
+    <value>Grafikkvalitet</value>
+  </data>
+  <data name="Graphics Quality Tooltip" xml:space="preserve">
+    <value>Indstiller kantudjævning, sollys, kontaktskygger og lysglød samlet. Kun i Forbedret grafik. Ændrer du én af dem, vises Tilpasset</value>
+  </data>
+  <data name="Graphics Quality Low" xml:space="preserve">
+    <value>Lav</value>
+  </data>
+  <data name="Graphics Quality Medium" xml:space="preserve">
+    <value>Mellem</value>
+  </data>
+  <data name="Graphics Quality High" xml:space="preserve">
+    <value>Høj</value>
+  </data>
+  <data name="Graphics Quality Custom" xml:space="preserve">
+    <value>Tilpasset</value>
+  </data>
+  <data name="Bloom" xml:space="preserve">
+    <value>Lysglød</value>
+  </data>
+  <data name="Bloom Tooltip" xml:space="preserve">
+    <value>Gløden omkring stærkt lys og lyse effekter. Kun i Forbedret grafik</value>
+  </data>
+  <data name="Ambient Occlusion" xml:space="preserve">
+    <value>Kontaktskygger</value>
+  </data>
+  <data name="Ambient Occlusion Tooltip" xml:space="preserve">
+    <value>Bløde skygger, hvor flader mødes. Kun i Forbedret grafik. Kan koste en del ydelse</value>
+  </data>
+  <data name="Render Scale" xml:space="preserve">
+    <value>Gengivelsesskala</value>
+  </data>
+  <data name="Render Scale Tooltip" xml:space="preserve">
+    <value>Tegner 3D-verdenen i en del af vinduets opløsning og opskalerer den (FSR 1) for at øge billedhastigheden. Brugerfladen forbliver skarp. Kun i Forbedret grafik</value>
+  </data>
+  <data name="Sharpness" xml:space="preserve">
+    <value>Skarphed</value>
+  </data>
+  <data name="Sharpness Tooltip" xml:space="preserve">
+    <value>Gør 3D-verdenen skarpere (FSR 1), især når gengivelsesskalaen er under 100%. Kun i Forbedret grafik</value>
+  </data>
+  <data name="Anisotropic filtering" xml:space="preserve">
+    <value>Anisotropisk filtrering</value>
+  </data>
+  <data name="Anisotropic Filtering Tooltip" xml:space="preserve">
+    <value>Holder teksturer skarpe set på skrå: verdenens teksturer i Forbedret grafik og opskalerede teksturer i begge grafiktilstande</value>
+  </data>
+  <data name="You are disconnected from the server." xml:space="preserve">
+    <value>Forbindelsen til serveren er afbrudt.</value>
+  </data>
+  <data name="Enter your account" xml:space="preserve">
+    <value>Indtast dit brugernavn</value>
+  </data>
+  <data name="Enter your password" xml:space="preserve">
+    <value>Indtast din adgangskode</value>
+  </data>
+  <data name="Password is incorrect" xml:space="preserve">
+    <value>Adgangskoden er forkert</value>
+  </data>
+  <data name="Connection error" xml:space="preserve">
+    <value>Forbindelsesfejl</value>
+  </data>
+  <data name="Connection closed due to 3 failed attempts." xml:space="preserve">
+    <value>Forbindelsen blev lukket efter 3 mislykkede forsøg.</value>
+  </data>
+  <data name="Your account is invalid" xml:space="preserve">
+    <value>Din konto er ugyldig</value>
+  </data>
+  <data name="Your account is already connected" xml:space="preserve">
+    <value>Din konto er allerede logget ind</value>
+  </data>
+  <data name="This account is blocked" xml:space="preserve">
+    <value>Denne konto er spærret</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Adgangskode</value>
+  </data>
+  <data name="LoginRememberUsername" xml:space="preserve">
+    <value>Husk brugernavn</value>
+  </data>
+  <data name="LoginRememberPassword" xml:space="preserve">
+    <value>Husk adgangskode</value>
+  </data>
+  <data name="LoginTrustWarning" xml:space="preserve">
+    <value>Gem kun adgangskoden på en computer, du stoler på.</value>
+  </data>
+  <data name="LoginSavePasswordWarningTitle" xml:space="preserve">
+    <value>ADVARSEL!!!</value>
+  </data>
+  <data name="LoginSavePasswordWarningBody" xml:space="preserve">
+    <value>Hvis du gemmer adgangskoden, kan alle, der bruger computeren, logge ind på din konto. Gør det kun på en computer, du stoler på. Vil du gemme adgangskoden?</value>
+  </data>
+  <data name="Connect" xml:space="preserve">
+    <value>Opret forbindelse</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Afslut</value>
+  </data>
+  <data name="Verifying your account" xml:space="preserve">
+    <value>Bekræfter din konto</value>
+  </data>
+  <data name="You are connected to the server" xml:space="preserve">
+    <value>Du er forbundet til serveren</value>
+  </data>
+  <data name="Slide Help" xml:space="preserve">
+    <value>Hjælpetips</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Ja</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Nej</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Anvend</value>
+  </data>
+  <data name="Confirm" xml:space="preserve">
+    <value>Bekræft</value>
+  </data>
+  <data name="+Effect limitation" xml:space="preserve">
+    <value>+Begræns effekter</value>
+  </data>
+  <data name="System Menu" xml:space="preserve">
+    <value>Systemmenu</value>
+  </data>
+  <data name="Exiting Game." xml:space="preserve">
+    <value>Spillet afsluttes.</value>
+  </data>
+  <data name="Moving back to character selection window." xml:space="preserve">
+    <value>Vender tilbage til figurvalg.</value>
+  </data>
+  <data name="Connection lost" xml:space="preserve">
+    <value>Forbindelsen er mistet</value>
+  </data>
+  <data name="Reconnected after connection lost" xml:space="preserve">
+    <value>Forbindelsen til serveren blev afbrudt, men er genoprettet.</value>
+  </data>
+  <data name="Reconnect" xml:space="preserve">
+    <value>Genopret forbindelse</value>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>Skrifttype</value>
+  </data>
+  <data name="DefaultFont" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Buff countdown" xml:space="preserve">
+    <value>Vis tid tilbage på buffs</value>
+  </data>
+</root>
