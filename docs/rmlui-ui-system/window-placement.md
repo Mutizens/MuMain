@@ -180,9 +180,21 @@ the region's scale), scaled whole — RmlUi, native grids and 3D icons follow th
 Modern caps its docks below the header; legacy doesn't, so its docks reach the screen top as the
 original's did.
 
+A region marked `data-fits-width` is fitted to its width too: when its open windows, side by side,
+are wider than the region, they draw smaller by the share of the width they lack (their border
+boxes against the region's content width; margins keep their size, and a covered window, section
+7, takes no room). When a region is fitted to both, the stricter fit wins. Mark a row of windows (a
+dock, a header or footer whose parts stand side by side), not a column: the chat stack would read
+as its windows in a row. The bundled themes mark none; a theme with larger windows or a wide HUD
+bar can use it so a small window size draws them smaller instead of past the screen's edge:
+```html
+<div class="region dock-right" data-ref-height="432" data-covers-world data-fits-width>…</div>
+```
+
 ## 7. Arrangement rules
 
-Every rule in `CSystem::Show()`/`Hide()` is one of three kinds:
+Every rule in `CSystem::Show()`/`Hide()` is placement, space exclusion or a game rule; space sharing
+is a fourth kind a theme can add:
 
 - **Placement** — where an open window goes. In the workspace.
 - **Space exclusion** — a window closes only because there is no room. In the theme: a slot's
@@ -191,6 +203,19 @@ Every rule in `CSystem::Show()`/`Hide()` is one of three kinds:
   can be registered by name (Gens ranking, the MU Helper skill picker). The legacy theme declares
   the original's behaviour (column-1 conflicts, inventory/quest log/pet info, the three-column
   limit); other themes may relax them.
+- **Space sharing** — a window opens in place of another one, like a second page of it, instead of
+  beside it or closing it. In the theme: a slot's `data-over` names the window it covers while both
+  are open. The covered window stays open (no closing process runs, so an NPC session and its
+  state stay as they are), but its slot collapses like a closed one, so the window over it stands
+  where it stood; its document waits out of sight and covers no world (section 5). When the window
+  over it closes, it comes back in its place. An optional `data-over-when` lists windows of which
+  one must be open too; without it the rule always applies. A covered slot has the class `covered`
+  and covers nothing itself: in a chain the window nothing is over decides, and of two slots over
+  each other the first in the document covers. Names are checked like `data-closes`. The bundled themes use none:
+  ```html
+  <!-- The bag's extension pages over the bag beside a shop or the vault; alone they stand side by side. -->
+  <div class="slot" data-window="inventory_extension" data-over="inventory" data-over-when="npc_shop storage"></div>
+  ```
 - **Game rule** — stays in C++; the theme still decides where companions go:
 
 | Rule | Where |
@@ -270,6 +295,11 @@ element geometry; check the remaining integration and validation limits below wh
 | 3. Plus anchors | quest progress, quest log, NPC quest, castle, guard, gatekeeper, duel watch, MU Helper detail, United Marketplace | Done in code (RmlUi click targets, theme-placed). Siege NPC windows not checked in game. |
 | 4. Item grids | inventory, extension, vault, NPC shop, mix, trade, personal shops | Done: each grid's box and its `.item-cell` pitch (`--item-cell`, `CInventoryCtrl::FollowGridPx()`), the equipment slots and their item boxes (`#slot_*_item`) and the option tooltip are the theme's; C++ hit-tests and draws the items in them. Legacy headings centre on `panel_width`. |
 | 5. Shared views | Gold Bowman (both), Doppelganger and Empire Guardian entry, lucky coin exchange | Each registers its document, so slots take the theme's size; native parts still need anchors. |
+
+The login dialog has no slot: the game centres it, two thirds of the way down the free height, on
+its `#panel`'s size, and takes clicks inside that box. Give `#panel` the dialog's real size, with
+no margin. A theme that places its own box instead (classic) leaves `#panel` empty and keeps the
+original's 329x245 box.
 
 ## Validation still needed
 

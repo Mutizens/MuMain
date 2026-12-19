@@ -140,6 +140,32 @@
         "zh-CN": "攻击力与防御力提高。",
         "zh-TW": "攻擊力與防禦力提高。"
       },
+      "powerUps": [
+        {
+          "attribute": "greaterDamageBonus",
+          "add": {
+            "values": 45,
+            "per": [
+              {
+                "attribute": "level",
+                "divisor": 3
+              }
+            ]
+          }
+        },
+        {
+          "attribute": "defenseFinal",
+          "add": {
+            "values": 50,
+            "per": [
+              {
+                "attribute": "level",
+                "divisor": 5
+              }
+            ]
+          }
+        }
+      ],
       "showTime": false
     },
     {
@@ -197,7 +223,8 @@
                 "divisor": 5000
               }
             ]
-          }
+          },
+          "totalMaximum": 0.7
         },
         {
           "attribute": "soulBarrierManaTollPerHit",
@@ -209,6 +236,13 @@
                 "times": 0.02
               }
             ]
+          },
+          "perSkillLevel": {
+            "skill": 403,
+            "term": {
+              "attribute": "maximumMana",
+              "times": 0.001
+            }
           }
         }
       ],

@@ -33,6 +33,12 @@ const std::vector<int>& UIScalePercentChoices();
 // holds values in between. Ties resolve to the lower entry.
 int FindClosestUIScaleIndex(int percent);
 
+// The Display tab's Text Size row ([UI] TextScalePercent) offers these percentages (ascending),
+// spanning GameConfig's clamp, with finer steps below 100 where a dense display needs them.
+const std::vector<int>& TextScalePercentChoices();
+// Index of the offered percentage to show for `percent`, as FindClosestUIScaleIndex() does.
+int FindClosestTextScaleIndex(int percent);
+
 // The Display tab's Display mode row offers these, in this order.
 const std::vector<WindowMode>& WindowModeChoices();
 // Index of `mode` in WindowModeChoices().
@@ -106,6 +112,7 @@ namespace mu::ui::window
             DropdownStyleWarmth = 14,
             DropdownStyleContrast = 15,
             DropdownBuffCountdown = 16,
+            DropdownTextScale = 17,
             DropdownCount
         };
 
@@ -144,6 +151,9 @@ namespace mu::ui::window
         // Interface/UI tab's UI Scale row -- indexes UI::Options::UIScalePercentChoices() against
         // GameConfig::GetUIScalePercent().
         int FindCurrentUIScaleIndex();
+        // Display tab's Text Size row -- indexes UI::Options::TextScalePercentChoices() against
+        // GameConfig::GetTextScalePercent().
+        int FindCurrentTextScaleIndex();
 
         void OnSoundVolumeChanged();
         void OnMusicVolumeChanged();
@@ -159,6 +169,8 @@ namespace mu::ui::window
         void ApplyPendingFont();
         // Same deferral for the UI-scale row -- see m_bPendingUIScaleApply's own comment.
         void ApplyPendingUIScale();
+        // Same deferral for the text size row -- see m_bPendingTextScaleApply's own comment.
+        void ApplyPendingTextScale();
 
         // Invoked directly from RmlUi data-event-click/-change bindings (see BindRmlModel()), not
         // polled. RmlClickSelectTab first, matching MyQuestInfoWindow's own tab-callback ordering.
@@ -205,6 +217,8 @@ namespace mu::ui::window
         void RmlToggleEnhancedFeature(int feature);
         // Enhanced Movement ([Render] EnhancedMovement), in both looks; read live like the features.
         void RmlToggleEnhancedMovement();
+        // WASD keyboard movement ([Render] WasdMovement).
+        void RmlToggleWasdMovement();
         // Edge smoothing ([Render] EdgeSmoothing), applied while the Enhanced look is active.
         void RmlToggleEdgeSmoothing();
         // Bloom and ambient occlusion ([Render] Bloom, AmbientOcclusion), read every frame.
@@ -245,6 +259,7 @@ namespace mu::ui::window
         void RmlToggleShowDebugInfo();
         void RmlThemeChanged(int index);
         void RmlUIScaleChanged(int index);
+        void RmlTextScaleChanged(int index);
         // Saves the choice only: the texture loader reads the pack at startup.
         void RmlTexturePackChanged(int index);
         void RmlToggleS6PlayerModels();
@@ -340,6 +355,10 @@ namespace mu::ui::window
             Rml::String windowModeRowLabel;
             Rml::String windowModeValueLabel;
             Rml::String windowModeTooltip;
+            // The display mode and resolution rows show. A platform whose window always fills the screen
+            // at its resolution sets them false before the model is bound, and the themes hide the rows.
+            bool windowModeShown = true;
+            bool resolutionShown = true;
             std::vector<Rml::String> languageLabels;
             int languageIndex = 0;
             Rml::String languageRowLabel;
@@ -408,6 +427,8 @@ namespace mu::ui::window
             Rml::String lookPostProcessingLabel;
             bool enhancedMovement = false;
             Rml::String enhancedMovementLabel;
+            bool wasdMovement = false;
+            Rml::String wasdMovementLabel;
             bool edgeSmoothing = false;
             Rml::String edgeSmoothingLabel;
             Rml::String edgeSmoothingTooltip;
@@ -496,6 +517,12 @@ namespace mu::ui::window
             // hover, purely in RCSS, the same `:hover` mechanism main_frame.rcss's own gauge
             // tooltips use).
             Rml::String uiScaleTooltip;
+            // The Display tab's Text Size row, the same shape as the UI scale row.
+            std::vector<Rml::String> textScaleLabels;
+            int textScaleIndex = 0;
+            Rml::String textScaleRowLabel;
+            Rml::String textScaleValueLabel;
+            Rml::String textScaleTooltip;
             std::vector<Rml::String> texturePackLabels;
             int texturePackIndex = 0;
             Rml::String texturePackRowLabel;
@@ -513,6 +540,9 @@ namespace mu::ui::window
         void SyncWindowModeRow(OptionRmlModel& model);
         // The model's copy of a UI text, marked dirty when the text changed.
         void SyncLabel(Rml::String& field, const char* fieldName, const wchar_t* text);
+        // Builds a percentage row's labels ("100 %") once, for the UI scale and text size rows.
+        void SyncPercentLabels(std::vector<Rml::String>& labels, const char* labelsName,
+                               const std::vector<int>& choices);
         void SyncTuningModel(OptionRmlModel& model);
         void SyncRenderOptionLabels(OptionRmlModel& model);
         void SyncRenderOptionModel(OptionRmlModel& model);
@@ -610,6 +640,12 @@ namespace mu::ui::window
         // theme switch) does not itself destroy the document.
         bool m_bPendingUIScaleApply = false;
         int m_iPendingUIScalePercent = 0;
+        // Indexes UI::Options::TextScalePercentChoices(), seeded and re-seeded like m_iUIScaleIndex.
+        int m_iTextScaleIndex = 0;
+        // A new text size reopens the fonts and lays every window out again (RefreshScaledText()),
+        // so it is deferred to Update() for the same reason as m_bPendingUIScaleApply.
+        bool m_bPendingTextScaleApply = false;
+        int m_iPendingTextScalePercent = 0;
 
         // Counts SyncRmlModel() calls since BuildRmlUi(). Acts as a harmless no-op-this-early
         // guard on RmlDropdownOptionClick()'s own callers -- real user input can't land in this

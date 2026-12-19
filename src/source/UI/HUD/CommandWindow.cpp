@@ -3,6 +3,7 @@
 #include "I18N/All.h"
 
 #include "UI/HUD/CommandWindow.h"
+#include "UI/Core/UiExtension.h"
 #include "UI/RmlBridge/RmlPanelGeometry.h"
 #include "UI/RmlBridge/RmlPointer.h"
 
@@ -15,6 +16,7 @@
 #include "GameLogic/Items/PersonalShopTitleImp.h"
 #include "Guild/GuildTypes.h"
 #include "Engine/AI/ZzzAI.h"
+#include "UI/Social/FriendRequest.h"
 #include "World/MapInfra/MapManager.h"
 
 #include "Core/Utilities/StringUtils.h"
@@ -351,6 +353,7 @@ void mu::ui::window::CCommandWindow::RunCommand()
 
         if (Selectindex >= 0)
         {
+            mu::ui::NotifyGameFeedback({.kind = mu::ui::GameFeedback::Kind::CommandReachedPlayer});
             switch (m_iCurSelectCommand)
             {
             case COMMAND_TRADE:
@@ -566,7 +569,7 @@ bool mu::ui::window::CCommandWindow::CommandAddFriend(CHARACTER* pSelectedCha)
 {
     if (g_pWindowMgr->IsServerEnable() == TRUE && pSelectedCha != nullptr)
     {
-        SocketClient->ToGameServer()->SendFriendAddRequest(MU_C16(pSelectedCha->ID));
+        UI::Social::RequestFriend(pSelectedCha->ID);
         return true;
     }
 
