@@ -1,0 +1,35 @@
+{
+  "formatVersion": 1,
+  "geometryInputs": {
+    "Carriage03.bmd": "0BF19989308697C3A74EC5D90C6899B0E824F34A6222A7AC2B89B5CF344B4295",
+    "Bridge01.bmd": "B8872827CA63771B79E77CC91F9027D1AE3732B9FF903379FCCBE9E8BF82ADCC",
+    "StoneWall05.bmd": "2CAC272670434CB3979CB209130CC95E627FEB3856E8D6E8534267157BCE9698",
+    "EncTerrain1.obj": "FF7B5CA6CE0C5547552147A084C36183897838CFE23E003D1CD138AED73AE5D8",
+    "Torch.glb": "9FC8DCFEF4FA1D557AFFEE1A5D1A41181106B9EBB6EB421DF573B92AAC40E95A"
+  },
+  "geometryOutputs": {
+    "Bridge01.bmd": "D396BA6F97463B1C39010B0FB1A0DF89FC5D2D293FE149BACA8A10DC26F9D51C",
+    "StoneWall05.bmd": "5CBD350D58A22EBD2831BF3DCAAC35F6951536305BD54C3F67DE5752BBAEDFE0",
+    "EncTerrain1.obj": "5CD89E682AF1285D2F9E3B9AA48EC867FE3D97DAD2C7EF8D62A97305510CA5BB"
+  },
+  "previewTextures": {
+    "Object1/LcWSTorch.OZJ": "2502A3C2D3D9E359A0C3FEF6CD87D738ACA010D38A393867DE46030C1633B8B4",
+    "Effect/LcVolTorch.OZT": "462BBF18B37830740C58C7345219A16374E043233CA0AFB3BC60BEFCF122C246"
+  },
+  "sources": [
+    {
+      "name": "Wall Torch Sconce",
+      "license": "CC0-1.0",
+      "url": "https://mint.gg/free-3d-models/wall-torch-sconce",
+      "download": "https://cdn.mint.gg/owned-artifacts/8d695e1086dda2e7ef95f5aaac64e82422e3c1cf0eec3a2fe2710eeb594cf151",
+      "sha256": "9FC8DCFEF4FA1D557AFFEE1A5D1A41181106B9EBB6EB421DF573B92AAC40E95A"
+    },
+    {
+      "name": "Small Camp Fire",
+      "license": "CC0-1.0",
+      "url": "https://www.jangafx.com/software/embergen/download/free-vdb-animations",
+      "downloadPage": "https://www.mediafire.com/file/9xx9icyomy2txv7/SmallCampfireVDB.zip/file",
+      "sha256": "FCE2AD670A4738957F15B742410162E26BB84790E8BDDB72EC2A4BD64BCEBE30"
+    }
+  ]
+}
