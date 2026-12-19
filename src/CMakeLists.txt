@@ -411,6 +411,17 @@ option(MU_DEFAULT_WASD_MOVEMENT "WASD movement on by default" OFF)
 if(MU_DEFAULT_WASD_MOVEMENT)
   target_compile_definitions(MuClient PUBLIC MU_DEFAULT_WASD_MOVEMENT)
 endif()
+# The serial which the login sends. A server can refuse clients with another serial (OpenMU's
+# "Client serial check" plugin), so a distribution that wants players on its newest client
+# builds each release with a new serial and sets the same one on the server.
+set(MU_CLIENT_SERIAL "k1Pk2jcET48mxL3b" CACHE STRING "Client serial sent at the login: 16 letters or digits")
+# The serial field of the login packet (SIZE_PROTOCOLSERIAL in WSclient.h).
+set(MU_PROTOCOL_SERIAL_SIZE 16)
+string(LENGTH "${MU_CLIENT_SERIAL}" MU_CLIENT_SERIAL_LENGTH)
+if(NOT MU_CLIENT_SERIAL_LENGTH EQUAL MU_PROTOCOL_SERIAL_SIZE OR NOT MU_CLIENT_SERIAL MATCHES "^[A-Za-z0-9]+$")
+  message(FATAL_ERROR "MU_CLIENT_SERIAL must be ${MU_PROTOCOL_SERIAL_SIZE} letters or digits, not '${MU_CLIENT_SERIAL}'")
+endif()
+target_compile_definitions(MuClient PRIVATE MU_CLIENT_SERIAL="${MU_CLIENT_SERIAL}")
 target_link_libraries(MuClient PUBLIC SDL3::SDL3 glm::glm spdlog::spdlog)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND MU_LINK_SDL_PLATFORM_BACKENDS)
   # SDL dlopen()s libvulkan.so.1 even with this option. Linking the loader into Main (below)
