@@ -81,6 +81,7 @@ namespace mu::ui::window
 
         // Called externally when a button's target panel opens/closes, to sync its bound "open" model boolean.
         void SetBtnState(int iBtnType, bool bStateDown);
+        bool FocusDockNavigation();
 
         // Set by the RmlUi document's data-event-click bindings; polled and cleared like other windows' RmlClickX().
         void RmlClickCShop() { m_bRmlCShopClicked = true; }
@@ -139,15 +140,21 @@ namespace mu::ui::window
             float expFraction = 0.f;
             Rml::String expDigit;
             Rml::String expTooltip;
+            Rml::String expValue; // Numeric total for the Modern XP plate; other themes retain their decile label.
+            float emberXpFraction = 0.f;
+            Rml::String emberXpLevel, emberXpPercent;
+            bool emberXpMaster = false;
 
             // Corner buttons: "Open" mirrors SetBtnState()'s bStateDown; tooltips are static strings pushed once.
             bool cShopOpen = false, chaInfoOpen = false, myInvenOpen = false, friendOpen = false, windowOpen = false;
             Rml::String cShopTooltip, chaInfoTooltip, myInvenTooltip, friendTooltip, windowTooltip;
-            // Short names of the character, bag and pet command buttons, for a theme that labels them.
-            // rml-contract-unused: chainfo_label: for a theme that labels the button; none shipped
-            // rml-contract-unused: myinven_label: for a theme that labels the button; none shipped
+            Rml::String cShopLabel, chaInfoLabel, myInvenLabel, friendLabel, windowLabel;
+            bool navigationEtched = false;
+            bool dockMoveOpen = false, dockGensOpen = false, dockMapOpen = false, dockHelpOpen = false;
+            bool dockMapUnavailable = false, dockFriendUnavailable = false, dockShopUnavailable = true;
+            Rml::String dockMoveTip, dockGensTip, dockMapTip, dockHelpTip, dockSystemTip;
             // rml-contract-unused: pet_label: for a theme that labels the pet commands; none shipped
-            Rml::String chaInfoLabel, myInvenLabel, petLabel;
+            Rml::String petLabel;
             // CNameWindow::ItemNamesShown(): the names of the items on the ground show (Alt), for a theme
             // that shows the state.
             // rml-contract-unused: item_names_shown: for a theme that shows the state; none shipped
@@ -224,6 +231,7 @@ namespace mu::ui::window
         bool m_bRmlMyInvenClicked = false;
         bool m_bRmlFriendClicked = false;
         bool m_bRmlWindowClicked = false;
+        int m_pendingDockMenu = -1;
         bool m_bRmlPartyClicked = false;
         bool m_bRmlGuildClicked = false;
         bool m_bRmlCommandClicked = false;

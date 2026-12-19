@@ -65,6 +65,7 @@ namespace UI::RmlBridge::Tooltip
             float lineHeightPx = 0.0f;
             float boldLineHeightPx = 0.0f;
             bool buttonHint = false;
+            bool raisedIronHint = false;
         };
 
         // RenderTipTextList() (ZzzInventory.cpp) layout: the box is the widest line plus 4 units
@@ -85,6 +86,7 @@ namespace UI::RmlBridge::Tooltip
             model.fixedWidthPx = config.fixedWidth * transform.scaleX;
             model.textPx = UI::Scaling::NativeTextPixelSize(UI::Scaling::FontRole::Normal, transform);
             model.buttonHint = (config.box == Config::Box::ButtonHint);
+            model.raisedIronHint = config.raisedIronHint;
             model.borderPx = model.buttonHint ? 0.0f : kNativeBorderUnits * transform.scaleX;
             model.paddingPx = (model.buttonHint ? kButtonHintPaddingUnits : kNativePaddingUnits) * transform.scaleX;
 
@@ -149,6 +151,7 @@ namespace UI::RmlBridge::Tooltip
             c.Bind("line_height_px", &model.lineHeightPx);
             c.Bind("bold_line_height_px", &model.boldLineHeightPx);
             c.Bind("button_hint", &model.buttonHint);
+            c.Bind("raised_iron_hint", &model.raisedIronHint);
         }
 
         // A theme switch leaves it hidden and ownerless: whichever caller has the hover shows it
@@ -214,6 +217,7 @@ namespace UI::RmlBridge::Tooltip
             assign(model.lineHeightPx, next.lineHeightPx, "line_height_px");
             assign(model.boldLineHeightPx, next.boldLineHeightPx, "bold_line_height_px");
             assign(model.buttonHint, next.buttonHint, "button_hint");
+            assign(model.raisedIronHint, next.raisedIronHint, "raised_iron_hint");
             return changed;
         }
 

@@ -20,6 +20,7 @@
 #include "Render/RmlUi/RmlUiRuntime.h"
 #include "UI/HUD/MiniMapLayout.h"
 #include "UI/RmlBridge/RmlDocumentVisibility.h"
+#include "UI/RmlBridge/RmlElementBox.h"
 #include "UI/RmlBridge/RmlNativeTextSize.h"
 #include "UI/RmlBridge/RmlTheme.h"
 #include "Render/Text/CUIRenderText.h"
@@ -145,6 +146,7 @@ void mu::ui::window::CMiniMap::Release()
         m_pNewUIMng = NULL;
     }
 
+    m_CornerView.Release();
     m_RmlView.Release();
 }
 
@@ -179,6 +181,7 @@ bool mu::ui::window::CMiniMap::Render()
 
 bool mu::ui::window::CMiniMap::Update()
 {
+    SyncCornerMap();
     SyncRmlModel();
 
     if (m_PendingClose)
@@ -199,6 +202,7 @@ void mu::ui::window::CMiniMap::LoadImages(const wchar_t* Filename)
     {
         m_bSuccess = false;
         m_WorldName.clear();
+        m_CornerView.Hide();
         return;
     }
     else
@@ -254,6 +258,7 @@ void mu::ui::window::CMiniMap::LoadImages(const wchar_t* Filename)
 void mu::ui::window::CMiniMap::UnloadImages()
 {
     m_WorldName.clear();
+    m_CornerView.Hide();
 }
 
 bool mu::ui::window::CMiniMap::UpdateMouseEvent()
@@ -328,6 +333,105 @@ void mu::ui::window::CMiniMap::SyncRmlModel()
     SyncClips();
     SyncMap();
     SyncHint();
+}
+
+void mu::ui::window::CMiniMap::BindCornerModel(Rml::DataModelConstructor& c, CornerMapRmlModel& model)
+{
+    c.Bind("area_name", &model.areaName);
+    c.Bind("map_source", &model.mapSource);
+    c.Bind("map_left", &model.mapLeft);
+    c.Bind("map_top", &model.mapTop);
+    c.Bind("map_extent", &model.mapExtent);
+    auto marker = c.RegisterStruct<CornerMapMarkerEntry>();
+    marker.RegisterMember("portal", &CornerMapMarkerEntry::portal);
+    marker.RegisterMember("left", &CornerMapMarkerEntry::left);
+    marker.RegisterMember("top", &CornerMapMarkerEntry::top);
+    c.RegisterArray<std::vector<CornerMapMarkerEntry>>();
+    c.Bind("markers", &model.markers);
+}
+
+void mu::ui::window::CMiniMap::SyncCornerMap()
+{
+    if (!UI::RmlBridge::ThemeShowsCornerMap())
+    {
+        m_CornerView.Hide();
+        return;
+    }
+    // Keep availability and marker rules tied to the same loaded world data as Tab's map.
+    // The corner view never replaces, opens or closes the full-screen map.
+    if (IsVisible() || !m_bSuccess || m_WorldName.empty() || !Hero)
+    {
+        m_CornerView.Hide();
+        return;
+    }
+    if (!m_CornerView.Ensure())
+        return;
+
+    constexpr float zoom = UI::MiniMap::CornerZoom;
+    const auto offset = UI::MiniMap::CornerMapOffset(Hero->PositionX, Hero->PositionY);
+    auto& binder = m_CornerView.Binder();
+    Sync(binder, &CornerMapRmlModel::areaName, "area_name",
+         StringUtils::WideToNarrow(gMapManager.GetMapName(gMapManager.WorldActive)));
+    Sync(binder, &CornerMapRmlModel::mapSource, "map_source",
+         "../../../../" + StringUtils::WideToNarrow(m_WorldName.c_str()) + "/mini_map.tga");
+    Sync(binder, &CornerMapRmlModel::mapLeft, "map_left", offset.x);
+    Sync(binder, &CornerMapRmlModel::mapTop, "map_top", offset.y);
+    Sync(binder, &CornerMapRmlModel::mapExtent, "map_extent", zoom * 100.f);
+
+    std::vector<CornerMapMarkerEntry> markers;
+    for (const MINI_MAP& data : m_Mini_Map_Data)
+    {
+        if (data.Kind <= 0)
+            break;
+        if ((data.Kind != 1 && data.Kind != 2) || !MarkerDrawn(data))
+            continue;
+
+        const auto point =
+            UI::MiniMap::CornerMarkerPosition(Hero->PositionX, Hero->PositionY, data.Location[0], data.Location[1]);
+        // Edges and the curved mask clip the pixels. Don't add markers too far to reach the well.
+        if (point.x < -5.f || point.x > 105.f || point.y < -5.f || point.y > 105.f)
+            continue;
+        markers.push_back({data.Kind == 2, point.x, point.y});
+    }
+    Sync(binder, &CornerMapRmlModel::markers, "markers", std::move(markers));
+    auto* document = m_CornerView.Document();
+    UI::RmlBridge::SyncDocumentVisibilityInFront(document, true);
+    // The opt-in iron preview puts a visible crest on each painted panel. DrawnBox applies
+    // the real workspace scale and user position, so only an actual overlap suppresses the
+    // display-only corner map; a moved panel, closed panel, or the real Tab map is unaffected.
+    if (UI::RmlBridge::ThemeHidesCornerMapWhenCovered())
+    {
+        auto* map = document->GetElementById("corner-map");
+        auto* context = document->GetContext();
+        auto* facing = map ? map->QuerySelector(".relic-compass-frame") : nullptr;
+        Rml::Vector2f mapAt, mapSize;
+        bool overlap = false;
+        if (facing && context && UI::RmlBridge::DrawnBox(*facing, Rml::BoxArea::Border, mapAt, mapSize))
+        {
+            for (int i = 0; i < context->GetNumDocuments(); ++i)
+            {
+                auto* other = context->GetDocument(i);
+                if (other == document || !other->IsVisible())
+                    continue;
+                // The Friends window shell is itself the #panel document root. QuerySelector
+                // searches only descendants; the other painted panels also allow a nested root.
+                Rml::Element* panel = other->GetId() == "panel" ? other : other->QuerySelector("#panel");
+                if (!panel || (!panel->HasAttribute("data-relic-registered-frame") &&
+                               !other->QuerySelector("#relic-friends-frame-marker")))
+                    continue;
+                Rml::Vector2f panelAt, panelSize;
+                if (UI::RmlBridge::DrawnBox(*panel, Rml::BoxArea::Border, panelAt, panelSize) &&
+                    panelAt.x < mapAt.x + mapSize.x && mapAt.x < panelAt.x + panelSize.x &&
+                    panelAt.y < mapAt.y + mapSize.y && mapAt.y < panelAt.y + panelSize.y)
+                {
+                    overlap = true;
+                    break;
+                }
+            }
+        }
+        if (map)
+            map->SetClass("relic-frame-overlap", overlap);
+    }
 }
 
 void mu::ui::window::CMiniMap::SyncScreen()

@@ -40,4 +40,22 @@ struct MiniMapRmlModel
     Rml::String hintText;
     float hintLeft = 0.f, hintTop = 0.f, hintWidth = 0.f, hintHeight = 0.f;
 };
+// The corner view shares the existing texture and source markers, but never stores the
+// full-screen map's rotation, interactive hit boxes or hints.
+struct CornerMapMarkerEntry
+{
+    bool portal = false;
+    float left = 0.f;
+    float top = 0.f;
+
+    bool operator==(const CornerMapMarkerEntry&) const = default;
+};
+
+struct CornerMapRmlModel
+{
+    Rml::String areaName;
+    Rml::String mapSource;
+    float mapLeft = 0.f, mapTop = 0.f, mapExtent = 0.f;
+    std::vector<CornerMapMarkerEntry> markers;
+};
 } // namespace mu::ui::window

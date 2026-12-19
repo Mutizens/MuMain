@@ -3,6 +3,7 @@
 #include "I18N/All.h"
 
 #include "UI/HUD/HotKey.h"
+#include "UI/HUD/MainFrameWindow.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Core/WindowCommon.h" // ShowSystemMenuDialog
 #include "UI/Dialogs/CommonMessageBox.h"
@@ -249,7 +250,8 @@ bool mu::ui::window::CHotKey::UpdateKeyEvent()
     }
     else if (mu::ui::window::IsPress('U'))
     {
-        g_pNewUISystem->Toggle(mu::ui::window::INTERFACE_WINDOW_MENU);
+        if (!g_pMainFrame || !g_pMainFrame->FocusDockNavigation())
+            g_pNewUISystem->Toggle(mu::ui::window::INTERFACE_WINDOW_MENU);
         PlayBuffer(SOUND_CLICK01);
         return false;
     }

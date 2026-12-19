@@ -1,0 +1,40 @@
+/* The notice ticker. Screen-space across the full width at the top, like the native band it
+   replaces -- CSlideHelpMgr positioned both lanes at (0, 0). The band's own colour and the text's
+   are bound: the alpha follows the lane's fade and the text colour can come from the server with
+   the message. */
+
+body {
+	width: 100%;
+	height: 100%;
+}
+
+#band {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	pointer-events: none;
+}
+
+#slide_text {
+	position: absolute;
+	white-space: nowrap;
+	pointer-events: none;
+	/* base.rcss leaves body without a font-family, and RmlUi silently draws no text at all
+	   without one -- every other document names it per element for the same reason. */
+	font-family: "token(font-body)";
+}
+
+/* The scrolling text stays visible, but may not paint over the corner compass. */
+.relic-ticker-clip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 112dp;
+    height: 32dp;
+    overflow: hidden;
+    clip: always;
+    pointer-events: none;
+}
+@media (max-height: 430dp) {
+    .relic-ticker-clip { right: 92dp; }
+}
