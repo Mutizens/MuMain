@@ -1,0 +1,15 @@
+{
+  "input": {
+    "HouseWall01.bmd": "0a37be8059ee8c7eabd72c71fe152d0295f14e96a572c7ce0ff5676ac0b3f053",
+    "HouseWall04.bmd": "825f3680e2e03a5db8ea33194b24cb8b6657f39c3d4c58067e2031949f13f300",
+    "tile_wood01.OZJ": "dac17be91243a7152192d9e9520e20290e48372d1506b98ed20281f7f4a2b7c8"
+  },
+  "output": {
+    "HouseWall01.bmd": "ecc2e2b8f14f2e25546f4f459e60b2af7c1a05cd38ba82f68a3f0f2c1bcefecd",
+    "HouseWall04.bmd": "5b4cf51d6ad58069c70355704dc9288307a5d3d773126785c6154369f0e1d9f8",
+    "lcFacadeBeam.OZJ": "5d548c7653429e34b7fec203918e0afa9308d7ccecbba4f25fa8ada4003ee0c4",
+    "lcHewnStone.OZJ": "388b891cf8c0faa593fbfc872715ece918faba7141b6f48b8cdf638177d6fcf5",
+    "lcOakShutter.OZJ": "b7f865d2c0a545de00f50b81bd623dd375921506c3804d2a0b8d4a9fff29dbea",
+    "lcWindowLattice.OZJ": "804fad4c2e2777f38841da1ffd70a5b612da3a946236efd3ccd68b1a2d632ad9"
+  }
+}
