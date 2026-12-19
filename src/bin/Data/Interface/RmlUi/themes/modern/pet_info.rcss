@@ -11,7 +11,7 @@
 	text-align: center;
 	color: token(text-warm);
 	font-weight: bold;
-	font-size: 12px;
+	font-size: calc(12px * var(--text-scale, 1));
 	font-family: "token(font-body)";
 	pointer-events: none;
 	font-effect: shadow(0px 1px #000000);
@@ -33,7 +33,7 @@
 	height: 22px;
 	text-align: center;
 	line-height: 22px;
-	font-size: 12px;
+	font-size: calc(12px * var(--text-scale, 1));
 	color: token(text-secondary);
 	cursor: pointer;
 	pointer-events: auto;
@@ -44,7 +44,8 @@
 .tab-btn-darkhorse { left: 0; }
 .tab-btn-darkspirit { left: 56px; }
 
-.pet-tab { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* The open tab covers the whole panel and comes after the tab row, so it lets the clicks through to the tabs. */
+.pet-tab { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
 
 .pet-no-pet-msg {
 	display: block;
@@ -54,7 +55,7 @@
 	right: 15px;
 	color: token(accent-gold-hover);
 	font-weight: bold;
-	font-size: 12px;
+	font-size: calc(12px * var(--text-scale, 1));
 	font-family: "token(font-body)";
 	text-align: center;
 }
@@ -66,7 +67,7 @@
 	top: 25px;
 	width: 100%;
 	text-align: center;
-	font-size: 12px;
+	font-size: calc(12px * var(--text-scale, 1));
 	font-family: "token(font-body)";
 	color: token(text-primary);
 	pointer-events: none;
@@ -83,7 +84,7 @@
 	position: absolute;
 	text-align: center;
 	font-weight: bold;
-	font-size: 12px;
+	font-size: calc(12px * var(--text-scale, 1));
 	font-family: "token(font-body)";
 	color: token(accent-gold-hover);
 	pointer-events: none;
@@ -102,7 +103,7 @@
 	display: block;
 	position: absolute;
 	left: 22px;
-	font-size: 12px;
+	font-size: calc(12px * var(--text-scale, 1));
 	font-family: "token(font-body)";
 	color: token(text-primary);
 	white-space: nowrap;
@@ -177,7 +178,7 @@
 	left: 14px;
 	width: 100px;
 	text-align: center;
-	font-size: 12px;
+	font-size: calc(12px * var(--text-scale, 1));
 	font-family: "token(font-body)";
 	color: token(text-primary);
 	pointer-events: none;

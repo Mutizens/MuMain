@@ -89,7 +89,7 @@ int GetHeroTermAttribute(Data::Items::ItemOptionTermAttribute attribute)
     case Data::Items::ItemOptionTermAttribute::Level:
         return CharacterAttribute->Level;
     case Data::Items::ItemOptionTermAttribute::TotalLevel:
-        return CharacterAttribute->Level + gCharacterManager.GetHeroMasterLevel();
+        return gCharacterManager.GetHeroTotalLevel();
     case Data::Items::ItemOptionTermAttribute::MasterLevel:
         return gCharacterManager.GetHeroMasterLevel();
     case Data::Items::ItemOptionTermAttribute::Unread:
@@ -286,7 +286,7 @@ int ComputeOptionValue(const Data::Items::ItemOptionValue& value, int level)
     for (const Data::Items::ItemOptionTerm& term : value.per)
     {
         const std::int64_t attribute = GetHeroTermAttribute(term.heroAttribute);
-        result += term.divisor > 0 ? attribute / term.divisor : attribute * term.times;
+        result += attribute * (term.times > 0 ? term.times : 1) / (term.divisor > 0 ? term.divisor : 1);
     }
     return static_cast<int>(std::clamp<std::int64_t>(result, 0, MaxSlotValue));
 }

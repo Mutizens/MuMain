@@ -32,6 +32,7 @@
 #include "GameLogic/Items/PersonalShopTitleImp.h"
 #include "Engine/AI/GOBoid.h"
 #include "GameLogic/Items/CSItemOption.h"
+#include "GameLogic/Items/ItemSounds.h"
 #include "GameLogic/Events/CSChaosCastle.h"
 #include "GameLogic/NPCs/npcBreeder.h"
 #include "GameLogic/Pets/GIPetManager.h"
@@ -47,6 +48,7 @@
 #include "GameLogic/Items/TransformationRing.h"
 #include "Render/Items/ItemDisplay.h"
 #include "Render/Items/LookDrawing.h"
+#include "Render/Items/ScopedItemDrawScale.h"
 #include <chrono>
 #include <cstring>
 #include "Data/GameData/ItemData/ItemModelSlots.h"
@@ -423,6 +425,20 @@ void RenderTipTextList(const int sx, const int sy, int TextNum, int Tab, int iSo
     DisableAlphaBlend();
 }
 
+namespace
+{
+// Eating an apple or drinking a potion makes its sound, from the inventory, a hot key or the helper (#1304).
+void PlayUseSound(int inventoryIndex)
+{
+    const ITEM* item = g_pMyInventory != nullptr ? g_pMyInventory->FindItem(inventoryIndex) : nullptr;
+    if (item == nullptr)
+        return;
+
+    if (const auto sound = GameLogic::Items::UseSoundOf(item->Type))
+        PlayBuffer(static_cast<ESound>(*sound));
+}
+} // namespace
+
 bool SendRequestUse(int Index, int Target, bool addPoints)
 {
     if (!IsCanUseItem())
@@ -436,6 +452,7 @@ bool SendRequestUse(int Index, int Target, bool addPoints)
     }
 
     EnableUse = 10;
+    PlayUseSound(Index);
     // The protocol's target 0 means none: a use on another item is on an inventory item, never on an equipment slot.
     GameLogic::Items::HeroPendingItemUses().Add(Index, Target != 0 ? std::optional<int>(Target) : std::nullopt);
     SocketClient->ToGameServer()->SendConsumeItemRequest(Index, Target, addPoints ? FruitUsage::AddPoints : FruitUsage::RemovePoints);
@@ -725,12 +742,12 @@ bool CanEquipItemInfoRow(const int (&row)[_COLUMN_TYPE_COUNT], const ItemInfoHer
 
 ItemInfoHeroStats GetItemInfoHeroStats()
 {
-    return {CharacterAttribute->Level,
-            static_cast<WORD>(CharacterAttribute->Strength + CharacterAttribute->AddStrength),
-            static_cast<WORD>(CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity),
-            static_cast<WORD>(CharacterAttribute->Energy + CharacterAttribute->AddEnergy),
-            static_cast<WORD>(CharacterAttribute->Vitality + CharacterAttribute->AddVitality),
-            static_cast<WORD>(CharacterAttribute->Charisma + CharacterAttribute->AddCharisma)};
+    return {static_cast<WORD>(gCharacterManager.GetHeroTotalLevel()),
+            CharacterAttribute->Strength + CharacterAttribute->AddStrength,
+            CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity,
+            CharacterAttribute->Energy + CharacterAttribute->AddEnergy,
+            CharacterAttribute->Vitality + CharacterAttribute->AddVitality,
+            CharacterAttribute->Charisma + CharacterAttribute->AddCharisma};
 }
 
 // Not cached per item: the levels the hero can equip follow the hero's level and stats, and the
@@ -1343,6 +1360,10 @@ void GetSpecialOptionText(wchar_t* Text, WORD Option, WORD Value, int iMana)
     case AT_SKILL_BEAST_UPPERCUT_MASTERY:
         gSkillManager.GetSkillInformation(Option, 1, NULL, &iMana, NULL);
         mu_swprintf(Text, I18N::Game::BeastUppercutManaD, iMana);
+        break;
+    case AT_SKILL_PHOENIX_SHOT:
+        gSkillManager.GetSkillInformation(Option, 1, NULL, &iMana, NULL);
+        mu_swprintf(Text, I18N::Game::PhoenixShotManaD, iMana);
         break;
     }
 }
@@ -3191,6 +3212,13 @@ namespace
 // Degrees per millisecond of WorldTime.
 constexpr float GambleItemTurnSpeed = 0.2f;
 constexpr float SelectedItemTurnSpeed = 0.45f;
+
+// The item's display offset at the item draw scale (Render::Items::ScopedItemDrawScale): an item drawn larger or
+// smaller keeps its place on its anchor.
+std::array<float, 3> ScaledDisplayOffset(const std::array<float, 3>& offset, float drawScale)
+{
+    return {offset[0] * drawScale, offset[1] * drawScale, offset[2] * drawScale};
+}
 } // namespace
 
 void RenderObjectScreen(int Type, int ItemLevel, int excellentFlags, int ancientDiscriminator, vec3_t Target,
@@ -3233,7 +3261,10 @@ void RenderObjectScreen(int Type, int ItemLevel, int excellentFlags, int ancient
         ItemLevel = 0;
     }
 
-    VectorAdd(Position, display.offset.data(), Position);
+    const float drawScale = Render::Items::ItemDrawScale();
+    Scale *= drawScale;
+    const std::array<float, 3> offset = ScaledDisplayOffset(display.offset, drawScale);
+    VectorAdd(Position, offset.data(), Position);
 
     const vec3_t headAngle = {0.f, 0.f, 0.f};
     b->Animation(BoneTransform, 0.f, 0.f, 0, angle, headAngle, false, false);

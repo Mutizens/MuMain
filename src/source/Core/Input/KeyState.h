@@ -14,12 +14,23 @@ void RecordPressEdge(const SDL_Event& event);
 void RecordButtonPressEdge(int virtualKey);
 void ClearButtonPressEdge(int virtualKey);
 void ClearPressEdges();
+// Whether a mouse-button release is one of a button the game holds down (MouseLButton,
+// MouseRButton or MouseMButton). Such a release must reach the game even when the UI under the
+// cursor consumed it; otherwise the button stays held and, for the left one, the hero keeps
+// walking after the cursor until the next click.
+bool IsReleaseOfHeldButton(const SDL_Event& event);
 
 // Portable replacement for the Win32 "is this key currently down" check
 // (HIBYTE(GetAsyncKeyState(vk)) == 128 / & 0x8000), backed by SDL keyboard
 // state. The argument is a Win32 virtual-key code (VK_*) or an ASCII letter
 // or digit, matching what the existing call sites already pass.
 bool IsKeyDown(int virtualKey);
+
+// Whether a key or button (a virtual-key code as IsKeyDown takes) is held by an input source outside the devices SDL
+// reads -- a platform's on-screen controls, say -- so that IsKeyDown counts it as down. Without one (the default),
+// only the devices and scripted presses count. Asked on every IsKeyDown call; nullptr removes it.
+using HeldKeyQuery = bool (*)(int virtualKey);
+void SetHeldKeyQuery(HeldKeyQuery query);
 
 #ifdef _EDITOR
 // Whether a key or button (a virtual-key code as IsKeyDown takes) is with a
