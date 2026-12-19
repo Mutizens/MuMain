@@ -8,11 +8,15 @@
 #include "UI/Inventory/InventoryCtrl.h"
 #include "UI/Inventory/MyInventory.h"
 #include "UI/Inventory/SocketListSelection.h"
+#include "GameLogic/Items/MixPreview.h"
 #include "UI/RmlBridge/RmlThemedView.h"
 #include <span>
 #include <vector>
 
-namespace Rml { class ElementDocument; }
+namespace Rml
+{
+class ElementDocument;
+}
 
 namespace mu::ui::window
 {
@@ -39,6 +43,8 @@ namespace mu::ui::window
 
         UI::Inventory::SocketListSelection m_SocketSelection;
         std::vector<DWORD> m_SocketItemKeys;
+        // The box as the server sees it, for its preview.
+        std::vector<GameLogic::Items::MixBoxItem> m_PreviewBox;
         bool m_SocketTextDirty = true;
 
         struct SocketListLine
@@ -62,7 +68,9 @@ namespace mu::ui::window
             bool alignLeft = false;
             // Native RenderText() shrinks a line to its box (FontScaleForBounds); this is that
             // factor for description lines, against a box kept inside the window (measured in the
-            // window's own RmlUi font). 1 = fits.
+            // window's own RmlUi font). 1 = fits. For the prediction, source, status and advice
+            // lines it is the font-size factor that keeps them on the rows they take at 100 %
+            // text size (UI::RmlBridge::RowKeepingFontScale()).
             float fit = 1.f;
             bool operator==(const MixLine&) const = default;
         };
@@ -95,6 +103,7 @@ namespace mu::ui::window
 
             bool showPrediction = false;
             Rml::String predictionText;
+            float predictionFit = 1.f; // MixLine::fit for the prediction line
 
             std::vector<MixLine> sourceLines;
             std::vector<MixLine> statusLines;
@@ -140,6 +149,8 @@ namespace mu::ui::window
 
         void OpeningProcess();
         bool ClosingProcess();
+        // The server's preview for the box; the box is read first, as the answer follows the change that made it.
+        void ReceivePreview(const GameLogic::Items::MixPreviewAnswer& answer);
 
         void SetMixState(int iMixState);
         int GetMixState() { return m_iMixState; }
@@ -181,9 +192,9 @@ namespace mu::ui::window
     void ConfirmMix(int mixType, int mixId, int socketIndex, const std::vector<DWORD>& itemKeys);
 
         bool CheckMixInventory();
+        void DescribePreviewBox();
         bool Mix();
         void RenderMixEffect();
 
-        int Rtn_MixRequireZen(int _nMixZen, int _nTax);
     };
 }

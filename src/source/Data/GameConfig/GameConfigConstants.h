@@ -37,6 +37,7 @@ namespace CfgKeys
     inline constexpr wchar_t CfgKeyServerIP[]   = L"ServerIP";
     inline constexpr wchar_t CfgKeyServerPort[] = L"ServerPort";
     inline constexpr wchar_t CfgKeyRelay[] = L"Relay";
+    inline constexpr wchar_t CfgKeyChatServerPort[] = L"ChatServerPort";
 
     // UI
     inline constexpr wchar_t CfgKeyUILocale[] = L"Locale";
@@ -50,6 +51,10 @@ namespace CfgKeys
     // Rml::Context::SetDensityIndependentPixelRatio(). Only RCSS authored in `dp` units responds
     // to this; existing `px`-authored windows are unaffected until retrofitted.
     inline constexpr wchar_t CfgKeyUIScalePercent[] = L"UIScalePercent";
+    // Size of the game's text against what the display's scale gives it, as a percentage; the
+    // windows keep their size. For a dense display, where the text outgrows window rows, or a
+    // player who wants smaller or larger text. The options window's Display tab sets it.
+    inline constexpr wchar_t CfgKeyTextScalePercent[] = L"TextScalePercent";
     // Animates characters on worker threads when many are in view. Off unless set here or
     // started with --enable-taskpool; manual config.ini edit only.
     inline constexpr wchar_t CfgKeyEnableAnimationTaskPool[] = L"EnableAnimationTaskPool";
@@ -94,6 +99,8 @@ namespace CfgKeys
     // The character realism features (smooth turning, look-at, flight feel, mount lean, foot
     // placement and the like); off moves and draws characters as before them. Both looks.
     inline constexpr wchar_t CfgKeyEnhancedMovement[] = L"EnhancedMovement";
+    // W/A/S/D walk the hero relative to the camera; their single-letter hotkeys stay quiet.
+    inline constexpr wchar_t CfgKeyWasdMovement[] = L"WasdMovement";
 
     inline constexpr wchar_t CfgKeyRenderBackend[] = L"Backend";
     // DXP-23's per-system effect-cost toggles (MainScene.h's SetDisableEffects/SetDisableParticles/
@@ -134,6 +141,9 @@ namespace CfgDefaults
     inline constexpr wchar_t CfgDefaultServerIP[] = L"localhost";
     inline constexpr int CfgDefaultServerPort = 44406;
     inline constexpr wchar_t CfgDefaultRelay[] = L"";
+    // OpenMU's chat server port; the original server's is 55980 (#853). The chat room packet (0xCA) carries only
+    // the chat server's address, so the port comes from config.ini.
+    inline constexpr int CfgDefaultChatServerPort = 45980;
 
     inline constexpr int CfgDefaultZoom = 1735;  // OrbitalCamera DEFAULT_RADIUS — matches Default-cam camera-to-Hero distance
 
@@ -159,6 +169,13 @@ namespace CfgDefaults
     // above 150% a docked panel no longer fits a small window.
     inline constexpr int CfgMinUIScalePercent = 75;
     inline constexpr int CfgMaxUIScalePercent = 150;
+
+    // 100% = the text size the display's scale gives. Clamped on load and on set: below 60% the
+    // text is unreadable even on a dense display, above 130% it no longer fits its window rows.
+    // The options row offers a part of this range (UI::Options::TextScalePercentChoices()).
+    inline constexpr int CfgDefaultTextScalePercent = 100;
+    inline constexpr int CfgMinTextScalePercent = 60;
+    inline constexpr int CfgMaxTextScalePercent = 130;
 
     inline constexpr bool CfgDefaultEnableAnimationTaskPool = false;
 
@@ -193,6 +210,12 @@ namespace CfgDefaults
     inline constexpr bool CfgDefaultAmbientOcclusion = true;
     inline constexpr int CfgDefaultStyleStep = 0;
     inline constexpr bool CfgDefaultEnhancedMovement = false;
+    // Off unless the build sets MU_DEFAULT_WASD_MOVEMENT (see src/CMakeLists.txt).
+#ifdef MU_DEFAULT_WASD_MOVEMENT
+    inline constexpr bool CfgDefaultWasdMovement = true;
+#else
+    inline constexpr bool CfgDefaultWasdMovement = false;
+#endif
 
     inline constexpr bool CfgDefaultDisableEffects = false;
     inline constexpr bool CfgDefaultDisableParticles = false;

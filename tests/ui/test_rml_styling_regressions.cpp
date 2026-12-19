@@ -2,13 +2,17 @@
 #include <doctest.h>
 
 #include "RmlLayoutFixture.h"
+#include "Data/GameConfig/GameConfig.h"
 #include "Data/GameData/ServerListData/LoadBar.h"
 #include "UI/HUD/MoveCommandRmlModel.h"
 #include "UI/RmlBridge/RmlElementBox.h"
 #include "UI/RmlBridge/RmlModelBinder.h"
+#include "UI/RmlBridge/RmlNativeText.h"
 #include "UI/RmlBridge/RmlPanelGeometry.h"
 #include "UI/RmlBridge/RmlRowWheel.h"
+#include "UI/RmlBridge/RmlTheme.h"
 #include "UI/Scaling/UITransform.h"
+#include "UI/Windows/LoginDialogSize.h"
 #include "../../src/ThirdParty/RmlUi/Source/Core/DecoratorTiled.h"
 #include <RmlUi/Core/FontEngineInterface.h>
 #include <RmlUi/Core/Mesh.h>
@@ -16,6 +20,10 @@
 #include <RmlUi/Core/TextShapingContext.h>
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -780,18 +788,8 @@ std::string LoadTextMarkup(const std::string& text, const char* classes)
 
 ChannelList LoadChannelList(UI::Tests::RmlLayoutFixture& fixture, const char* theme, const ChannelListTexts& texts)
 {
-    std::string markup = UI::Tests::AssetMarkup(theme, "server_select");
-    if (std::string(theme) == "classic")
-    {
-        // Classic builds on legacy (its theme.ini's Base): the game gives it legacy's base.rcss.
-        const std::string root = std::filesystem::path(MU_RMLUI_DIR).generic_string();
-        const std::string shared = "href=\"" + root + "/base.rcss\"";
-        const size_t link = markup.find(shared);
-        REQUIRE(link != std::string::npos);
-        markup.replace(link, shared.size(), "href=\"" + root + "/themes/legacy/base.rcss\"");
-    }
     ChannelList list;
-    list.document = fixture.LoadMarkup(markup);
+    list.document = fixture.Load(theme, "server_select");
     REQUIRE(list.document);
     // The root size the game gives a "scene-window-scale" document in a theme with native text sizes
     // (RmlNativeText.h): 1rem is one original pixel. Classic builds on legacy.
@@ -1015,6 +1013,35 @@ TEST_CASE("every channel row is as wide as the longest text any channel can have
     }
 }
 
+TEST_CASE("the modern server list grows with the dp ratio like the theme's other scene windows [ui][styling]")
+{
+    // Its lengths were in px while the login form and the system menu next to it are in dp, so in a large
+    // window it stayed at its 1024x768 size beside windows that grew. At 1024x768 it keeps that size, so
+    // it stays in proportion to its neighbours there and everywhere else.
+    UI::Tests::RmlLayoutFixture fixture;
+    const Rml::Vector2i small{1024, 768};
+    const Rml::Vector2i large{1920, 1080};
+    const float ratioGrowth = UI::Scaling::CompanionRatio(large.x, large.y) /
+                              UI::Scaling::CompanionRatio(small.x, small.y);
+    REQUIRE(ratioGrowth > 1.2f);
+
+    const auto widths = [&fixture](Rml::Vector2i viewport, float& row, float& panel)
+    {
+        fixture.Configure(viewport, 100);
+        const ChannelList list = LoadChannelList(fixture, "modern", {});
+        row = BorderWidth(*list.rows.front());
+        panel = BorderWidth(Required(*list.document, "#panel"));
+        Unload(fixture, list);
+    };
+    float smallRow = 0.f, smallPanel = 0.f, largeRow = 0.f, largePanel = 0.f;
+    widths(small, smallRow, smallPanel);
+    widths(large, largeRow, largePanel);
+    // #panel was 428px wide with 10px of padding on each side.
+    CHECK(smallPanel == doctest::Approx(448.f).epsilon(0.01));
+    CHECK(largePanel / smallPanel == doctest::Approx(ratioGrowth).epsilon(0.01));
+    CHECK(largeRow / smallRow == doctest::Approx(ratioGrowth).epsilon(0.05));
+}
+
 TEST_CASE("a style that reads a custom property follows a later change of that property [ui][styling]")
 {
     // Stylesheets size text through custom properties (e.g. font-size: calc(13px * var(--root-scale))) that the
@@ -1085,4 +1112,166 @@ TEST_CASE("a style that reads a custom property follows a later change of that p
     }
     document->Close();
     fixture.Refresh();
+}
+
+namespace
+{
+// Runs a test from the client's folder with the active theme it sets, and puts both back afterwards.
+class ClientFolderTheme
+{
+public:
+    explicit ClientFolderTheme(const std::filesystem::path& clientFolder)
+        : m_WorkingDirectory(std::filesystem::current_path()), m_Theme(UI::RmlBridge::GetActiveThemeName())
+    {
+        std::filesystem::current_path(clientFolder);
+    }
+
+    ~ClientFolderTheme()
+    {
+        UI::RmlBridge::SetActiveThemeName(m_Theme);
+        std::filesystem::current_path(m_WorkingDirectory);
+    }
+
+private:
+    std::filesystem::path m_WorkingDirectory;
+    std::string m_Theme;
+};
+} // namespace
+
+TEST_CASE("every theme's login dialog is centred and hit-tested on the box it draws [ui][styling]")
+{
+    // CLoginWin centres and hit-tests UI::Login::DialogSize(): #panel's border box, or the original's
+    // box while #panel has no area (a theme that places its box itself, as classic does). Each theme
+    // folder is checked, so a new theme is covered without listing it here.
+    const std::filesystem::path rmlRoot = MU_RMLUI_DIR;
+    UI::Tests::RmlLayoutFixture fixture;
+    // Theme capabilities (theme.ini) are read relative to the client's folder, as in the game.
+    // Declared after the fixture, so the theme is put back while RmlUi is still running.
+    const ClientFolderTheme restore(rmlRoot.parent_path().parent_path().parent_path());
+    for (const Rml::Vector2i viewport : {Rml::Vector2i{1280, 720}, Rml::Vector2i{1920, 1080}})
+    {
+        CAPTURE(viewport.x);
+        fixture.Configure(viewport, 100);
+        for (const auto& folder : std::filesystem::directory_iterator(rmlRoot / "themes"))
+        {
+            if (!folder.is_directory())
+                continue;
+            const std::string theme = folder.path().filename().string();
+            CAPTURE(theme);
+            UI::RmlBridge::SetActiveThemeName(theme);
+            Rml::ElementDocument* login = fixture.Load(theme, "login");
+            // The root size the game gives this document (RmlNativeText.h), and the ratio it passes.
+            // Laid out here, so the panel read below does not depend on DialogSize() doing it.
+            UI::RmlBridge::ApplyNativeTextSize(login);
+            fixture.Refresh();
+            const float ratio = UI::RmlBridge::SceneWindowRatio(viewport.x, viewport.y);
+            const long originalWidth = std::lround(UI::Login::OriginalDialogWidth * ratio);
+            const long originalHeight = std::lround(UI::Login::OriginalDialogHeight * ratio);
+
+            const SIZE size = UI::Login::DialogSize(login, ratio);
+            Rml::Element* panel = login->GetElementById("panel");
+            REQUIRE(panel != nullptr);
+            const Rml::Box& box = panel->GetBox();
+            const Rml::Vector2f drawn = box.GetSize(Rml::BoxArea::Border);
+            if (drawn.x > 0.f && drawn.y > 0.f)
+            {
+                CHECK(size.cx == std::lround(drawn.x));
+                CHECK(size.cy == std::lround(drawn.y));
+                // A margin would draw the dialog off the box C++ centres and hit-tests.
+                CHECK(box.GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Left) == 0.f);
+                CHECK(box.GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Top) == 0.f);
+            }
+            else
+            {
+                CHECK(size.cx == originalWidth);
+                CHECK(size.cy == originalHeight);
+            }
+            if (theme == "legacy")
+            {
+                // Legacy's dialog is the original's box: it stays where it always was.
+                CHECK(size.cx == originalWidth);
+                CHECK(size.cy == originalHeight);
+            }
+            login->Close();
+            fixture.Refresh();
+        }
+    }
+    // No document yet (the first entry to the login scene): the original's box.
+    const SIZE noDocument = UI::Login::DialogSize(nullptr, 2.f);
+    CHECK(noDocument.cx == 2 * UI::Login::OriginalDialogWidth);
+    CHECK(noDocument.cy == 2 * UI::Login::OriginalDialogHeight);
+}
+
+// Puts the text size setting back when a test ends, also when a REQUIRE stops it.
+class TextScaleRestore
+{
+public:
+    TextScaleRestore() : m_Percent(GameConfig::GetInstance().GetTextScalePercent()) {}
+    ~TextScaleRestore() { GameConfig::GetInstance().SetTextScalePercent(m_Percent); }
+    TextScaleRestore(const TextScaleRestore&) = delete;
+    TextScaleRestore& operator=(const TextScaleRestore&) = delete;
+
+private:
+    int m_Percent;
+};
+
+TEST_CASE("a modern window's text follows the text size setting while the window keeps its size [ui][styling]")
+{
+    // Modern sizes its text in dp, not at the native size, so the setting reached it only through
+    // --text-scale (RmlScaleInputs.h).
+    GameConfig& config = GameConfig::GetInstance();
+    const TextScaleRestore restore;
+    UI::Tests::RmlLayoutFixture fixture;
+    const auto layOut = [&](int percent, float& fontSize, float& panelWidth)
+    {
+        config.SetTextScalePercent(percent);
+        fixture.Configure({1920, 1080}, 100);
+        Rml::ElementDocument* menu = fixture.Load("modern", "sys_menu");
+        Rml::Element& panel = Required(*menu, "#panel");
+        fontSize = panel.GetComputedValues().font_size();
+        panelWidth = BorderWidth(panel);
+        menu->Close();
+        fixture.Refresh();
+    };
+
+    float fullFont = 0.f, fullWidth = 0.f, smallFont = 0.f, smallWidth = 0.f;
+    layOut(100, fullFont, fullWidth);
+    layOut(75, smallFont, smallWidth);
+    CHECK(smallFont == doctest::Approx(fullFont * 0.75f));
+    CHECK(smallWidth == doctest::Approx(fullWidth));
+}
+
+TEST_CASE("every theme writes its dp and px font sizes through the text size setting [ui][styling]")
+{
+    // A font-size in dp or px that neither multiplies by --text-scale nor is native-sized (--text-px, which
+    // already carries the setting) ignores Options -> Display -> Text Size. em, rem and % follow their
+    // parent; the 1px root of a scene-dialog-scale body is a layout unit, not text.
+    const std::regex fontSize(R"(font-size\s*:\s*([^;}]*))");
+    const std::regex fixedLength(R"([0-9.]+(dp|px)\b)");
+    const std::regex dialogRoot(R"(body\.scene-dialog-scale\s*\{\s*font-size:\s*1px;)");
+    // Comments are prose ("font-size: 1rem, never dp"), not declarations.
+    const std::regex comment(R"(/\*[\s\S]*?\*/)");
+    const std::filesystem::path rmlRoot = MU_RMLUI_DIR;
+    int checked = 0;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(rmlRoot))
+    {
+        if (!entry.is_regular_file() || entry.path().extension() != ".rcss")
+            continue;
+        std::ifstream file(entry.path());
+        std::stringstream text;
+        text << file.rdbuf();
+        const std::string styles = std::regex_replace(std::regex_replace(text.str(), comment, ""), dialogRoot, "");
+        for (auto match = std::sregex_iterator(styles.begin(), styles.end(), fontSize); match != std::sregex_iterator();
+             ++match)
+        {
+            const std::string value = (*match)[1].str();
+            if (!std::regex_search(value, fixedLength))
+                continue;
+            CAPTURE(entry.path().generic_string());
+            CAPTURE(value);
+            CHECK((value.find("--text-scale") != std::string::npos || value.find("--text-px") != std::string::npos));
+            ++checked;
+        }
+    }
+    CHECK(checked > 0);
 }

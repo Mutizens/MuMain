@@ -113,6 +113,9 @@ void GameConfig::Load()
         ReadString(CfgSectionConnectionSettings, CfgKeyServerIP, CfgDefaultServerIP), CfgDefaultServerIP);
     m_serverPort = GameConfigValidation::ValidateServerPort(
         ReadInt(CfgSectionConnectionSettings, CfgKeyServerPort, CfgDefaultServerPort), CfgDefaultServerPort);
+    m_chatServerPort = GameConfigValidation::ValidateServerPort(
+        ReadInt(CfgSectionConnectionSettings, CfgKeyChatServerPort, CfgDefaultChatServerPort),
+        CfgDefaultChatServerPort);
     const std::wstring relay = ReadString(CfgSectionConnectionSettings, CfgKeyRelay, CfgDefaultRelay);
     m_relay = GameConfigValidation::ValidateRelay(relay);
     if (m_relay.empty() && !GameConfigValidation::ValidateServerIP(relay, L"").empty())
@@ -130,6 +133,8 @@ void GameConfig::Load()
     m_rmlTheme = ReadString(CfgSectionUI, CfgKeyRmlTheme, CfgDefaultRmlTheme);
     m_uiScalePercent = std::clamp(ReadInt(CfgSectionUI, CfgKeyUIScalePercent, CfgDefaultUIScalePercent),
                                   CfgDefaults::CfgMinUIScalePercent, CfgDefaults::CfgMaxUIScalePercent);
+    m_textScalePercent = std::clamp(ReadInt(CfgSectionUI, CfgKeyTextScalePercent, CfgDefaultTextScalePercent),
+                                    CfgDefaults::CfgMinTextScalePercent, CfgDefaults::CfgMaxTextScalePercent);
     m_enableAnimationTaskPool =
         ReadBool(CfgSectionUI, CfgKeyEnableAnimationTaskPool, CfgDefaultEnableAnimationTaskPool);
     SetBuffCountdownSeconds(ReadInt(CfgSectionUI, CfgKeyBuffCountdownSeconds, CfgDefaultBuffCountdownSeconds));
@@ -174,6 +179,7 @@ void GameConfig::Save()
 
     WriteString(CfgSectionConnectionSettings, CfgKeyServerIP, m_serverIP);
     WriteInt(CfgSectionConnectionSettings, CfgKeyServerPort, m_serverPort);
+    WriteInt(CfgSectionConnectionSettings, CfgKeyChatServerPort, m_chatServerPort);
     WriteString(CfgSectionConnectionSettings, CfgKeyRelay, m_relay);
 
     WriteStringList(L"ChatCommands", L"Favourite", m_chatCommandFavourites);
@@ -185,6 +191,7 @@ void GameConfig::Save()
     WriteString(CfgSectionUI, CfgKeyRmlTheme, m_rmlTheme);
     WriteInt(CfgSectionUI, CfgKeyUIScalePercent, m_uiScalePercent);
     WriteInt(CfgSectionUI, CfgKeyBuffCountdownSeconds, m_buffCountdownSeconds);
+    WriteInt(CfgSectionUI, CfgKeyTextScalePercent, m_textScalePercent);
 
     WriteInt(CfgSectionCamera, CfgKeyZoom, m_zoom);
     SaveRenderSettings();
@@ -219,6 +226,7 @@ void GameConfig::LoadRenderSettings()
               ReadInt(CfgSectionRender, CfgKeyStyleWarmth, CfgDefaultStyleStep),
               ReadInt(CfgSectionRender, CfgKeyStyleContrast, CfgDefaultStyleStep)});
     m_enhancedMovement = ReadBool(CfgSectionRender, CfgKeyEnhancedMovement, CfgDefaultEnhancedMovement);
+    m_wasdMovement = ReadBool(CfgSectionRender, CfgKeyWasdMovement, CfgDefaultWasdMovement);
 
     m_renderBackend = GameConfigValidation::ValidateRenderBackend(
         ReadString(CfgSectionRender, CfgKeyRenderBackend, CfgDefaultRenderBackend), CfgDefaultRenderBackend);
@@ -257,6 +265,7 @@ void GameConfig::SaveRenderSettings()
     WriteInt(CfgSectionRender, CfgKeyStyleWarmth, m_style.warmth);
     WriteInt(CfgSectionRender, CfgKeyStyleContrast, m_style.contrast);
     WriteBool(CfgSectionRender, CfgKeyEnhancedMovement, m_enhancedMovement);
+    WriteBool(CfgSectionRender, CfgKeyWasdMovement, m_wasdMovement);
     WriteBool(CfgSectionRender, CfgKeyDisableEffects, m_disableEffects);
     WriteBool(CfgSectionRender, CfgKeyDisableParticles, m_disableParticles);
     WriteBool(CfgSectionRender, CfgKeyDisableSkillEffectModels, m_disableSkillEffectModels);
@@ -480,6 +489,11 @@ void GameConfig::SetUIScalePercent(int percent)
     // console command) is a user-facing dial, and silently keeping the previous value would look
     // like the control did nothing. See CfgMinUIScalePercent's own comment for the bounds.
     m_uiScalePercent = std::clamp(percent, CfgDefaults::CfgMinUIScalePercent, CfgDefaults::CfgMaxUIScalePercent);
+}
+
+void GameConfig::SetTextScalePercent(int percent)
+{
+    m_textScalePercent = std::clamp(percent, CfgDefaults::CfgMinTextScalePercent, CfgDefaults::CfgMaxTextScalePercent);
 }
 
 void GameConfig::SetEncryptedUsername(const std::wstring& encryptedUsername)

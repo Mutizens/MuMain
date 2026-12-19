@@ -31,6 +31,19 @@ the omission. Unused model fields need a `// rml-contract-unused: name: reason` 
 owning source. Exceptions fail when their names disappear from the discovered contract or become
 used again; repair required controls instead of exempting them.
 
+A theme kept outside the shipped set (a mod's, for example) says so in its `theme.ini`:
+
+```ini
+[Meta]
+Shipped=0
+```
+
+The guard checks it like any other theme, but its markup reading a field does not make that
+field's `rml-contract-unused` exception stale: the field stays unused by the shipped themes. Its
+reading still counts as a use, so a field only that theme reads needs no exception while the theme
+is in the tree. Only the value `0` counts, and the key is the theme's own: a theme based on it is
+shipped unless it says `Shipped=0` too.
+
 The guard checks literal source contracts, not actual visibility, class styling, model-name
 correctness or interactions. Dynamic ids, selectors, struct members and arbitrary registration
 helpers require manual review and running-client checks.
@@ -110,6 +123,9 @@ Base=legacy
 [Meta]
 DisplayName=Classic
 ```
+
+`[Meta]` may also say `Shipped=0` for a theme kept outside the shipped set; see the contract guard
+above.
 
 Resolution is **child → declared ancestors**, with shared markup as the final document fallback.
 RML, templates, RCSS and theme-local images use the first matching whole file. An overridden
@@ -263,9 +279,9 @@ themes/<your-theme-name>/
 `CGlobalBitmap::LoadImage` only recognizes two extensions, `.jpg`/`.tga` — and **both internally
 swap the extension to `.OZJ`/`.OZT` before opening.** Concretely: if your RCSS references
 `panel_bg.tga`, the file that actually needs to exist on disk is `panel_bg.OZT`, not a real
-`.tga`. There is no PNG/JPG→OZT/OZJ converter in this repository — producing one needs an
-external tool from the wider MU private-server modding community (the format predates this
-project).
+`.tga`. `tools/MapNameFont/ozt.py` writes an RGBA image as `.OZT` (`write_ozt`),
+so a theme can bring its own art: the `modern` theme's icons are white outlines tinted per
+state with `image-color`.
 
 **RmlUi file images load at their original dimensions**, including non-power-of-two images.
 Use `@spritesheet` when selecting a rectangle from an atlas, or when a named sprite makes the
@@ -440,7 +456,8 @@ in `dp` uses the context's ratio, which combines viewport fit, OS content scale 
 setting. A `px` length bypasses that ratio but still follows any ancestor transform. Use `dp`
 for directly laid-out scalable content, reference `px` inside transformed panels, and
 counter-scaled physical text where the native typography policy applies. Raster assets follow
-their element's drawn size; choose their scaling deliberately.
+their element's drawn size; choose their scaling deliberately. A font size in `dp` or `px` multiplies
+by `var(--text-scale, 1)`, so the text size setting (`[UI] TextScalePercent`) reaches it.
 
 ### Panel position vs. element layout vs. draggability — three different owners
 
@@ -489,6 +506,10 @@ their element's drawn size; choose their scaling deliberately.
   bar a place of its own. Prefer removing the need: the main frame's `ProvidesOwnIconChrome`
   existed only so C++ could skip drawing legacy chrome for the modern theme, and went away once that
   chrome was RCSS in the legacy theme's own stylesheet.
+- **`FitsWornItems`** draws a worn item that would run out of its equipment slot's item box in the
+  inventory smaller, keeping its shape; every other worn item keeps its own size, so they stay one
+  size among themselves. `modern` sets it: its slots are smaller than the original's, so wings and
+  bows ran out of them. `legacy` and `classic` keep the original's sizes.
 - **RmlUi renders last in the frame**, so native content that must sit *in* a window's stacking
   goes into a `UI::RmlBridge::RenderTarget` the document shows: live 3D and a window's remaining
   native 2D alike, so every document is in the one RmlUi context.
