@@ -59,6 +59,10 @@ Every change applies at once and stays on the display the game is on. The
 game always uses the size the window really got, so the UI reflows to the
 desktop size in borderless and to the closest real display mode in fullscreen.
 
+A platform whose window always fills the screen at its own resolution has no
+choice to offer: there the window hides the Display mode and Resolution rows
+(the model's `window_mode_shown` and `resolution_shown`, true on the PC).
+
 ## Layout
 
 The window has five tabs:
@@ -130,14 +134,13 @@ window writes to these sections:
     mount lean, stride matching, slope lean, foot placement or pose fades);
     see [`characters/animation-pipeline.md`](characters/animation-pipeline.md).
     It takes effect on the next frame.
-  - `WasdMovement` (default `0`; `MU_DEFAULT_WASD_MOVEMENT` at configure time
-    makes it `1`): the "WASD movement" checkbox in the Gameplay tab. On,
-    W/A/S/D walk the hero forward, back and sideways relative to the camera
-    (snapped to the 8 tile directions, sliding along a wall on a diagonal), and
-    the hotkeys on those letters (A master tree, D commands, S personal shop,
-    W item slot) need Shift held (Shift+A, Shift+D, ...). Typing in the chat
-    or a text box, holding Ctrl, Alt or Shift, or a window that forbids moving
-    stops it. It takes effect at once.
+  - Walking with the keyboard has no setting of its own: the walking actions of
+    the Controls tab (none by default) walk the hero forward, back and sideways
+    relative to the camera (snapped to the 8 tile directions, sliding along a
+    wall on a diagonal). Typing in the chat or a text box, or a window that
+    forbids moving, stops it. An older `WasdMovement=1` becomes the walking
+    actions on W, S, A and D the first time the game reads it, and the line is
+    removed.
   - `DisableEffects`, `DisableParticles`, `DisableSkillEffectModels`,
     `DisableBoids`, `DisableBodyShadows`, `DisableWingShadow`: the Graphics
     tab's toggles. A toggle another one already covers shows ticked and

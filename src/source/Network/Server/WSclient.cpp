@@ -1426,6 +1426,7 @@ static void FinishJoinMapServer(CHARACTER* c, const PRECEIVE_JOIN_MAP_SERVER_EXT
     // the queue while the map loaded), so its settings are saved a moment after
     // this, too.
     SetJoinedMapServer();
+    UI::Options::ReportKeysMovedAtLoad();
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x03 [ReceiveJoinMapServer]");
 }
@@ -3199,7 +3200,11 @@ void ReceiveCreateMonsterViewport(const BYTE* ReceiveBuffer)
             c->Movement = false;
         }
 
-        Offset += (sizeof(PCREATE_MONSTER) - (sizeof(BYTE) * (MAX_BUFF_SLOT_INDEX - Data2->s_BuffCount)));
+        const std::size_t entryLength =
+            sizeof(PCREATE_MONSTER) - (sizeof(BYTE) * (MAX_BUFF_SLOT_INDEX - Data2->s_BuffCount));
+        RespawnFromEntry<PCREATE_MONSTER>(Key, ReceiveBuffer, Offset, entryLength, [](const std::vector<BYTE>& packet)
+                                          { ReceiveCreateMonsterViewport(packet.data()); });
+        Offset += static_cast<int>(entryLength);
     }
 }
 
@@ -10944,7 +10949,7 @@ namespace
 // The stat a fruit changes and the text which names it.
 struct FruitStat
 {
-    WORD* Value;
+    int* Value;
     const wchar_t* const* Name;
 };
 
