@@ -13813,6 +13813,25 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
         case 0x32:
             ReceiveSetPointsExtended(ReceiveBuffer);
             break;
+        case 0xE0:
+        {
+            if (received_span.size() == 8 &&
+                received_span[0] == 0xC1)
+            {
+                const uint32_t points =
+                    static_cast<uint32_t>(received_span[4]) |
+                    (static_cast<uint32_t>(received_span[5]) << 8) |
+                    (static_cast<uint32_t>(received_span[6]) << 16) |
+                    (static_cast<uint32_t>(received_span[7]) << 24);
+
+                if (points <= 0x7FFFFFFFu)
+                {
+                    CharacterAttribute->LevelUpPoint =
+                        static_cast<int32_t>(points);
+                }
+            }
+            break;
+        }
         case 0x40:
             ReceiveServerCommand(ReceiveBuffer);
             break;
