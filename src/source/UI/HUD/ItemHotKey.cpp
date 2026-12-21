@@ -1,18 +1,21 @@
 #include "stdafx.h"
 #include "UI/HUD/ItemHotKey.h"
+#include "Render/Items/ScopedItemDrawScale.h"
 #include <algorithm>
+#include <vector>
 #include "I18N/All.h"
 
 #include "UI/Options/OptionWindow.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Widgets/UIBaseDef.h"
+#include "UI/Inventory/CarriedItems.h"
+#include "UI/Inventory/InventoryContents.h"
 #include "Audio/DSPlaySound.h"
 #include "Engine/Object/ZzzInfomation.h"
 #include "Render/Models/ZzzBMD.h"
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInterface.h"
-#include "Engine/Object/WasdMovement.h"
 #include "Engine/Object/ZzzInventory.h"
 
 #include "GameLogic/Items/CSItemOption.h"
@@ -47,6 +50,7 @@
 #include <RmlUi/Core/Event.h>
 #include "GameLogic/Quests/QuestMng.h"
 #include "UI/Social/FriendWindow.h"
+#include "Core/Input/KeyBindings.h"
 
 mu::ui::window::CItemHotKey::CItemHotKey()
 {
@@ -67,19 +71,19 @@ bool mu::ui::window::CItemHotKey::UpdateKeyEvent()
 {
     int iIndex = -1;
 
-    if (mu::ui::window::IsPress('Q') == true)
+    if (Core::Input::IsActionPressed(Core::Input::KeyAction::ItemHotKey1))
     {
         iIndex = GetHotKeyItemIndex(HOTKEY_Q);
     }
-    else if (Engine::Characters::WasdLetterHotkeyAllowedNow() && mu::ui::window::IsPress('W') == true)
+    else if (Core::Input::IsActionPressed(Core::Input::KeyAction::ItemHotKey2))
     {
         iIndex = GetHotKeyItemIndex(HOTKEY_W);
     }
-    else if (mu::ui::window::IsPress('E') == true)
+    else if (Core::Input::IsActionPressed(Core::Input::KeyAction::ItemHotKey3))
     {
         iIndex = GetHotKeyItemIndex(HOTKEY_E);
     }
-    else if (mu::ui::window::IsPress('R') == true)
+    else if (Core::Input::IsActionPressed(Core::Input::KeyAction::ItemHotKey4))
     {
         iIndex = GetHotKeyItemIndex(HOTKEY_R);
     }
@@ -87,7 +91,7 @@ bool mu::ui::window::CItemHotKey::UpdateKeyEvent()
     if (iIndex != -1)
     {
         ITEM* pItem = NULL;
-        pItem = g_pMyInventory->FindItem(iIndex);
+        pItem = UI::Inventory::FindPlayerItem(iIndex);
         if (GameLogic::Items::IsElixir(pItem))
         {
             std::list<eBuffState> secretPotionbufflist;
@@ -154,6 +158,36 @@ mu::ui::window::HotKeyItemTypes ItemTypesInUseOrder(Data::Items::ItemTag tag)
 {
     return mu::ui::window::HotKeyItemTypes(g_ItemDatabase.GetItemTypesWithTagInUseOrder(tag));
 }
+
+// How many of `itemType` the grids hold, as a hotkey slot shows it: items of the slot's level, or healing potions of
+// any level; an item that stacks counts its durability, the others (Ale, Town Portal Scroll, Remedy of Love) one each.
+int CountCarriedItems(const std::vector<mu::ui::window::CInventoryCtrl*>& grids, int itemType, int itemLevel)
+{
+    int count = 0;
+    for (mu::ui::window::CInventoryCtrl* grid : grids)
+    {
+        const int numberOfItems = grid != nullptr ? static_cast<int>(grid->GetNumberOfItems()) : 0;
+        for (int j = 0; j < numberOfItems; ++j)
+        {
+            const ITEM* pItem = grid->GetItem(j);
+            if (pItem == nullptr || pItem->Type != itemType ||
+                (pItem->Level != itemLevel && !GameLogic::Items::IsHealingPotion(pItem)))
+            {
+                continue;
+            }
+
+            if (pItem->Type == ITEM_ALE || pItem->Type == ITEM_TOWN_PORTAL_SCROLL || pItem->Type == ITEM_REMEDY_OF_LOVE)
+            {
+                ++count;
+            }
+            else
+            {
+                count += pItem->Durability;
+            }
+        }
+    }
+    return count;
+}
 } // namespace
 
 mu::ui::window::HotKeyItemTypes mu::ui::window::GetHotKeyItemTypes(int hotKey, int boundType, int boundLevel)
@@ -201,58 +235,24 @@ mu::ui::window::HotKeyItemTypes mu::ui::window::GetHotKeyItemTypes(int hotKey, i
 
 int mu::ui::window::CItemHotKey::GetHotKeyItemIndex(int iType, bool bItemCount)
 {
-    int j;
-
     int iItemCount = 0;
     ITEM* pItem = NULL;
 
-    int iNumberofItems = g_pMyInventory->GetInventoryCtrl()->GetNumberOfItems();
+    const std::vector<CInventoryCtrl*> grids = UI::Inventory::GetCarriedGrids();
     for (const int i : GetHotKeyItemTypes(iType, m_iHotKeyItemType[iType], m_iHotKeyItemLevel[iType]))
     {
         if (bItemCount)
         {
-            for (j = 0; j < iNumberofItems; ++j)
-            {
-                pItem = g_pMyInventory->GetInventoryCtrl()->GetItem(j);
-                if (pItem == NULL)
-                {
-                    continue;
-                }
-
-                if (
-                    (pItem->Type == i && pItem->Level == m_iHotKeyItemLevel[iType])
-                    || (pItem->Type == i && GameLogic::Items::IsHealingPotion(pItem))
-                    )
-                {
-                    if (pItem->Type == ITEM_ALE
-                        || pItem->Type == ITEM_TOWN_PORTAL_SCROLL
-                        || pItem->Type == ITEM_REMEDY_OF_LOVE
-                        )
-                    {
-                        iItemCount++;
-                    }
-                    else
-                    {
-                        iItemCount += pItem->Durability;
-                    }
-                }
-            }
+            iItemCount += CountCarriedItems(grids, i, m_iHotKeyItemLevel[iType]);
         }
         else
         {
-            int iIndex = -1;
-            if (GameLogic::Items::IsHealingPotionType(i))
-            {
-                iIndex = g_pMyInventory->FindItemReverseIndex(i);
-            }
-            else
-            {
-                iIndex = g_pMyInventory->FindItemReverseIndex(i, m_iHotKeyItemLevel[iType]);
-            }
+            const int iLevel = GameLogic::Items::IsHealingPotionType(i) ? -1 : m_iHotKeyItemLevel[iType];
+            const int iIndex = UI::Inventory::FindCarriedItemReverseIndex(static_cast<short>(i), iLevel);
 
             if (-1 != iIndex)
             {
-                pItem = g_pMyInventory->FindItem(iIndex);
+                pItem = UI::Inventory::FindPlayerItem(iIndex);
                 if ((pItem->Type != ITEM_SIEGE_POTION
                     && pItem->Type != ITEM_TOWN_PORTAL_SCROLL
                     && pItem->Type != ITEM_REMEDY_OF_LOVE)
@@ -316,7 +316,15 @@ int mu::ui::window::CItemHotKey::GetHotKeyLevel(int iHotKey)
 ITEM* mu::ui::window::CItemHotKey::GetSlotItem(int iSlotIndex)
 {
     const int iIndex = GetHotKeyItemIndex(iSlotIndex);
-    return iIndex != -1 ? g_pMyInventory->FindItem(iIndex) : nullptr;
+    return iIndex != -1 ? UI::Inventory::FindPlayerItem(iIndex) : nullptr;
+}
+
+float mu::ui::window::CItemHotKey::IconDrawScale(Rml::Element& icon)
+{
+    const Rml::Context* context = icon.GetContext();
+    const float dpRatio = context != nullptr ? context->GetDensityIndependentPixelRatio() : 1.f;
+    const float width = icon.GetBox().GetSize().x;
+    return width > 0.f && dpRatio > 0.f ? width / dpRatio / OriginalIconSize : 1.f;
 }
 
 void mu::ui::window::CItemHotKey::SyncSlotIcons(Rml::ElementDocument* document)
@@ -330,6 +338,7 @@ void mu::ui::window::CItemHotKey::SyncSlotIcons(Rml::ElementDocument* document)
             continue;
         const bool filled = GetSlotItem(i) != nullptr;
         icon->SetClass("hidden", !filled);
+        m_SlotDrawScale[i] = IconDrawScale(*icon);
         m_SlotTargets[i]->Sync(icon, m_bSlotIconsShown && filled);
     }
 }
@@ -345,6 +354,7 @@ void mu::ui::window::CItemHotKey::SetSlotIconsShown(bool shown)
 
 void mu::ui::window::CItemHotKey::RenderSlot(int iSlotIndex, const Rml::Vector2f& offset, const Rml::Vector2f& size)
 {
+    const Render::Items::ScopedItemDrawScale drawScale(m_SlotDrawScale[iSlotIndex]);
     if (const ITEM* pItem = GetSlotItem(iSlotIndex))
         RenderItem3DWithHover(offset.x, offset.y, size.x, size.y, pItem->Type, pItem->Level, 0, 0, m_iHoveredSlot == iSlotIndex);
 }

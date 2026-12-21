@@ -59,7 +59,7 @@ target_compile_definitions(buff_data_tests PRIVATE
     MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data"
 )
 
-# The sounds of map objects (Data/Maps/ObjectSounds.json, maps design MP1),
+# The map table (Data/Maps/Maps.json), the sounds of map objects (Data/Maps/ObjectSounds.json, maps design MP1),
 # the Map Editor's Sounds tab and the warp list (Data/Maps/Warps.json) with the
 # editor's Warp List window. The tab needs the client globals of Winmain.cpp.
 mu_add_test(
@@ -67,6 +67,7 @@ mu_add_test(
     SOURCES
         test_map_object_sounds.cpp
         test_map_sounds_tab.cpp
+        test_map_table.cpp
         test_warp_list_window.cpp
         test_warp_rules.cpp
         test_warps.cpp
@@ -76,6 +77,7 @@ mu_add_test(
 )
 target_compile_definitions(map_data_tests PRIVATE
     MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data"
+    MU_MAP_TABLE_CLASSIC_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/map_table_classic_baseline.json"
 )
 
 # The code's sounds and their files (Data/Audio/SoundFiles.json): reader,
@@ -301,6 +303,7 @@ mu_add_test(
     SOURCES
         test_master_skill_tree_json.cpp
         test_skill_buffs.cpp
+        test_skill_damage_types.cpp
         test_skill_database.cpp
         test_skill_rows.cpp
         test_skills_json.cpp
@@ -464,5 +467,19 @@ mu_add_test(
         MuClient
 )
 target_compile_definitions(player_zoom_data_tests PRIVATE
+    MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data"
+)
+
+# The key actions file (Data/Input/KeyActions.json).
+mu_add_test(
+    NAME key_actions_data_tests
+    SOURCES
+        test_key_actions.cpp
+        UserConfigFile.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+)
+target_compile_definitions(key_actions_data_tests PRIVATE
     MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data"
 )

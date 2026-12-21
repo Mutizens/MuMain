@@ -3,14 +3,17 @@
 #include "UI/NPCs/NPCShop.h"
 #include "I18N/All.h"
 
+#include "Core/Input/KeyBindings.h"
 #include "Audio/DSPlaySound.h"
 #include "UI/Core/WindowSystem.h"
+#include "UI/Core/UiExtension.h"
 #include "UI/RmlBridge/RmlPointer.h"
 #include "UI/RmlBridge/RmlWindowClose.h"
 #include "UI/Dialogs/CommonMessageBox.h"
 #include "UI/Dialogs/GenericConfirmDialog.h"
 #include "Engine/Object/ZzzInventory.h"
 #include "GameLogic/Items/ItemCategories.h"
+#include "GameLogic/Items/ItemSounds.h"
 #include "GameLogic/Items/ShopRestrictions.h"
 #include "GameLogic/Items/ZenAmount.h"
 
@@ -30,6 +33,16 @@ using namespace SEASON3B;
 using namespace mu::ui::window;
 
 extern int BuyCost;
+
+namespace
+{
+// Asks for the repair of everything the hero wears, and tells the UI extensions the player asked for it.
+void RequestRepairAll()
+{
+    mu::ui::NotifyGameFeedback({.kind = mu::ui::GameFeedback::Kind::RepairRequested, .allItems = true});
+    GameLogic::Items::RequestRepair(GameLogic::Items::PendingRepair::AllEquipment, false);
+}
+} // namespace
 
 mu::ui::window::CNPCShop::CNPCShop()
 {
@@ -101,6 +114,7 @@ void mu::ui::window::CNPCShop::BindRmlModel(Rml::DataModelConstructor& c, NPCSho
 
     c.Bind("repair_visible", &model.repairVisible);
     c.Bind("repair_tooltip", &model.repairTooltip);
+    c.Bind("repair_active", &model.repairActive);
     c.Bind("repair_all_tooltip", &model.repairAllTooltip);
     c.Bind("repair_all_label", &model.repairAllLabel);
     c.Bind("repair_gold_text", &model.repairGoldText);
@@ -109,10 +123,7 @@ void mu::ui::window::CNPCShop::BindRmlModel(Rml::DataModelConstructor& c, NPCSho
     c.BindEventCallback("npc_shop_repair_click",
         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { ToggleState(); });
     c.BindEventCallback("npc_shop_repair_all_click",
-        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&)
-        {
-            SocketClient->ToGameServer()->SendRepairItemRequest(0xFF, 0);
-        });
+                        [](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RequestRepairAll(); });
 }
 
 void mu::ui::window::CNPCShop::BuildRmlUi()
@@ -223,12 +234,12 @@ bool mu::ui::window::CNPCShop::UpdateKeyEvent()
         return true;
     }
 
-    if (mu::ui::window::IsRepeat(VK_SHIFT) && mu::ui::window::IsPress('L'))
+    if (Core::Input::IsActionPressed(Core::Input::KeyAction::ShopRepairAll))
     {
-        SocketClient->ToGameServer()->SendRepairItemRequest(0xFF, 0);
+        RequestRepairAll();
         return false;
     }
-    if (mu::ui::window::IsPress('L'))
+    if (Core::Input::IsActionPressed(Core::Input::KeyAction::ShopRepair))
     {
         if (m_bRepairShop && CInventoryCtrl::GetPickedItem() == NULL)
         {
@@ -315,6 +326,7 @@ void mu::ui::window::CNPCShop::SyncRmlModel()
     syncWide(&NPCShopRmlModel::taxRateText, "tax_rate_text", taxRateBuf);
 
     syncBool(&NPCShopRmlModel::repairVisible, "repair_visible", m_bRepairShop);
+    syncBool(&NPCShopRmlModel::repairActive, "repair_active", m_dwShopState == SHOP_STATE_REPAIR);
     syncWide(&NPCShopRmlModel::repairTooltip, "repair_tooltip", I18N::Game::RepairL);
     syncWide(&NPCShopRmlModel::repairAllTooltip, "repair_all_tooltip", I18N::Game::RepairAllA);
     syncWide(&NPCShopRmlModel::repairAllLabel, "repair_all_label", I18N::Game::RepairAll);
@@ -365,6 +377,16 @@ bool mu::ui::window::CNPCShop::InventoryProcess()
 
     if (mu::ui::window::IsRelease(VK_LBUTTON) == true && m_pNewInventoryCtrl->ContainsPointer() == true && m_bSellingItem == false)
     {
+        // The merchant only buys from the inventory; say so and put the item back on the character,
+        // before an expensive item would ask whether to sell it.
+        if (pPickedItem->GetSourceStorageType() == STORAGE_TYPE::INVENTORY && pPickedItem->GetSourceLinealPos() >= 0 &&
+            pPickedItem->GetSourceLinealPos() < MAX_EQUIPMENT_INDEX)
+        {
+            g_pSystemLogBox->AddText(I18N::Game::EquippedItemsCanTBeSold, mu::ui::window::TYPE_ERROR_MESSAGE);
+            mu::ui::window::CInventoryCtrl::BackupPickedItem();
+            return true;
+        }
+
         if (CharacterMachine->Gold + ItemValue(pItem) > GameLogic::Items::kMaxInventoryZen)
         {
             g_pSystemLogBox->AddText(I18N::Game::ExceededMaximumAmountOfZenYouCanPossess, mu::ui::window::TYPE_SYSTEM_MESSAGE);

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Core/Platform/Quit.h"
 #include "Core/Utilities/Random.h"
+#include "UI/Core/UiExtension.h"
 #include "GameLogic/Buffs/PartyBuffs.h"
 #include "App/Control/ControlTaps.h"
 #include "Audio/SoundPlaces.h"
@@ -78,6 +79,7 @@
 #include "GameLogic/NPCs/npcGateSwitch.h"
 #include "GameLogic/Items/CComGem.h"
 #include "GameLogic/Items/InventoryUtils.h"
+#include "GameLogic/Items/ItemSounds.h"
 #include "GameLogic/Items/PendingItemUses.h"
 #include "UI/Inventory/InventoryContents.h"
 #include "GameLogic/Commands/ChatCommandCatalog.h"
@@ -1426,6 +1428,7 @@ static void FinishJoinMapServer(CHARACTER* c, const PRECEIVE_JOIN_MAP_SERVER_EXT
     // the queue while the map loaded), so its settings are saved a moment after
     // this, too.
     SetJoinedMapServer();
+    UI::Options::ReportKeysMovedAtLoad();
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x03 [ReceiveJoinMapServer]");
 }
@@ -1647,6 +1650,7 @@ void ReceiveMagicList(const BYTE* ReceiveBuffer)
         auto Data2 = (LPPRECEIVE_MAGIC_LIST)(ReceiveBuffer + Offset);
         CharacterAttribute->Skill[Data2->Index] = (ActionSkillType)Data2->Type;
         CharacterAttribute->SkillLevel[Data2->Index] = Data2->Level;
+        mu::ui::NotifyGameFeedback({.kind = mu::ui::GameFeedback::Kind::SkillAdded});
     }
     else if (Data->ListType == 0x02)
     {
@@ -1895,7 +1899,8 @@ BOOL ReceiveInventoryExtended(std::span<const BYTE> ReceiveBuffer)
     DeleteMount(&Hero->Object);
     giPetManager::DeletePet(Hero);
 
-    ThePetProcess().DeletePet(Hero);
+    // The list equips every worn pet again, and the slots were emptied above without removing any.
+    ThePetProcess().DeletePet(Hero, -1, true);
 
     for (int i = 0; i < Data->Value; i++)
     {
@@ -2274,6 +2279,14 @@ void ReceiveMoveCharacter(std::span<const BYTE> ReceiveBuffer)
     if (IsMonster(c))
     {
         MUHelper::g_MuHelper.AddTarget(Key, false);
+    }
+
+    // The walk comes back to the walking player too. While the hero glides to a tile the server set, the glide keeps
+    // heading there: written into TargetX/TargetY, the echo turned it towards the walk's end, and the hero stood there
+    // ahead of the server, which pulled it back again.
+    if (Key == HeroKey && c->JumpTime > 0)
+    {
+        return;
     }
 
     c->TargetX = Data->TargetX;
@@ -3189,7 +3202,11 @@ void ReceiveCreateMonsterViewport(const BYTE* ReceiveBuffer)
             c->Movement = false;
         }
 
-        Offset += (sizeof(PCREATE_MONSTER) - (sizeof(BYTE) * (MAX_BUFF_SLOT_INDEX - Data2->s_BuffCount)));
+        const std::size_t entryLength =
+            sizeof(PCREATE_MONSTER) - (sizeof(BYTE) * (MAX_BUFF_SLOT_INDEX - Data2->s_BuffCount));
+        RespawnFromEntry<PCREATE_MONSTER>(Key, ReceiveBuffer, Offset, entryLength, [](const std::vector<BYTE>& packet)
+                                          { ReceiveCreateMonsterViewport(packet.data()); });
+        Offset += static_cast<int>(entryLength);
     }
 }
 
@@ -7057,7 +7074,9 @@ void ReceiveRepair(const BYTE* ReceiveBuffer)
     {
         CharacterMachine->Gold = Data->Gold;
         CharacterMachine->CalculateAll();
-        PlayBuffer(SOUND_REPAIR);
+        if (GameLogic::Items::HeroPendingRepair().TakeZenAnswer())
+            PlayBuffer(SOUND_REPAIR);
+        mu::ui::NotifyGameFeedback({.kind = mu::ui::GameFeedback::Kind::RepairAnswered});
     }
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x34 [ReceiveRepair(%d)]", Data->Gold);
@@ -7248,6 +7267,7 @@ void ReceiveStatsExtended(const BYTE* ReceiveBuffer)
         // The server refused the use of an item (ItemConsumptionFailed). It answers the uses in the order they were
         // sent, so the refusal is the oldest one which waits for an answer.
         EnableUse = 0;
+        mu::ui::NotifyGameFeedback({.kind = mu::ui::GameFeedback::Kind::ItemUseRefused});
         UI::Inventory::RefusePickedItemUse(GameLogic::Items::HeroPendingItemUses().TakeOldest());
         break;
     default:
@@ -7325,21 +7345,33 @@ void ReceiveDurability(const BYTE* ReceiveBuffer)
 {
     auto Data = (LPPHEADER_DEFAULT_VALUE_KEY)ReceiveBuffer;
 
+    ITEM* pItem = nullptr;
     if (Data->Value < MAX_EQUIPMENT)
     {
-        CharacterMachine->Equipment[Data->Value].Durability = Data->KeyH;
+        pItem = &CharacterMachine->Equipment[Data->Value];
     }
     else
     {
-        ITEM* pItem = UI::Inventory::FindMainInventoryItem(Data->Value);
+        pItem = UI::Inventory::FindMainInventoryItem(Data->Value);
         if (pItem == nullptr && IsInventoryExtensionSlot(Data->Value))
         {
             pItem = UI::Inventory::FindPlayerItem(Data->Value);
         }
+    }
 
-        if (pItem)
+    if (pItem)
+    {
+        // OpenMU answers a repair with the new durability alone, without the zen answer (0x34) (#1304).
+        mu::ui::NotifyGameFeedback({.kind = mu::ui::GameFeedback::Kind::DurabilityChanged,
+                                    .previousDurability = pItem->Durability,
+                                    .durability = Data->KeyH,
+                                    .causedByUse = Data->KeyL != 0});
+        const bool raised = Data->KeyH > pItem->Durability;
+        pItem->Durability = Data->KeyH;
+        if (!Data->KeyL && raised &&
+            GameLogic::Items::HeroPendingRepair().TakeDurabilityRaised(Data->Value, MAX_EQUIPMENT))
         {
-            pItem->Durability = Data->KeyH;
+            PlayBuffer(SOUND_REPAIR);
         }
     }
 
@@ -8394,6 +8426,9 @@ void Receive_Master_LevelUp(const BYTE* ReceiveBuffer, int Size)
         Master_Level_Data.wMaxBP = Data->wMaxBP;
     }
 
+    // Set and excellent options whose level requirement counts the master level may turn on.
+    CharacterMachine->CalculateAll();
+
     wchar_t szText[256] = {};
     DWORD iExp = Master_Level_Data.lNext_MasterLevel_Experince - Master_Level_Data.lMasterLevel_Experince;
     if (iExp > 0)
@@ -8471,6 +8506,9 @@ void Receive_Master_Level_Exp(const BYTE* ReceiveBuffer, int Size)
         Master_Level_Data.wMaxShield = Data->wMaxShield;
         Master_Level_Data.wMaxBP = Data->wMaxSkillMana;
     }
+
+    // Set and excellent options whose level requirement counts the master level may turn on.
+    CharacterMachine->CalculateAll();
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x50 [Receive_Master_Level_Exp]");
 }
@@ -10913,7 +10951,7 @@ namespace
 // The stat a fruit changes and the text which names it.
 struct FruitStat
 {
-    WORD* Value;
+    int* Value;
     const wchar_t* const* Name;
 };
 
@@ -15123,6 +15161,8 @@ void ProcessPacketCallback(const PacketInfo* Packet)
     {
         return;
     }
+
+    MUHelper::g_MuHelper.OnServerPacket(std::chrono::steady_clock::now());
 
     try
     {

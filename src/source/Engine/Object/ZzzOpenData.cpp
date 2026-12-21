@@ -1,6 +1,7 @@
 ﻿#include "stdafx.h"
 #include "Camera/CameraManager.h"
 #include "Data/DataHandler/CameraData/PlayerZoomStorage.h"
+#include "Data/DataHandler/InputData/KeyActionsStorage.h"
 #include "Data/GameData/CameraData/PlayerZoom.h"
 #include "Core/Platform/Quit.h"
 #include "Core/Platform/UserFolder.h"
@@ -60,6 +61,7 @@
 #include "Data/DataHandler/MapData/WarpStorage.h"
 #include "I18N/All.h"
 #include "Data/GameData/MapData/WarpDatabase.h"
+#include "Data/DataHandler/MapData/MapTableStorage.h"
 #include "Data/DataHandler/SoundData/SoundEventStorage.h"
 #include "Data/DataHandler/SoundData/SoundFileStorage.h"
 #include "Data/GameData/MonsterData/MonsterModelSlots.h"
@@ -369,12 +371,12 @@ static void OpenSoundData()
     }
 }
 
-// Loads the sounds of map objects (Data/Maps/ObjectSounds.json); errors stop
-// the game.
+// Loads the map table (Data/Maps/Maps.json) and the sounds of map objects
+// (Data/Maps/ObjectSounds.json); errors stop the game.
 static void OpenMapData()
 {
     std::string errorMessage;
-    if (!Data::Maps::LoadMapObjectSounds(errorMessage))
+    if (!Data::Maps::LoadMapTable(errorMessage) || !Data::Maps::LoadMapObjectSounds(errorMessage))
     {
         StopOnDataError("Map data error", errorMessage);
     }
@@ -414,6 +416,17 @@ static void OpenCameraData()
         StopOnDataError("Camera data error", errorMessage);
     }
     CameraManager::Instance().SetZoomLocked(Data::CameraData::CurrentPlayerZoom().lockedAtStart);
+}
+
+// Loads the player actions and their default keys (Data/Input/KeyActions.json), then the player's own keys from
+// config.ini; errors stop the game.
+static void OpenKeyActionData()
+{
+    std::string errorMessage;
+    if (!Data::InputData::LoadKeyActions(errorMessage))
+    {
+        StopOnDataError("Key binding data error", errorMessage);
+    }
 }
 
 // Loads the skill table (Data/Skills/Skills.json); errors stop the game.
@@ -2300,6 +2313,7 @@ static void OpenBasicDataStep9()
     OpenMapData();
     OpenBuffData();
     OpenCameraData();
+    OpenKeyActionData();
 
     mu_swprintf(Text, L"Data\\Local\\%ls\\Quest_%ls.bmd", g_strSelectedML.c_str(), g_strSelectedML.c_str());
     g_csQuest.OpenQuestScript(Text);

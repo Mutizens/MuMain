@@ -6,6 +6,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "Core/Input/KeyBindings.h"
 #include "Render/Effects/AuraJointLifecycle.h"
 #include "Core/Content/ContentAudit.h"
 #include "Core/Utilities/Random.h"
@@ -4652,7 +4653,8 @@ void MoveCharacter(CHARACTER* c, OBJECT* o)
                 }
                 else if (p_temp_c->Object.Live == TRUE && p_temp_c->Object.Kind == KIND_PLAYER && p_temp_c->Object.CurrentAction != PLAYER_DIE1)
                 {
-                    if (CheckAttack_Fenrir(p_temp_c) == true && CInput::Instance().IsKeyDown(VK_LCONTROL))
+                    if (CheckAttack_Fenrir(p_temp_c) == true &&
+                        Core::Input::IsActionDown(Core::Input::KeyAction::ForceAttack))
                     {
                         float dx = c->Object.Position[0] - p_temp_c->Object.Position[0];
                         float dy = c->Object.Position[1] - p_temp_c->Object.Position[1];
@@ -7057,7 +7059,8 @@ unsigned short LinkedPartAction(const CHARACTER* c, const PART_t* f)
     return f->CurrentAction;
 }
 
-// Parts no draw shows: Cursed Temple players' wings and capes, summoner books, and anything on a cloaked character.
+} // namespace
+
 bool HidesLinkedPart(const CHARACTER* c, int Type)
 {
     const OBJECT* o = &c->Object;
@@ -7067,7 +7070,7 @@ bool HidesLinkedPart(const CHARACTER* c, int Type)
             return true;                                                         // 1st and 2nd Wings
         else if (Type >= MODEL_WING_OF_STORM && Type <= MODEL_WING_OF_DIMENSION) // 3rd Wings
             return true;
-        else if (MODEL_SMALL_CAPE_OF_LORD >= Type && Type <= MODEL_LITTLE_WARRIORS_CLOAK)
+        else if (Type >= MODEL_SMALL_CAPE_OF_LORD && Type <= MODEL_LITTLE_WARRIORS_CLOAK)
             return true; // Small Wings and Capes
         else if (Type >= MODEL_CAPE_OF_FIGHTER && Type <= MODEL_CAPE_OF_OVERRULE)
             return true; // Capes
@@ -7077,6 +7080,8 @@ bool HidesLinkedPart(const CHARACTER* c, int Type)
     return g_isCharacterBuff(o, eBuff_Cloaking);
 }
 
+namespace
+{
 // A linked part's animation step at an attachment's speed: the frame overrides, then PlayAnimation.
 void AdvanceLinkedPart(CHARACTER* c, PART_t* f, int Type, bool Link, float playSpeed)
 {
@@ -9753,6 +9758,9 @@ void RenderCharacter(const CHARACTER* c, const OBJECT* o, int Select)
     {
         return;
     }
+    // A stand-in waiting for its monster's files shows only its circle on the ground (MoveCharacterVisual).
+    if (GameLogic::Monsters::Unknown::HidesBody(*c))
+        return;
 
     BMD* b = &Models[o->Type];
     if (Models[o->Type].NumActions == 0)
@@ -12711,6 +12719,9 @@ CHARACTER* CreateCharacter(int Key, int Type, unsigned char PositionX, unsigned 
             ResetSlotLeftovers(*c);
             CreateCharacterPointer(c, Type, PositionX, PositionY, Rotation);
             g_CharacterClearBuff(o);
+            // Its buffs are gone, so their stat-down lights go too; the packet that made it again registers the
+            // debuffs it still has, which creates their lights again (#1112).
+            Render::Effects::StatDownDebuffLights::Update(o);
             return c;
         }
     }
@@ -13757,13 +13768,20 @@ void RemakeMonstersWhoseFilesArrived()
             {
                 // A model whose file was missing before the pack came is tried again.
                 Data::Monsters::ModelLoader::ForgetMissingFiles();
+                // The slot is made again, so the stand-in's facing is read before: it is the server's turn at the
+                // step of the monster's data, which a replayed entry's direction does not carry for every step.
+                const float angle = standIn->Object.Angle[2];
                 if (monster.respawn)
-                {
                     monster.respawn(*standIn);
-                    return;
-                }
-                CreateMonster(static_cast<EMonsterType>(monster.number), standIn->PositionX, standIn->PositionY,
-                              monster.key);
+                else
+                    CreateMonster(static_cast<EMonsterType>(monster.number), standIn->PositionX, standIn->PositionY,
+                                  monster.key);
+                // A fixed facing of the data stays as the remade monster's setup gave it.
+                const Data::Monsters::MonsterDefinition* entry =
+                    g_MonsterDatabase.Find(static_cast<EMonsterType>(monster.number));
+                CHARACTER* made = FindCharacterByKey(monster.key);
+                if (made != nullptr && made->MonsterIndex == monster.number && !(entry && entry->setup.facing))
+                    made->Object.Angle[2] = angle;
             }
         });
 }

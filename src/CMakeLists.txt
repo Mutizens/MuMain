@@ -405,12 +405,6 @@ if(MSVC)
   target_compile_options(MuClient PRIVATE $<$<CONFIG:Release>:/Z7>)
 endif()
 target_compile_definitions(MuClient PUBLIC GLM_FORCE_DEPTH_ZERO_TO_ONE)
-# A distribution whose players expect to walk with W/A/S/D turns the option on for new configs;
-# a config.ini that already has [Render] WasdMovement keeps its own value.
-option(MU_DEFAULT_WASD_MOVEMENT "WASD movement on by default" OFF)
-if(MU_DEFAULT_WASD_MOVEMENT)
-  target_compile_definitions(MuClient PUBLIC MU_DEFAULT_WASD_MOVEMENT)
-endif()
 # The serial which the login sends. A server can refuse clients with another serial (OpenMU's
 # "Client serial check" plugin), so a distribution that wants players on its newest client
 # builds each release with a new serial and sets the same one on the server.
