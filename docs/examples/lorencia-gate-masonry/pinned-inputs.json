@@ -1,0 +1,101 @@
+{
+  "steps": [
+    [
+      "NativeFort-Bank-0158",
+      "export.py",
+      "blender",
+      "root"
+    ],
+    [
+      "Native-West-Wall-0330",
+      "stage.py",
+      "python",
+      "root"
+    ],
+    [
+      "Native-West-Wall-Gothic-Coping-0402",
+      "gothic.py",
+      "blender",
+      "root"
+    ],
+    [
+      "Native-Lorencia-Ring-Gothic-0430",
+      "ring.py",
+      "python",
+      "none"
+    ],
+    [
+      "Native-StoneBridge-0237",
+      "iron.py",
+      "blender",
+      "none"
+    ],
+    [
+      "Native-Northgate-Gothic-0500",
+      "north.py",
+      "python",
+      "none"
+    ],
+    [
+      "Native-Northgate-Gothic-0500",
+      "material.py",
+      "blender",
+      "stage"
+    ],
+    [
+      "Native-Northgate-Pier-Flags-0607",
+      "pier-flags.py",
+      "python",
+      "none"
+    ],
+    [
+      "Native-Northgate-Dark-Stone-0610",
+      "dark-stone.py",
+      "blender",
+      "none"
+    ]
+  ],
+  "stock": {
+    "World1/EncTerrain1.obj": "78b6c1446556c0ed7e12a4ed9eeb7f3e4a074e92d8bd5327c2c31b21a89fbec6",
+    "Object1/StoneMuWall01.bmd": "b689bb0eea842b5c3fcbeecc02040c0091cedda1e83682da8669d56cb49a1037",
+    "Object1/StoneMuWall02.bmd": "0bfc494b832f491e6d0cc242c094c6d25c315f8716945f87fe2e1ba9ed3c3e03",
+    "Object1/StoneMuWall03.bmd": "cc16286a0720d42518418c0822eedfb25d1217e621e8c28c8937b4f079a71e3c",
+    "Object1/StoneMuWall04.bmd": "2207182e1d41f0d7a7b749e21fa7da2e9679a17d461e3e0e118aeaa2a67ed626",
+    "Object1/StoneWall05.bmd": "7e74ae7ef6e3393acdf4ddb182438aa4c72ae1f023121017eb4532b5e5ab9e8f",
+    "Object1/Well01.bmd": "380abf8d1c4e6c7d2998ade24cee83ae5490eeb9130f4c6ab8e97504608856fa",
+    "Object1/HouseWall04.bmd": "825f3680e2e03a5db8ea33194b24cb8b6657f39c3d4c58067e2031949f13f300",
+    "Object1/tile_ston04.OZJ": "6ea584334d1a25fdb9b182aa75ae49fcdaf1a8a6820c611eec1f7483ee2d02c1",
+    "Object1/Carriage03.bmd": "1ac29929c0016150b60df280ec24efc9164bfead16fe7e806ee84663c0545a4a"
+  },
+  "fort": {
+    "modular_fort_01_2k.gltf": "7278a56aaa624ce71974ad2374bb7b1a5ac83c9296ebc5acc5893862a69cf59d",
+    "modular_fort_01.bin": "de86e71af4cd5b37006914a8e7ae7de59b245b73364317f1886285a6aa797f57",
+    "textures/modular_fort_01_plaster_arm_2k.jpg": "5f5b44b6e5122e9430378f07ef9369ddc1186e45a7709992e431e256741ca7ca",
+    "textures/modular_fort_01_plaster_diff_2k.jpg": "39546b3b0e4a8a32141e2559afab1c5d61ac1b378ab2e3c94887eaa8fb7f1e7e",
+    "textures/modular_fort_01_plaster_nor_gl_2k.jpg": "3b79bcbd0e294284ab933e1c2da7519443bdfb9db4441cf3c231b9c6a8265104",
+    "textures/modular_fort_01_trim_arm_2k.jpg": "eca67b74bfc9ff3402380e8e88d21ce574b6aa28fdc245689175fe13f3920878",
+    "textures/modular_fort_01_trim_diff_2k.jpg": "e582ffdad510dd23d5b8b7a5639286b81e149ad7f10502224eba0cf1391ca8ec",
+    "textures/modular_fort_01_trim_nor_gl_2k.jpg": "61feff041ca671f9dfe9a38c0cf803847f0353521bd97a66b057a029959f604c",
+    "textures/modular_fort_01_wall_arm_2k.jpg": "41b149fc7f1668a4e98d2bcd508c4fff445b64dc6a2681a7e61b5bb6fd9239de",
+    "textures/modular_fort_01_wall_diff_2k.jpg": "de442faf434b186b2008d55dbeaee9c5cb2c46c472e40e58c5e4907854462041",
+    "textures/modular_fort_01_wall_nor_gl_2k.jpg": "86fbbf2cbac7dd3975860ed6a7805d6fcaddaa214de5336821e36f67b36bec0f"
+  },
+  "stone": "02e056f5f5fbcbd90212bd4c7b8c1e979a10685a3291b6b25b19eeeb84f7d410",
+  "output": {
+    "World1/EncTerrain1.obj": "cd0f944ace61d0e0c50e2e8b9be478be0c63a3ca1eff2335dd38514c62b793a0",
+    "Object1/Well01.bmd": "d34bf187d64a7a3c2a1b1563b8a792a86a43a7624166229b20dcefca4164f030",
+    "Object1/LcFortWall.OZJ": "b6ac702a6e7a985c7e3ef059d2d241ea5abeb4f378bd33bb6682c6f6163db934",
+    "Object1/HouseWall04.bmd": "825f3680e2e03a5db8ea33194b24cb8b6657f39c3d4c58067e2031949f13f300",
+    "Object1/LcWestCoping.OZJ": "58fe78ece83a2935d1c987fded71dda35c773bdd81f2991d4e3b027455486637",
+    "Object1/LcWestRecess.OZJ": "5eeb58467e7b8544dc0c0bf0ce0784c4a7f7dfb9a27a9ee1bb3002ec22296000",
+    "Object1/StoneMuWall02.bmd": "8999fb7fead5cb248e23bfdb58c34a82d111935ced781aa0096d180db97ee68f",
+    "Object1/StoneMuWall04.bmd": "2bfb1374d0ee3e8f07d17848a4b14b9f8f431c402966b0adb856a4fbd8bff736",
+    "Object1/StoneWall05.bmd": "db17724af0b948e677113805c46199c22d9955c4d1d96630a250de78660a843a",
+    "Object1/InnRoof1469.bmd": "aab2cba5f13897fc44e30d5fe10adddd0c6ecba2c33523cce4daf1fdfbec5e7f",
+    "Object1/LcBrIron.OZJ": "75fd656b488a7d643122e8178c44e90b25534f811c63b631203d3906aceb7221",
+    "Object1/LcNorthPier.OZJ": "5fbecaab6092c019c79b94066ab275b2f2dc803954858a7446c1872f975224b2",
+    "Object1/LcNorthAsh.OZJ": "00f580d6f7d577952cb55377a6c7dba97691b69eb62cf07a99dd180894e8b8ff",
+    "Object1/LcNorthCap.OZJ": "eb8cd05e45b58e2ede1c231eedcbc4d8a3748e7111dc3fb5788669bd082f22a4",
+    "Object1/LcNorthBase.OZJ": "bf96254d43b929e82ac974cf209a973c1f78369f607f900c2d59675bbaeb6739"
+  }
+}
