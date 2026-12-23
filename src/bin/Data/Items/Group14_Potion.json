@@ -841,6 +841,7 @@
         {
           "text": {
             "en": "It is used to increase your item level up to 6",
+            "da": "Bruges til at hæve en genstands niveau op til +6",
             "de": "Wird verwendet, um das Gegenstandslevel auf bis zu 6 zu erhöhen",
             "es": "Se utiliza para aumentar el nivel de tu objeto hasta 6.",
             "id": "Ini digunakan untuk meningkatkan level item Anda hingga 6",
@@ -881,6 +882,7 @@
         {
           "text": {
             "en": "It is used to increase your item level up to 7,8,9",
+            "da": "Bruges til at hæve en genstands niveau til +7, +8 eller +9",
             "de": "Wird verwendet, um das Gegenstandslevel auf 7, 8 oder 9 zu erhöhen",
             "es": "Se utiliza para aumentar el nivel de tu objeto hasta 7,8,9.",
             "id": "Ini digunakan untuk meningkatkan level item Anda hingga 7,8,9",
@@ -935,6 +937,7 @@
         {
           "text": {
             "en": "Increases item option by 1 level",
+            "da": "Hæver en genstandsegenskab med ét niveau",
             "de": "Erhöht die Gegenstandsoption um 1 Stufe",
             "es": "Aumenta la opción de artículo en 1 nivel.",
             "id": "Meningkatkan opsi item sebanyak 1 level",
@@ -1199,6 +1202,7 @@
         {
           "text": {
             "en": "Used to create fruits that increase stats",
+            "da": "Bruges til at fremstille frugter, der øger egenskaber",
             "de": "Wird zur Herstellung von Früchten verwendet, die Werte erhöhen",
             "es": "Se utiliza para crear frutas que aumentan las estadísticas.",
             "id": "Digunakan untuk membuat buah yang meningkatkan statistik",
@@ -1502,6 +1506,7 @@
         {
           "text": {
             "en": "Create and improve items for siege",
+            "da": "Fremstil og forbedr genstande til belejringen",
             "de": "Erstellen und verbessern Sie Gegenstände für die Belagerung",
             "es": "Crea y mejora elementos para el asedio.",
             "id": "Buat dan tingkatkan item untuk pengepungan",
@@ -1825,6 +1830,7 @@
         {
           "text": {
             "en": "Jewel with impurities",
+            "da": "Juvel med urenheder",
             "de": "Juwel mit Verunreinigungen",
             "es": "Joya con impurezas",
             "id": "Permata dengan kotoran",
@@ -5437,6 +5443,7 @@
         {
           "text": {
             "en": "Jewel used for repairing a Lucky Item.",
+            "da": "Juvel til reparation af en Lucky-genstand.",
             "de": "Juwel, das zum Reparieren eines Glücksgegenstands verwendet wird.",
             "es": "Joya utilizada para reparar un artículo de la suerte.",
             "id": "Permata yang digunakan untuk memperbaiki Barang Keberuntungan.",

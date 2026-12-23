@@ -194,6 +194,7 @@ int UI::Options::FindClosestTextScaleIndex(int percent)
 // clang-format off
 static const struct { const char* code; const wchar_t* label; } s_Languages[] = {
     { "en",    L"English" },
+    { "da",    L"Dansk" },
     { "de",    L"Deutsch" },
     { "es",    L"Español" },                                                  // Español
     { "id",    L"Bahasa Indonesia" },
