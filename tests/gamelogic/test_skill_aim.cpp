@@ -6,6 +6,7 @@
 
 #include "GameLogic/Combat/CombatTarget.h"
 #include "GameLogic/Combat/SkillAim.h"
+#include "Engine/AI/ZzzAI.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInterface.h"
 
@@ -201,11 +202,14 @@ TEST_CASE("An automated cast without a target is aimed at the caster, not at the
 
     {
         const SelfAimScope selfAim;
+        Hero->Object.Angle[2] = 240.0f;
         REQUIRE(CheckTarget(Hero, AT_SKILL_SWELL_LIFE, Range));
         CHECK(TargetX == Hero->PositionX);
         CHECK(TargetY == Hero->PositionY);
-        CHECK(Hero->TargetPosition[0] == Hero->Object.Position[0]);
-        CHECK(Hero->TargetPosition[1] == Hero->Object.Position[1]);
+        CHECK(std::fabs(Hero->TargetPosition[0] - Hero->Object.Position[0]) <= 1.0f);
+        CHECK(std::fabs(Hero->TargetPosition[1] - Hero->Object.Position[1]) <= 1.0f);
+        // A skill that turns to its aim keeps the caster's facing.
+        CHECK(CreateAngle2D(Hero->Object.Position, Hero->TargetPosition) == doctest::Approx(240.0f).epsilon(0.001));
 
         // The class attack code resolves the aim again; a nested scope must not end the outer one.
         {

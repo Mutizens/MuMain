@@ -46,6 +46,8 @@
 #include "GameLogic/Skills/SkillManager.h"
 #include "World/MapInfra/w_MapHeaders.h"
 
+#include <cmath>
+
 extern int SelectedCharacter, TargetX, TargetY;
 extern bool SelectFlag;
 
@@ -64,6 +66,17 @@ void PullDirectionAimIntoRange(CHARACTER* c, int skill, float distance)
         return;
     }
     SkillAim::PullIntoRange(c->Object.Position, c->TargetPosition, distance, TERRAIN_SCALE);
+}
+
+// The caster's own place, a step ahead: the skills that turn to their aim keep the caster's facing, where an aim at
+// the exact place would have no direction and turn it to angle 0.
+void AimAhead(CHARACTER* c)
+{
+    constexpr float Step = 1.0f;
+    const float facing = c->Object.Angle[2] * Q_PI / 180.0f;
+    VectorCopy(c->Object.Position, c->TargetPosition);
+    c->TargetPosition[0] += std::sin(facing) * Step;
+    c->TargetPosition[1] -= std::cos(facing) * Step;
 }
 
 void SetTargetTile(const CHARACTER* c)
@@ -87,7 +100,7 @@ bool CheckTarget(CHARACTER* c, int skill, float distance)
 {
     if (s_aimAtSelf)
     {
-        VectorCopy(c->Object.Position, c->TargetPosition);
+        AimAhead(c);
         TargetX = c->PositionX;
         TargetY = c->PositionY;
         return true;
