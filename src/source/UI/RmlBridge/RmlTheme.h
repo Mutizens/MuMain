@@ -83,6 +83,14 @@ namespace UI::RmlBridge
     // original hides it for (KeepsHelperBar=1; CSystem::Show(), CSystem::ShouldHideMuHelperBar()),
     // because its layout leaves the bar a place of its own.
     bool ThemeKeepsHelperBar();
+    // Whether the active theme shows the non-interactive world corner map (CornerMap=1).
+    bool ThemeShowsCornerMap();
+    // Route Tab to the world map when it is open, ahead of document focus.
+    bool ThemeRoutesTabToMap();
+    // Hide the decorative corner map under an overlapping painted panel.
+    bool ThemeHidesCornerMapWhenCovered();
+    // Expose native Shop availability through the optional HUD dock.
+    bool ThemeShowsShopAvailability();
     // Whether the active theme draws a worn item that would run past its equipment slot smaller, to fit it, instead
     // of at the original's size (FitsWornItems=1; UI/Inventory/WornItemFit.h).
     bool ThemeFitsWornItems();

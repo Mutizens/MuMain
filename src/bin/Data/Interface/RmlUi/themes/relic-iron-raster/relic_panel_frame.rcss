@@ -1,0 +1,83 @@
+/* Included only by the three approved views. All geometry and C++ item anchors
+   still come from the original documents; the decoration is strictly paint. */
+@spritesheet relic-panel-art {
+    src: "relic_panel_frame.tga";
+    relic-panel-outer: 0px 0px 210px 420px;
+    relic-panel-inner: 10px 40px 190px 363px;
+}
+#panel {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    decorator: ninepatch(relic-panel-outer, relic-panel-inner);
+}
+#panel .bg-panel,
+#panel .rail-fill, #panel .rail-accent, #panel .docked-header-rail-fill,
+#panel .modern-header-rail, #panel .modern-header-rail-px {
+    background-color: transparent; border-color: transparent;
+    decorator: none; box-shadow: none;
+}
+#panel .modern-shell-edge, #panel .modern-groove, #panel .inv-shell-edge,
+#panel .inv-groove, #panel .docked-rail-accent, #panel .modern-header-accent {
+    display: none;
+}
+#panel .modern-joint, #panel .modern-joint-px { visibility: hidden; }
+#panel .modern-header-title, #panel .modern-header-title-px {
+    color: #f0d7b1;
+    font-weight: 700;
+    font-effect: outline(1px #0f0c0b);
+}
+#panel #name, #panel #title { font-effect: outline(1px #0f0c0b); }
+#panel #content.modern-content-well {
+    background-color: rgba(15, 13, 14, 123); border-color: #413125; box-shadow: none;
+}
+#panel .scroll-pane { background-color: rgba(11, 10, 12, 208); border-color: #62503e; }
+#panel .headers button { color: #d3b99a; }
+#panel .headers .sorted, #panel #tabs .btn.selected { color: #f7d8a5; }
+#panel #tabs .btn, #panel .actions .btn {
+    border-color: #6b5340;
+    background-color: #231b18;
+    color: #efdbc3;
+}
+#panel #tabs .btn:focus, #panel .actions .btn:focus { border-color: #f0c482; }
+#panel .equip-slot { border-color: #71553f; }
+
+/* Register the live text and footer against the visible bore of the painted raster,
+   not against the original square panel. Inventory's 3D anchors are native and unchanged. */
+#panel.relic-character-frame #name { top: calc(20px * var(--root-scale, 1)); }
+#panel.relic-character-frame #classname, #panel.relic-character-frame #servername {
+    top: calc(34px * var(--root-scale, 1));
+}
+#panel.relic-character-frame .modern-icon-btn-px,
+#panel.relic-inventory-frame .modern-icon-btn-px { bottom: 17px; }
+#panel.relic-inventory-frame .inv-header-rail { top: 11px; }
+#panel.relic-inventory-frame .modern-wallet-px { top: 363px; height: 20px; }
+/* Friends slots are already inset. Clear the old solid foreground rectangles that had
+   been covering three edges of the actual sprite, including the transparent crown. */
+#panel .window-shell-content.modern-content-well {
+    background-color: transparent; border-color: transparent; decorator: none; box-shadow: none;
+}
+#panel #window_shell_header {
+    background-color: transparent; border-color: transparent; decorator: none; box-shadow: none;
+}
+#panel #window_shell_header .modern-joint { display: none; }
+#relic-friends-frame-marker { display: none; }
+
+/* A true visual-only backplate encloses the live icon footer without changing its
+   workspace dimensions. The extra bottom art is much smaller than the HUD breathing room. */
+#panel.relic-character-frame, #panel.relic-inventory-frame { decorator: none; }
+#panel .relic-portrait-decoration {
+    position: absolute; top: 0; left: 0; right: 0; bottom: -13px; pointer-events: none;
+    decorator: ninepatch(relic-panel-outer, relic-panel-inner);
+}
+#panel.relic-character-frame .modern-icon-btn-px,
+#panel.relic-inventory-frame .modern-icon-btn-px { bottom: 23px; height: 24px; }
+#panel.relic-inventory-frame .modern-wallet-px { height: 18px; }
+
+/* The real item camera renders a screen-space rectangle, so the exact image size can equal the painted aperture. This clips the original 3D projection without stretching it or moving any slot, drag, count or tooltip anchor. */
+#panel .relic-item-aperture {
+    position: absolute; left: 11px; right: 12px; top: 39px; bottom: 66px;
+    overflow: hidden; pointer-events: none;
+}
+#panel .relic-item-aperture #item_view { left: 0; top: 0; width: 100%; height: 100%; }
+#panel.relic-inventory-frame #slot_wing_item { left: 3px; right: 9px; top: 4px; bottom: 5px; }

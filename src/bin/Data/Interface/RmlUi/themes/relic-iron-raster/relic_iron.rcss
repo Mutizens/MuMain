@@ -1,0 +1,66 @@
+/* Forged cover extends upward, not down: the shared 89dp viewport dock never moves. */
+#gauge_frame {
+    top: -24dp; height: 113dp;
+    decorator: image(relic_iron_plate.tga fill);
+}
+.ember-orb-frame { opacity: 1; }
+.dock-rim-mark { display: none; }
+#bar_hp { border-color: #675044; }
+#bar_mp { border-color: #695747; }
+#bar_ag, #bar_sd {
+    border-color: #655142; border-top-color: #9c7d61;
+    decorator: linear-gradient(to bottom, #3a302a, #201a1b 33%, #101014 78%, #2b201b);
+}
+.dock-glyph-btn {
+    border-color: #634a37; border-top-color: #a38568; border-bottom-color: #4a2d21;
+    decorator: linear-gradient(to bottom, #42352b, #211b19 23%, #111114 77%, #34241c);
+}
+.slot-hotkey-label { color: #ead9bd; }
+#item_slot_0, #item_slot_1, #item_slot_2, #item_slot_3,
+#skill_slot_0, #skill_slot_1, #skill_slot_2, #skill_slot_3, #skill_slot_4 {
+    border-radius: 4dp 3dp 3dp 4dp;
+    border-color: #584637;
+    border-top-color: #9b8064;
+    border-bottom-color: #594133;
+    box-shadow: inset 0 0 0 1dp #1d1716;
+}
+#skill_slots .selected {
+    border-color: #e19748;
+    border-top-color: #ffd291;
+    box-shadow: inset 0 0 0 1dp #a1502a, 0 0 5dp #a54922;
+}
+#current_skill_slot.relic-current {
+    border: 0dp;
+    decorator: none;
+    box-shadow: inset 0 0 0 1dp #c5864b, 0 0 4dp #693220;
+}
+#exp {
+    border-top-color: #725845;
+    decorator: linear-gradient(to bottom, #32241c, #161218 21%, #111013 76%, #35241b);
+}
+
+/* The taller crest is decorative. Keep the real picker above both crest and orbs. */
+#skill_list { bottom: 114dp; }
+
+/* Overlay never changes the rendered cell's box or accepts input. */
+.relic-active-rim { display: none; pointer-events: none; }
+#skill_slots .selected .relic-active-rim,
+#current_skill_slot.relic-current .relic-active-rim {
+    display: block; position: absolute;
+    top: 0dp; right: 0dp; bottom: 0dp; left: 0dp;
+    box-sizing: border-box; border-radius: 2dp;
+    border: 1dp #cf7439;
+    border-top-color: #ffce8b;
+    border-bottom-color: #ffc274;
+    box-shadow: inset 0 0 3dp #814221, 0 0 3dp #774221;
+}
+#current_skill_slot .relic-active-rim {
+    display: block;
+    top: 0dp; right: 0dp; bottom: 0dp; left: 0dp;
+    position: absolute;
+    border: 1dp #bf6536;
+    border-top: 2dp #ffbb70;
+    border-bottom: 1dp #f49b4c;
+    border-radius: 2dp;
+    pointer-events: none;
+}

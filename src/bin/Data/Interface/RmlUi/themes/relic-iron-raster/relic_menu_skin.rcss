@@ -1,0 +1,216 @@
+/* Approved painted iron from relic_panel_source.png, registered once by pack_relic_panel.ps1.
+   The same image uses different inner insets for tall docks and the compact Help outline.
+   This stylesheet is linked by the five opt-in views only. Generic NPC dialogs do not match
+   #panel.system-menu, and all controls/model data retain their existing document bindings. */
+@spritesheet relic-menu-art {
+    src: "relic_panel_frame.tga";
+    relic-menu-outer: 0px 0px 210px 420px;
+    relic-menu-inner: 10px 40px 190px 363px;
+    relic-help-inner: 10px 27px 190px 390px;
+}
+#panel.relic-menu-framed, #help_panel {
+    decorator: ninepatch(relic-menu-outer, relic-menu-inner);
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+#panel.relic-menu-framed .modern-shell-edge, #panel.relic-menu-framed .modern-groove {
+    display: none;
+}
+#panel.relic-menu-framed .modern-header-rail-px, #panel.relic-menu-framed .docked-header-rail-fill {
+    background-color: transparent;
+    border-color: transparent;
+    decorator: none;
+    box-shadow: none;
+}
+#panel.relic-menu-framed .docked-rail-accent, #panel.relic-menu-framed .modern-joint-px {
+    display: none;
+}
+#panel.relic-menu-framed .gi-btn, #panel.relic-menu-framed #close_bar {
+    border-color: #6e5038;
+    background-color: #211a17;
+    decorator: linear-gradient(to bottom, #2b211b 0%, #171211 100%);
+}
+#panel.relic-menu-framed .gi-btn:hover, #panel.relic-menu-framed #close_bar:hover {
+    border-color: #c78752;
+    background-color: #36261d;
+    decorator: none;
+}
+#panel.relic-menu-framed .modern-header-title-px, #panel.relic-menu-framed #title,
+#panel.relic-menu-framed .gi-header, #panel.relic-menu-framed #close_label,
+#panel.relic-menu-framed #head { color: #ead2ae; }
+#panel.relic-menu-framed .modern-header-title-px { font-effect: outline(1px #0f0c0b); }
+#panel.relic-menu-framed #tab_list, #panel.relic-menu-framed #rank_back {
+    background-color: rgba(15, 11, 12, 210);
+    border-color: #533c2e;
+}
+#panel.relic-menu-framed #tab_point { border-color: #98613f; background-color: #241a16; }
+#panel.relic-menu-framed .mc-row.can-move:hover { background-color: #30221a; }
+#panel.relic-menu-framed.move_command #title { top: 9px; }
+#panel.relic-menu-framed.move_command #head { top: 27px; }
+
+#help_panel {
+    decorator: ninepatch(relic-menu-outer, relic-help-inner);
+    padding: calc(12px * var(--root-scale)) calc(12px * var(--root-scale)) calc(11px * var(--root-scale));
+}
+#help_panel .help-line.heading .help-text { color: #f0d7b1; font-weight: 700; }
+#help_panel .help-line:not(.heading) .help-text { color: #e7dccd; }
+
+#panel.system-menu .window-shell-content {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    width: 340dp;
+    height: 306dp;
+    transform: translate(-50%, -50%);
+    padding: 21dp 18dp 14dp 18dp;
+    decorator: ninepatch(relic-menu-outer, relic-menu-inner);
+}
+#panel.system-menu .gmd-sys-header { height: 42dp; border-bottom-color: #5b412f; }
+#panel.system-menu .gmd-sys-title {
+    padding-left: 5dp;
+    border-left-width: 0;
+    font-family: "token(font-title)";
+    font-weight: 700;
+    font-size: 19dp;
+    letter-spacing: 0.6dp;
+    color: #f0d7b1;
+    text-transform: none;
+}
+#panel.system-menu .gmd-sys-close:hover { background-color: #382419; }
+#panel.system-menu .gmd-button-row { align-items: stretch; }
+#panel.system-menu .gmd-button-cell { width: auto; margin: 0 0 7dp 0; }
+#panel.system-menu .gmd-btn {
+    width: 100%;
+    height: 36dp;
+    line-height: 34dp;
+    padding-left: 12dp;
+    border: 1dp #614633;
+    border-radius: 2dp;
+    background-color: #211a17;
+    decorator: linear-gradient(to bottom, #2b211b 0%, #171211 100%);
+    color: #ebdcc7;
+    font-size: 13dp;
+    letter-spacing: 0.55dp;
+    text-transform: none;
+}
+#panel.system-menu .gmd-btn:hover, #panel.system-menu .gmd-btn:focus {
+    background-color: #382419;
+    border-color: #cf8753;
+    color: #fff0d4;
+    decorator: none;
+}
+#panel.system-menu .gmd-btn:active { background-color: #2f1e15; }
+#panel.system-menu .gmd-sys-footer { height: 35dp; border-top-color: #5b412f; }
+@media (max-width: 420dp) {
+    #panel.system-menu .window-shell-content { width: 290dp; }
+}
+@media (max-height: 410dp) {
+    #panel.system-menu .window-shell-content { height: 254dp; padding: 13dp 15dp 10dp; }
+    #panel.system-menu .gmd-sys-header { height: 33dp; }
+    #panel.system-menu .gmd-sys-title { font-size: 16dp; }
+    #panel.system-menu .gmd-btn { height: 31dp; line-height: 29dp; }
+    #panel.system-menu .gmd-button-cell { margin-bottom: 5dp; }
+    #panel.system-menu .gmd-sys-footer { height: 30dp; }
+}
+
+@spritesheet relic-menu-symbols {
+    src: "forge_glyphs.tga";
+    relic-guild-symbol: 132px 0px 32px 32px;
+    relic-gens-symbol: 165px 0px 32px 32px;
+    relic-help-symbol: 198px 0px 32px 32px;
+    relic-move-symbol: 231px 0px 32px 32px;
+    relic-system-symbol: 297px 0px 32px 32px;
+}
+.relic-menu-icon {
+    position: absolute; top: 20px; left: 18px; width: 15px; height: 15px;
+    pointer-events: none;
+}
+.relic-icon-move { decorator: image(relic-move-symbol fill); }
+.relic-icon-guild { decorator: image(relic-guild-symbol fill); }
+.relic-icon-gens { decorator: image(relic-gens-symbol fill); }
+.relic-icon-help { decorator: image(relic-help-symbol fill); }
+.relic-icon-system { decorator: image(relic-system-symbol fill); }
+#panel.relic-menu-framed.move_command #title { top: 18px; }
+#panel.relic-menu-framed.move_command #head { top: 61px; left: 5px; }
+#panel.relic-menu-framed.move_command #list_box { top: 76px; left: 5px; right: 7px; bottom: 32px; }
+#panel.relic-menu-framed.move_command #close_bar {
+    left: 10px; right: 10px; bottom: 14px;
+    background-color: #30130f; border-color: #7a3d2c;
+    decorator: linear-gradient(to bottom, #411c15 0%, #28110e 100%);
+}
+#panel.relic-menu-framed.move_command #close_bar:hover {
+    background-color: #54231a; border-color: #bf7351; decorator: none;
+}
+#panel.relic-menu-framed #gi_hint_title, #panel.relic-menu-framed #gi_title {
+    top: 22px; color: #f0d7b1;
+    font-family: "token(font-title)"; font-weight: 700;
+}
+#panel.relic-menu-framed #gi_hint_1 { top: 100px; }
+#panel.relic-menu-framed #gi_hint_2 { top: 116px; }
+#panel.relic-menu-framed #gi_hint_3 { top: 132px; }
+#panel.relic-menu-framed.guild_info #btn_exit { bottom: 13px; top: auto; }
+#panel.system-menu .window-shell-content { padding-top: 9dp; }
+#panel.system-menu .gmd-sys-title { padding-left: 35dp; }
+#panel.system-menu .relic-icon-system {
+    left: 8dp; top: 19dp; width: 21dp; height: 21dp;
+}
+#panel.system-menu .gmd-btn {
+    decorator: linear-gradient(to bottom, #262320 0%, #13100f 100%);
+}
+#help_panel { min-width: calc(225px * var(--root-scale)); }
+#help_panel .relic-icon-help { top: 20px; left: 20px; width: 18px; height: 18px; }
+#help_panel .help-line.keyed {
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+    color: #e7dccd; margin-left: 2px; margin-right: 2px;
+    border-bottom: 1px #2b231e;
+}
+#help_panel .help-action {
+    display: block; margin-right: 7px; white-space: nowrap;
+}
+#help_panel .help-keycap {
+    display: block; min-width: 17px; padding: 0 4px; white-space: nowrap; text-align: center;
+    background-color: #1c1714; border: 1px #745640;
+}
+.relic-help-close {
+    position: absolute; top: 17px; right: 17px; width: 21px; height: 21px;
+    background-color: #1f1916; border: 1px #79563e; cursor: pointer; pointer-events: auto;
+}
+.relic-help-close:hover, .relic-help-close:focus {
+    border-color: #c78752; background-color: #35251e;
+}
+.relic-help-close span, .relic-help-close i {
+    position: absolute; top: 9px; left: 4px; width: 12px; height: 2px;
+    background-color: #f0d7b1; transform: rotate(45deg); pointer-events: none;
+}
+.relic-help-close i { transform: rotate(-45deg); }
+
+/* RmlUi has no implicit body font in the overlay stage. Use the working help-text
+   token explicitly on both new child roles and retain the ordinary localized fallback. */
+#help_panel .help-action, #help_panel .help-keycap {
+    font-family: "token(font-body)";
+    color: #eadfce;
+    line-height: calc(var(--line-height, 0px) * var(--root-scale));
+}
+#help_panel .help-keycap { line-height: calc(var(--line-height, 0px) * var(--root-scale) - 2px); }
+#panel.relic-menu-framed #gi_hint_1, #panel.relic-menu-framed #gi_hint_2, #panel.relic-menu-framed #gi_hint_3 {
+    left: 14px; width: calc(162px * var(--root-scale)); color: #e7dccd;
+}
+#panel.relic-menu-framed .relic-guild-hint-fit { display: block; width: 100%; }
+#panel.relic-menu-framed.move_command #head { top: 65px; }
+
+/* Preserve both labelled columns on the tight 800x600 dock as well as the header's original
+   real reference positions. This adjusts only the heading captions, never the warp rows. */
+#panel.relic-menu-framed.move_command #head .col { font-size: 0.89em; }
+#panel.relic-menu-framed.move_command #head .col-map { left: 34%; }
+#panel.relic-menu-framed.move_command #head .col-zen { left: 78%; }
+
+/* The metal footer sits inside the original absolute panel. Hold the list and the live
+   button on its body side instead of drawing either over the outer iron rim. */
+#panel.relic-menu-framed.move_command #list_box { bottom: 39px; }
+#panel.relic-menu-framed.move_command #close_bar { bottom: 22px; left: 13px; right: 13px; }
+#panel.relic-menu-framed.guild_info #btn_exit,
+#panel.relic-menu-framed.gens_ranking #btn_exit { bottom: 19px; top: auto; }
+
+#panel.relic-menu-framed.move_command #list_box { bottom: 45px; }

@@ -46,6 +46,8 @@
 #include "Render/Look/TuningSetting.h"
 #include "Render/RmlUi/RmlUiRuntime.h"
 #include "UI/RmlBridge/RmlRuntimeHooks.h"
+#include "UI/RmlBridge/RmlTheme.h"
+#include "UI/RmlBridge/RmlDocumentHints.h"
 #include "Engine/Object/ZzzOpenData.h"
 #include "Scenes/SceneCore.h"
 #include "Scenes/SceneManager.h"
@@ -1562,6 +1564,7 @@ bool RouteActionInput(SDL_Event& event, bool synthetic, bool& propagates)
     switch (event.type)
     {
     case SDL_EVENT_MOUSE_MOTION:
+        UI::RmlBridge::DocumentHints::SetKeyboardMode(false);
         // Motion always reaches physical legacy tracking even when UI hovered.
         propagates = Core::Input::RouteToUi(event, g_sdlWindow);
         if (!synthetic)
@@ -1569,6 +1572,7 @@ bool RouteActionInput(SDL_Event& event, bool synthetic, bool& propagates)
         return true;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
+        UI::RmlBridge::DocumentHints::SetKeyboardMode(false);
         if (!synthetic && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
             Core::Input::Synthetic::CancelForPhysicalButton(event.button.button);
         propagates = Core::Input::RouteToUi(event, g_sdlWindow) || PassesButtonToGame(event);
@@ -1586,7 +1590,26 @@ bool RouteActionInput(SDL_Event& event, bool synthetic, bool& propagates)
         propagates = Core::Input::RouteToUi(event, g_sdlWindow);
         return true;
     case SDL_EVENT_KEY_DOWN:
-        propagates = Core::Input::RouteToUi(event, g_sdlWindow);
+        switch (event.key.scancode)
+        {
+        case SDL_SCANCODE_U:
+        case SDL_SCANCODE_TAB:
+        case SDL_SCANCODE_LEFT:
+        case SDL_SCANCODE_RIGHT:
+        case SDL_SCANCODE_UP:
+        case SDL_SCANCODE_DOWN:
+            UI::RmlBridge::DocumentHints::SetKeyboardMode(true);
+            break;
+        default:
+            break;
+        }
+        // Reserve Tab for the already-open native map before RmlUi can use it
+        // to cycle through the optional raster dock and other documents.
+        if (event.key.scancode == SDL_SCANCODE_TAB && g_pNewUISystem != nullptr &&
+            g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_MINI_MAP) && UI::RmlBridge::ThemeRoutesTabToMap())
+            propagates = true;
+        else
+            propagates = Core::Input::RouteToUi(event, g_sdlWindow);
         // Scripted keys keep their own held state (Synthetic::IsKeyHeld).
         if (propagates && !synthetic)
             Core::Input::RecordPressEdge(event);

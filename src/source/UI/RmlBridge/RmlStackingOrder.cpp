@@ -38,6 +38,7 @@ constexpr DocumentPlacement Placements[] = {
     {"hud_status.rml", 1.0f, MainScene},
     // The modern theme's top-right button row: under every window, which dock over it.
     {"main_frame_top.rml", 1.05f, MainScene},
+    {"corner_map.rml", 1.04f, MainScene}, // non-interactive, behind the HUD buttons and windows
     // The duel and soccer boards drew under every panel.
     {"duel_window.rml", 1.1f, MainScene},
     {"blood_castle_time.rml", 1.2f, MainScene},

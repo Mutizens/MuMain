@@ -73,4 +73,10 @@ Marker MarkerQuad(const Screen& screen, float heroX, float heroY, float pointX, 
 // turned by `rotation` degrees (the side border lines).
 Quad RotatedQuad(const Screen& screen, float x, float y, float width, float height, float rotation);
 
+// The corner map is an unrotated crop of the same art, panned around the hero.
+// Both results use percentages of the visible map well, not screen pixels.
+constexpr float CornerZoom = 3.f;
+Point CornerMapOffset(float heroX, float heroY);
+Point CornerMarkerPosition(float heroX, float heroY, float worldX, float worldY);
+
 } // namespace UI::MiniMap
