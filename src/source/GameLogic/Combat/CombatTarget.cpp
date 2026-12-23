@@ -53,6 +53,8 @@ namespace GameLogic::Combat
 {
 namespace
 {
+bool s_aimAtSelf = false;
+
 // A direction skill only takes the direction from its aim, so an aim beyond the
 // skill's range is pulled back along it instead of making the hero walk there.
 void PullDirectionAimIntoRange(CHARACTER* c, int skill, float distance)
@@ -71,8 +73,26 @@ void SetTargetTile(const CHARACTER* c)
 }
 } // namespace
 
+SelfAimScope::SelfAimScope() : m_previous(s_aimAtSelf)
+{
+    s_aimAtSelf = true;
+}
+
+SelfAimScope::~SelfAimScope()
+{
+    s_aimAtSelf = m_previous;
+}
+
 bool CheckTarget(CHARACTER* c, int skill, float distance)
 {
+    if (s_aimAtSelf)
+    {
+        VectorCopy(c->Object.Position, c->TargetPosition);
+        TargetX = c->PositionX;
+        TargetY = c->PositionY;
+        return true;
+    }
+
     if (SelectedCharacter >= 0 && SelectedCharacter < MAX_CHARACTERS_CLIENT)
     {
         VectorCopy(CharactersClient[SelectedCharacter].Object.Position, c->TargetPosition);

@@ -16,6 +16,7 @@ extern int SelectedCharacter, TargetX, TargetY;
 
 using GameLogic::Combat::AimAtGround;
 using GameLogic::Combat::CheckTarget;
+using GameLogic::Combat::SelfAimScope;
 using GameLogic::Combat::SkillAim::AutoAttackState;
 using GameLogic::Combat::SkillAim::IsAimedByDirection;
 using GameLogic::Combat::SkillAim::PullIntoRange;
@@ -189,6 +190,34 @@ TEST_CASE("Other skills and attackable characters keep the selected character as
     fixture.Select(9.0f, true);
     REQUIRE(CheckTarget(Hero, AT_SKILL_EVIL_SPIRIT, Range));
     CHECK_FALSE(CheckTile(Hero, &Hero->Object, Range));
+}
+
+TEST_CASE("An automated cast without a target is aimed at the caster, not at the selection [gamelogic][skills]")
+{
+    SelectionFixture fixture;
+    constexpr float Range = 6.0f;
+    Hero->PositionX = Hero->PositionY = static_cast<int>(SelectionFixture::HeroTile);
+    fixture.Select(9.0f, true);
+
+    {
+        const SelfAimScope selfAim;
+        REQUIRE(CheckTarget(Hero, AT_SKILL_SWELL_LIFE, Range));
+        CHECK(TargetX == Hero->PositionX);
+        CHECK(TargetY == Hero->PositionY);
+        CHECK(Hero->TargetPosition[0] == Hero->Object.Position[0]);
+        CHECK(Hero->TargetPosition[1] == Hero->Object.Position[1]);
+
+        // The class attack code resolves the aim again; a nested scope must not end the outer one.
+        {
+            const SelfAimScope nested;
+        }
+        REQUIRE(CheckTarget(Hero, AT_SKILL_SWELL_LIFE, Range));
+        CHECK(TargetX == Hero->PositionX);
+    }
+
+    // A manual cast afterwards aims at the selection again.
+    REQUIRE(CheckTarget(Hero, AT_SKILL_SWELL_LIFE, Range));
+    CHECK(TargetX == Hero->PositionX + 9);
 }
 
 TEST_CASE("Auto-attack repeats a direction skill only while the character under the cursor can be attacked "
