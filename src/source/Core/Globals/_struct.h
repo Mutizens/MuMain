@@ -346,7 +346,7 @@ typedef struct
     WORD Defense;
     WORD MagicDefense;
     WORD WalkSpeed;
-    WORD LevelUpPoint;
+    int32_t LevelUpPoint;
     BYTE SkillNumber;
     BYTE SkillMasterNumber;
 
