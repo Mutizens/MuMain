@@ -22,6 +22,7 @@
 #include "Input/Selection.h"
 #include "Render/Effects/ZzzEffect.h"
 #include "World/MapInfra/MapManager.h"
+#include "Render/Drawing/WorldDrawLayers.h"
 #include "UI/Core/SceneUICoordinator.h"
 #include "UI/Core/WindowSystem.h"
 #include "GameLogic/Social/PartyManager.h"
@@ -703,6 +704,7 @@ static void RenderGameWorldPass(BYTE& byWaterMap, int width, int height)
         RenderEffects();
         RenderBlurs();
     }
+    Render::Drawing::DrawWorldLayers();
     BeginSprite();
 
     if (ShouldRenderLeaves())
