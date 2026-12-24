@@ -25,6 +25,7 @@
 #include "Engine/Object/ZzzInterface.h"
 #include "UI/Chat/ChatInput.h"
 #include "GameLogic/Combat/ClassAttack.h"
+#include "GameLogic/Combat/PlayerTargetRules.h"
 #include "GameLogic/Combat/SkillCast.h"
 #include "GameLogic/Combat/SkillAim.h"
 #include "GameLogic/Combat/SkillExecution.h"
@@ -555,6 +556,10 @@ bool CheckAttack_Fenrir(CHARACTER* c)
     {
         return true;
     }
+    else if (c != Hero && c->Object.Kind == KIND_PLAYER && GameLogic::Combat::IsPlayerTargetByRule(*c))
+    {
+        return true;
+    }
     else if (::IsStrifeMap(gMapManager.WorldActive) && c != Hero && c->m_byGensInfluence != Hero->m_byGensInfluence)
     {
         if (((wcscmp(GuildMark[Hero->GuildMarkIndex].GuildName, GuildMark[c->GuildMarkIndex].GuildName) == 0) ||
@@ -733,6 +738,10 @@ bool CheckAttack()
     }
 
     if (gMapManager.InChaosCastle() == true && c != Hero)
+    {
+        return true;
+    }
+    else if (c != Hero && c->Object.Kind == KIND_PLAYER && GameLogic::Combat::IsPlayerTargetByRule(*c))
     {
         return true;
     }
