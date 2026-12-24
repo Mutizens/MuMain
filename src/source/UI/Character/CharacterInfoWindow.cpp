@@ -1121,13 +1121,17 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         }
     }
 
+    // OpenMU's final defense is half of the base defense (agility, items, item and set options, Defense Increase);
+    // the pets, the skeleton ring and the shield master skills add to that half whole.
+    const int halfBaseDefense = (t_adjdef + maxdefense) / 2;
+
     int iChangeRingAddDefense = 0;
 
     pItemRingLeft = &CharacterMachine->Equipment[EQUIPMENT_RING_LEFT];
     pItemRingRight = &CharacterMachine->Equipment[EQUIPMENT_RING_RIGHT];
     if (pItemRingLeft->Type == ITEM_ELITE_TRANSFER_SKELETON_RING || pItemRingRight->Type == ITEM_ELITE_TRANSFER_SKELETON_RING)
     {
-        iChangeRingAddDefense = (t_adjdef + maxdefense) / 10;
+        iChangeRingAddDefense = halfBaseDefense / 10;
     }
 
     if (Hero->Helper.Type == MODEL_PET_PANDA)
@@ -1136,16 +1140,29 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
     if (Hero->Helper.Type == MODEL_PET_UNICORN)
         iChangeRingAddDefense += 50;
 
-    // Added after the ring's percentage and the full set's, which both read t_adjdef: in OpenMU neither scales the
-    // buffs' final defense.
+    // The Shield Strengthener and Shield Mastery master skills count while a shield is worn.
+    int shieldDefenseBonus = 0;
+    int shieldDefenseRateBonus = 0;
+    if (GameLogic::Items::IsShieldType(CharacterMachine->Equipment[EQUIPMENT_WEAPON_LEFT].Type))
+    {
+        shieldDefenseBonus = GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerGrandMaster) +
+                             GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerHighElf) +
+                             GetMasterSkillValueAsInt(AT_SKILL_ShieldStrengthenerLordEmperor);
+        shieldDefenseRateBonus = GetMasterSkillValueAsInt(AT_SKILL_ShieldMasteryGrandMaster) +
+                                 GetMasterSkillValueAsInt(AT_SKILL_ShieldMasteryHighElf) +
+                                 GetMasterSkillValueAsInt(AT_SKILL_ShieldMastery);
+    }
+
+    // The buffs' final defense is added whole: neither the halving nor the ring's or the full set's percentage applies
+    // to it.
     const int setDefenseBonus = (t_adjdef + iChangeRingAddDefense) / 10;
-    t_adjdef += buffBonuses.defense;
+    const int shownDefense = halfBaseDefense + iChangeRingAddDefense + shieldDefenseBonus + buffBonuses.defense;
 
     wchar_t strBlocking[256];
 
     const int defenseSuccessRate = GameLogic::Buffs::GetHeroDefenseRatePvm();
 
-    int nAdd_FulBlocking = 0;
+    int nAdd_FulBlocking = shieldDefenseRateBonus;
     // The server's value, which knows the caster, of every buff that raises it (Increase Block and its master skills'
     // buffs, buffs design B24) is OpenMU's flat defense rate (it adds it to DefenseRatePvm); a master skill's part of
     // it is a fraction of the defense rate (BuffAttributes.h rawPartTimes). Without it, the hero's own formula for the
@@ -1171,19 +1188,18 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         {
             if (nAdd_FulBlocking)
             {
-                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, t_adjdef + maxdefense + iChangeRingAddDefense,
-                    defenseSuccessRate, (defenseSuccessRate) / 10 + nAdd_FulBlocking);
+                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense, defenseSuccessRate,
+                            (defenseSuccessRate) / 10 + nAdd_FulBlocking);
             }
             else
             {
-                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, t_adjdef + maxdefense + iChangeRingAddDefense,
-                    defenseSuccessRate, (defenseSuccessRate) / 10);
+                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense, defenseSuccessRate,
+                            (defenseSuccessRate) / 10);
             }
         }
         else
         {
-            mu_swprintf(strBlocking, I18N::Game::DefenseDD, t_adjdef + maxdefense + iChangeRingAddDefense,
-                        setDefenseBonus);
+            mu_swprintf(strBlocking, I18N::Game::DefenseDD, shownDefense, setDefenseBonus);
         }
     }
     else
@@ -1192,16 +1208,17 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         {
             if (nAdd_FulBlocking)
             {
-                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, t_adjdef + maxdefense + iChangeRingAddDefense, defenseSuccessRate, nAdd_FulBlocking);
+                mu_swprintf(strBlocking, I18N::Game::DefenseRateDDD, shownDefense, defenseSuccessRate,
+                            nAdd_FulBlocking);
             }
             else
             {
-                mu_swprintf(strBlocking, I18N::Game::DefenseRateDD, t_adjdef + maxdefense + iChangeRingAddDefense, defenseSuccessRate);
+                mu_swprintf(strBlocking, I18N::Game::DefenseRateDD, shownDefense, defenseSuccessRate);
             }
         }
         else
         {
-            mu_swprintf(strBlocking, I18N::Game::DefenseD, t_adjdef + maxdefense + iChangeRingAddDefense);
+            mu_swprintf(strBlocking, I18N::Game::DefenseD, shownDefense);
         }
     }
 
@@ -1222,10 +1239,10 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
     }
     model.agiLines.push_back({ StringUtils::WideToNarrow(strBlocking), defenseSource });
 
-    WORD wAttackSpeed = CLASS_WIZARD == iBaseClass || CLASS_SUMMONER == iBaseClass
-        ? CharacterAttribute->MagicSpeed : CharacterAttribute->AttackSpeed;
-
-    mu_swprintf(strBlocking, I18N::Game::AttackSpeedD, wAttackSpeed);
+    // Both speeds, as the server sends them: the attack speed paces the weapon's attacks and skills, the magic speed
+    // the spells. One line, so the block keeps its three lines.
+    mu_swprintf(strBlocking, I18N::Game::AttackMagicSpeedDD, CharacterAttribute->AttackSpeed,
+                CharacterAttribute->MagicSpeed);
 
     const char* attackSpeedSource = "base";
     if (g_isCharacterBuff((&Hero->Object), eBuff_Hellowin1))
