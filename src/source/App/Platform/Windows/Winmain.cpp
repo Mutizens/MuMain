@@ -1651,9 +1651,14 @@ bool HandleClientEvent(SDL_Event& event)
     case SDL_EVENT_MOUSE_WHEEL:
         if (Core::Input::RouteToUi(event, g_sdlWindow))
         {
-            // SDL does not pre-correct flipped (natural) scrolling; invert.
-            MouseWheel = (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) ? -static_cast<int>(event.wheel.y)
-                                                                           : static_cast<int>(event.wheel.y);
+            // Whole ticks: a trackpad sends fractions of one, which SDL adds up in integer_y. A move short of a
+            // tick keeps the one still waiting to be read.
+            if (event.wheel.integer_y != 0)
+            {
+                // SDL does not pre-correct flipped (natural) scrolling; invert.
+                MouseWheel = (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) ? -event.wheel.integer_y
+                                                                               : event.wheel.integer_y;
+            }
         }
         break;
     case SDL_EVENT_WINDOW_RESIZED:
