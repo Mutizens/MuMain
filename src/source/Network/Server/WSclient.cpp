@@ -35,6 +35,7 @@
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "GameLogic/Monsters/MonsterPacks.h"
+#include "Engine/Object/AppearanceLayers.h"
 #include "Engine/Object/ZzzInterface.h"
 #include "UI/Chat/Whisper.h"
 #include "Core/Input/ImeInput.h"
@@ -2818,6 +2819,9 @@ void ReceiveChangePlayer(std::span<const BYTE> ReceiveBuffer)
     ChangeChaosCastleUnit(c);
 
     SetCharacterScale(c);
+
+    Engine::Characters::NotifyAppearanceItemChanged(
+        *c, {Data->ItemSlot, Data->ItemGroup, Data->ItemNumber, Data->ItemLevel});
 }
 
 void RegisterBuff(eBuffState buff, OBJECT* o, const int bufftime = 0);

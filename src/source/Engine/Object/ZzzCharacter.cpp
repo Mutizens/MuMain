@@ -84,6 +84,7 @@
 #include "Data/GameData/MonsterData/MonsterDatabase.h"
 #include "Data/GameData/MonsterData/MonsterModelDatabase.h"
 #include "Engine/Object/MonsterModelBody.h"
+#include "Engine/Object/AppearanceLayers.h"
 #include "GameLogic/Monsters/MonsterAttackPlay.h"
 #include "GameLogic/Monsters/MonsterSoundEvents.h"
 #include "GameLogic/Monsters/MonsterNames.h"
@@ -7018,7 +7019,8 @@ LinkPlacement PlaceLinkedPart(float x, float y, float z, const CHARACTER* c, BYT
         VectorAdd(c->Object.Position, placement.position, placement.origin);
         std::memcpy(placement.parent, bones[linkBone], sizeof(placement.parent));
         // A player's wings turn with its back and trail a turn (and sit straight on a Uniria or a Dinorant).
-        if (o->Type == MODEL_PLAYER && Type == c->Wing.Type && linkBone == c->Wing.LinkBone)
+        if (o->Type == MODEL_PLAYER && Type == Engine::Characters::DrawnWingModel(*c, c->Wing.Type) &&
+            linkBone == c->Wing.LinkBone)
         {
             Engine::Characters::PlaceWingsOnBack(c, linkBone, bones, placement.parent);
         }
@@ -13711,6 +13713,7 @@ void ReadEquipmentExtended(int Key, BYTE flags, BYTE* Equipment, CHARACTER* pCha
     if (!c->Change)
         ChangeChaosCastleUnit(c);
     SetCharacterScale(c);
+    Engine::Characters::NotifyAppearanceRead(*c, {Equipment, EQUIPMENT_LENGTH_EXTENDED});
 }
 
 extern int HeroIndex;
@@ -14120,7 +14123,10 @@ void PlanAttachments(CHARACTER* c)
         {
             PART_t* w = &c->Wing;
             if (w->Type != -1)
-                plan(0.f, 0.f, 15.f, w, w->Type, IsLinkedCape(w->Type), true, -1, w->PlaySpeed, o->Scale);
+            {
+                const int wingModel = Engine::Characters::DrawnWingModel(*c, w->Type);
+                plan(0.f, 0.f, 15.f, w, wingModel, IsLinkedCape(wingModel), true, -1, w->PlaySpeed, o->Scale);
+            }
             if (c->Helper.Type == MODEL_IMP)
             {
                 vec3_t at;
@@ -14209,7 +14215,8 @@ bool RenderCharacterBackItem(const CHARACTER* c, const OBJECT* o, bool bTranslat
             if (w->Type != -1)
             {
                 // Its bone is the one PrepareCarriedParts set.
-                RenderLinkObject(0.f, 0.f, 15.f, c, w, w->Type, w->Level, w->ExcellentFlags, IsLinkedCape(w->Type),
+                const int wingModel = Engine::Characters::DrawnWingModel(*c, w->Type);
+                RenderLinkObject(0.f, 0.f, 15.f, c, w, wingModel, w->Level, w->ExcellentFlags, IsLinkedCape(wingModel),
                                  bTranslate);
             }
 
