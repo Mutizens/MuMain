@@ -59,4 +59,48 @@ int DrawnWingModel(const CHARACTER& character, int model)
     }
     return model;
 }
+
+MountLook DrawnMountLook(const CHARACTER& character, int model)
+{
+    MountLook look{.model = model};
+    for (const auto& [id, layer] : Layers())
+    {
+        if (layer.mountLook != nullptr)
+            layer.mountLook(character, look);
+    }
+    return look;
+}
+
+float DrawnRiderLift(const CHARACTER& character)
+{
+    float lift = 0.f;
+    for (const auto& [id, layer] : Layers())
+    {
+        if (layer.riderLift != nullptr)
+            lift += layer.riderLift(character);
+    }
+    return lift;
+}
+
+float DrawnRiderSpeed(const CHARACTER& character, float speed)
+{
+    for (const auto& [id, layer] : Layers())
+    {
+        if (layer.riderSpeed != nullptr)
+            speed = layer.riderSpeed(character, speed);
+    }
+    return speed;
+}
+
+const wchar_t* DrawnMountName(const CHARACTER& character)
+{
+    for (const auto& [id, layer] : Layers())
+    {
+        if (layer.mountName == nullptr)
+            continue;
+        if (const wchar_t* name = layer.mountName(character); name != nullptr)
+            return name;
+    }
+    return nullptr;
+}
 } // namespace Engine::Characters

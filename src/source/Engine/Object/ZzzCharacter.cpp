@@ -6330,6 +6330,7 @@ float CharacterMoveSpeed(CHARACTER* c)
                     Speed = 19;
                 else
                     Speed = 17;
+                Speed = Engine::Characters::DrawnRiderSpeed(*c, Speed);
             }
         }
         else if (c->Helper.Type == MODEL_DARK_HORSE_ITEM && !c->SafeZone && !isholyitem)

@@ -17,6 +17,7 @@
 #include "UI/RmlBridge/RmlDocumentVisibility.h"
 #include "UI/RmlBridge/RmlTheme.h"
 #include "Render/Text/CUIRenderText.h"
+#include "Engine/Object/AppearanceLayers.h"
 #include "Engine/Object/ZzzInventory.h"
 
 #include <RmlUi/Core/ElementDocument.h>
@@ -49,6 +50,11 @@ bool HasHelperLifeFrame()
 template <size_t N>
 void HelperLifeFrameName(wchar_t (&szText)[N])
 {
+    if (const wchar_t* name = Engine::Characters::DrawnMountName(*Hero); name != nullptr)
+    {
+        wcsncpy_s(szText, name, _TRUNCATE);
+        return;
+    }
     switch (Hero->Helper.Type)
     {
     case MODEL_HELPER:

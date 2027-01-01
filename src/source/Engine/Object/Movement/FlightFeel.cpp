@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Engine/Object/Movement/FlightFeel.h"
 
+#include "Engine/Object/AppearanceLayers.h"
 #include "Engine/Object/EnhancedMovement.h"
 #include "Engine/Object/Movement/FrameTime.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
@@ -66,9 +67,11 @@ void UpdateFlightFeel(CHARACTER* c)
     const bool enhancedMovement = EnhancedMovementEnabled();
     const bool flying = enhancedMovement && IsFlyingOrHovering(o);
     const bool riding = enhancedMovement && !flying && IsRiding(c);
-    if (!flying && !riding && c->Motion.FlightBank == 0.f && c->Motion.FlightHover == 0.f &&
-        c->Motion.FlightHoverApplied == 0.f && c->Motion.FlightPivotShift[0] == 0.f &&
-        c->Motion.FlightPivotShift[1] == 0.f)
+    // A mount look's rider sits at the look's saddle (with or without the enhanced movement).
+    const float riderLift = IsRiding(c) ? DrawnRiderLift(*c) : 0.f;
+    if (!flying && !riding && riderLift == 0.f && c->Motion.RiderLift == 0.f && c->Motion.FlightBank == 0.f &&
+        c->Motion.FlightHover == 0.f && c->Motion.FlightHoverApplied == 0.f &&
+        c->Motion.FlightPivotShift[0] == 0.f && c->Motion.FlightPivotShift[1] == 0.f)
     {
         return;
     }
@@ -122,7 +125,8 @@ void UpdateFlightFeel(CHARACTER* c)
     const float cycle = static_cast<float>(WorldTime) * 0.001f * FlightHoverCyclesPerSecond + phase;
     const float rise = 1.f - std::fabs(2.f * (cycle - std::floor(cycle)) - 1.f); // 0 to 1 and back, linearly
     const float eased = rise * rise * rise * (rise * (rise * 6.f - 15.f) + 10.f);
-    const float height = c->Motion.FlightHover * FlightHoverHeight * eased;
+    const float height = c->Motion.FlightHover * FlightHoverHeight * eased + riderLift;
+    c->Motion.RiderLift = riderLift;
     o->Position[2] += height - c->Motion.FlightHoverApplied;
     c->Motion.FlightHoverApplied = height;
 }

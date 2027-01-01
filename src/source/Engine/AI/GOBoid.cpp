@@ -33,6 +33,9 @@
 #include "Engine/Object/Movement/HeroLook.h"
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/EnhancedMovement.h"
+#include "Engine/Object/AppearanceLayers.h"
+#include "Render/Items/LookDrawing.h"
+#include "Render/Monsters/MonsterLooks.h"
 #include "Engine/Object/Movement/FrameTime.h"
 #include "Render/Renderer/MuRenderer.h"
 
@@ -847,13 +850,89 @@ void CullMounts()
     }
 }
 
+namespace
+{
+// While it lives, the mount is the model its rider's appearance layers give it (AppearanceLayer::mountLook), with
+// that look's render style and effect on its object as a monster's looks are: the drawing and the update then take
+// the look's way. The mount's own type and looks come back after, for the game's rules.
+class MountLookScope
+{
+public:
+    explicit MountLookScope(OBJECT& o)
+        : o_(o), type_(o.Type), renderStyle_(o.RenderStyleLook), effect_(o.EffectLook), height_(o.Position[2])
+    {
+        const CHARACTER* rider = o.Owner != nullptr ? CharacterOfObject(o.Owner) : nullptr;
+        if (rider == nullptr)
+            return;
+        // The mount stands where its rider does, whose height may hold a lift that is the rider's alone.
+        o.Position[2] -= rider->Motion.RiderLift;
+        const Engine::Characters::MountLook look = Engine::Characters::DrawnMountLook(*rider, o.Type);
+        if (look.model == o.Type || look.model < 0 || look.model >= MAX_MODELS || Models[look.model].NumMeshs <= 0)
+            return;
+        o.Type = look.model;
+        o.RenderStyleLook = Render::Monsters::Looks::IdOf(look.renderStyle);
+        o.EffectLook = Render::Monsters::Looks::IdOf(look.effect);
+        active_ = true;
+    }
+    ~MountLookScope()
+    {
+        o_.Type = type_;
+        o_.RenderStyleLook = renderStyle_;
+        o_.EffectLook = effect_;
+        o_.Position[2] = height_;
+    }
+    MountLookScope(const MountLookScope&) = delete;
+    MountLookScope& operator=(const MountLookScope&) = delete;
+
+    [[nodiscard]] bool Active() const { return active_; }
+
+private:
+    OBJECT& o_;
+    int type_;
+    unsigned short renderStyle_;
+    unsigned short effect_;
+    float height_;
+    bool active_ = false;
+};
+
+// The things on bones of a mount look's effect, from the mount's pose in this update.
+void SpawnMountLookEffect(OBJECT* o)
+{
+    const Data::Looks::LookDefinition* effect = Render::Monsters::Looks::EffectOf(*o);
+    if (effect == nullptr)
+        return;
+    // The catalogue's numbers of the effect's things, found again when the looks change.
+    static const Data::Looks::LookDefinition* resolved = nullptr;
+    static Render::Items::Looks::BoneThingTypes types;
+    if (resolved != effect)
+    {
+        types = Render::Items::Looks::ResolveBoneThingTypes(*effect);
+        resolved = effect;
+    }
+    BMD* b = &Models[o->Type];
+    Render::Items::Looks::SpawnItemEffect(*effect, types, b, o, Engine::Object::Pose::World(o, b));
+}
+} // namespace
+
 bool RenderMount(const OBJECT* o, bool bForceRender)
 {
     // A forced mount (a preview's) draws wherever it stands, at the scale its owner gave it.
     if (!o->Live || (!bForceRender && !o->Visible) || !IsMountDrawn(o))
         return TRUE;
 
+    // The mounts are in Mounts, which is not const: the look is put on the object only while it draws.
+    const MountLookScope look(const_cast<OBJECT&>(*o));
     RenderObject(o, false, 0, g_isCharacterBuff(o->Owner, eBuff_Cloaking));
+    // A look's mount casts its shadow as the mounts do in their own drawing (the Fenrir's, Draw_RenderObject), in
+    // the same places: the look's model is drawn the common way, which has none.
+    // A mount that is not seen (a Fenrir's rider in a safe zone: its alpha is 0) has no shadow either.
+    if (look.Active() && o->Alpha > 0.f && !g_isCharacterBuff(o->Owner, eBuff_Cloaking) &&
+        gMapManager.WorldActive != WD_10HEAVEN &&
+        !gMapManager.InHellas() && !g_Direction.m_CKanturu.IsMayaScene())
+    {
+        EnableAlphaTest();
+        Models[o->Type].RenderBodyShadow();
+    }
     return TRUE;
 }
 
@@ -903,7 +982,14 @@ void UpdateDrawnMountEffects(OBJECT* o)
     // A cloaked rider's mount draws only as a faint outline (Draw_RenderObject's cloaked outline), with no effects.
     if (g_isCharacterBuff(o->Owner, eBuff_Cloaking))
         return;
+    const MountLookScope look(*o);
     PlaceObjectModel(o, &Models[o->Type]);
+    if (look.Active())
+    {
+        // A look's mount has the look's effect in place of its own type's.
+        SpawnMountLookEffect(o);
+        return;
+    }
     UpdateRenderObjectEffects(o);
 }
 
