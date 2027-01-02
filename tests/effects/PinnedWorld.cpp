@@ -5,6 +5,8 @@
 #include "EffectTestData.h"
 
 #include "Core/Platform/IPlatformAudio.h"
+#include "GameLogic/Monsters/MonsterModelTimers.h"
+#include "GameLogic/Monsters/UnknownMonsters.h"
 #include "GameLogic/Skills/SkillEffectMgr.h"
 #include "Render/Effects/EffectClock.h"
 #include "Render/Effects/ZzzEffect.h"
@@ -24,33 +26,40 @@ std::uint64_t s_unnamedDrawKeys = 0;
 struct KeyPlace
 {
     const void* begin;
-    std::size_t bytes;
+    std::size_t count;   // elements
+    std::size_t element; // bytes of one
 };
 
-// A draw's key as the place it is in and its byte there, the same in every process.
+// A draw's key as the place it is in, the element there and its byte in the element: the same in every process, and
+// the same when a member is added after the keyed one.
 std::uint64_t DrawKeyPlace(const void* key)
 {
     World& world = GetWorld();
     const std::array<KeyPlace, 12> places{{
-        {Effects, sizeof(OBJECT) * MAX_EFFECTS},
-        {g_SkillEffects.GetEffect(0), sizeof(OBJECT) * MAX_SKILL_EFFECTS},
-        {Sprites, sizeof(OBJECT) * MAX_SPRITES},
-        {Joints, sizeof(JOINT) * MAX_JOINTS},
-        {Particles, sizeof(PARTICLE) * MAX_PARTICLES},
-        {Leaves, sizeof(PARTICLE) * MAX_LEAVES},
-        {Points, sizeof(PARTICLE) * MAX_POINTS},
-        {Boids, sizeof(OBJECT) * MAX_BOIDS},
-        {Fishs, sizeof(OBJECT) * MAX_FISHS},
-        {world.characters.get(), sizeof(CHARACTER) * (MAX_CHARACTERS_CLIENT + 1)},
-        {&world.patternObject, sizeof(OBJECT)},
-        {&world.ownerJoint, sizeof(JOINT)},
+        {Effects, MAX_EFFECTS, sizeof(OBJECT)},
+        {g_SkillEffects.GetEffect(0), MAX_SKILL_EFFECTS, sizeof(OBJECT)},
+        {Sprites, MAX_SPRITES, sizeof(OBJECT)},
+        {Joints, MAX_JOINTS, sizeof(JOINT)},
+        {Particles, MAX_PARTICLES, sizeof(PARTICLE)},
+        {Leaves, MAX_LEAVES, sizeof(PARTICLE)},
+        {Points, MAX_POINTS, sizeof(PARTICLE)},
+        {Boids, MAX_BOIDS, sizeof(OBJECT)},
+        {Fishs, MAX_FISHS, sizeof(OBJECT)},
+        {world.characters.get(), MAX_CHARACTERS_CLIENT + 1, sizeof(CHARACTER)},
+        {&world.patternObject, 1, sizeof(OBJECT)},
+        {&world.ownerJoint, 1, sizeof(JOINT)},
     }};
     const auto at = reinterpret_cast<std::uintptr_t>(key);
     for (std::size_t place = 0; place < places.size(); ++place)
     {
         const auto begin = reinterpret_cast<std::uintptr_t>(places[place].begin);
-        if (at >= begin && at - begin < places[place].bytes)
-            return (static_cast<std::uint64_t>(place + 1) << 32) | (at - begin);
+        const std::size_t element = places[place].element;
+        if (at >= begin && at - begin < places[place].count * element)
+        {
+            const std::uint64_t index = (at - begin) / element;
+            const std::uint64_t byte = (at - begin) % element;
+            return (static_cast<std::uint64_t>(place + 1) << 48) | (index << 20) | byte;
+        }
     }
     ++s_unnamedDrawKeys;
     return at;
@@ -127,11 +136,25 @@ World::~World()
     }
 }
 
+void World::ShareModel(int slot, BMD& owner)
+{
+    BMD& model = models[slot];
+    if (model.Actions == actions.get())
+        model.Actions = nullptr; // not the model's to free
+    if (model.Bones == bones.get())
+        model.Bones = nullptr;
+    model.ShareFrom(owner);
+    // The bones the game's code gives the owner's slot (SetUpPlayerModel), which sharing leaves to each slot.
+    model.BoneHead = owner.BoneHead;
+    std::copy(std::begin(owner.BoneFoot), std::end(owner.BoneFoot), std::begin(model.BoneFoot));
+}
+
 void World::ResetModels()
 {
-    // The bones a model animates into: an empty model animates nothing, so code that reads them after would read what
-    // an earlier recording left.
-    std::memset(BoneTransform, 0, sizeof(BoneTransform));
+    // The bones a model animates into, as the program starts them: an empty model animates nothing, so code that reads
+    // them after would read what an earlier recording left, and the next Animation would take the slots past an
+    // earlier model's bones for identity.
+    ResetBoneTransform();
     for (int i = 0; i < MAX_MODELS; ++i)
     {
         BMD& model = models[i];
@@ -197,13 +220,25 @@ PinnedGlobals::PinnedGlobals(float frameFactor, mu::IPlatformAudio* audio)
     FPS_ANIMATION_FACTOR = frameFactor;
     WorldTime = PinnedWorldTime;
     Render::Effects::Clock::Set([] { return PinnedEffectClock; });
+    // The game's other clocks on the same one: the monsters' model timers (their timed sounds), the unknown monsters'
+    // glow, marks and messages. On the wall clock, a recording depended on when and how fast the machine ran it. (The
+    // buffs' clock is the buff system's, which the recordings have none of.)
+    GameLogic::Monsters::ModelTimers::SetClock([] { return PinnedEffectClock; });
+    GameLogic::Monsters::Unknown::SetClock([] { return PinnedEffectClock; });
+    // The draws' frames from the start, so a draw's random values don't depend on how many frames ran before.
+    Random::SeedDrawFrame(0);
+    // Nothing drawn before: the LODs an earlier recording drew last would hold this one's.
+    ForgetObjectDraws();
     SceneFlag = MAIN_SCENE;
     gMapManager.WorldActive = PinnedMap;
     CharactersClient = world.characters.get();
     Hero = world.Hero();
     Models = world.models.get();
-    // Zeroed as the game starts it (Winmain's memset).
+    // Zeroed and unequipped as the game starts it (Winmain's memset, then CHARACTER_MACHINE::Init): a zeroed slot would
+    // be item 0, a sword, in every slot.
     std::memset(static_cast<void*>(world.machine.get()), 0, sizeof(CHARACTER_MACHINE));
+    for (ITEM& item : world.machine->Equipment)
+        item.Type = -1;
     CharacterMachine = world.machine.get();
     CharacterAttribute = &CharacterMachine->Character;
     g_MapProcess = world.mapProcess;
@@ -214,6 +249,8 @@ PinnedGlobals::~PinnedGlobals()
     FPS_ANIMATION_FACTOR = m_frameFactor;
     WorldTime = m_worldTime;
     Render::Effects::Clock::Set(nullptr);
+    GameLogic::Monsters::ModelTimers::SetClock(nullptr);
+    GameLogic::Monsters::Unknown::SetClock(nullptr);
     SceneFlag = m_scene;
     gMapManager.WorldActive = m_world;
     Hero = m_hero;

@@ -1238,10 +1238,10 @@ shiny subType 1 owner hero scale 1 frameFactor 1 pattern A	6364545610712298743
 shiny subType 1 owner hero scale 1 frameFactor 1 pattern B	8220717791986252451
 shiny subType 1 owner hero scale 1 frameFactor 0.5 pattern A	8258872668770903789
 shiny subType 1 owner hero scale 1 frameFactor 0.5 pattern B	2081659142003329359
-shiny subType 2 owner hero scale 1 frameFactor 1 pattern A	13283364162649646381
-shiny subType 2 owner hero scale 1 frameFactor 1 pattern B	3907029664465626055
-shiny subType 2 owner hero scale 1 frameFactor 0.5 pattern A	16919688761022949996
-shiny subType 2 owner hero scale 1 frameFactor 0.5 pattern B	10209745538562853115
+shiny subType 2 owner hero scale 1 frameFactor 1 pattern A	2515174000322125504
+shiny subType 2 owner hero scale 1 frameFactor 1 pattern B	11702166229699829821
+shiny subType 2 owner hero scale 1 frameFactor 0.5 pattern A	3682129781607180978
+shiny subType 2 owner hero scale 1 frameFactor 0.5 pattern B	18234686843637456512
 shiny subType 3 owner hero scale 1 frameFactor 1 pattern A	14983050752016716007
 shiny subType 3 owner hero scale 1 frameFactor 1 pattern B	3947976742075183953
 shiny subType 3 owner hero scale 1 frameFactor 0.5 pattern A	13199788189047904648

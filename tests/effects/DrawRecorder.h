@@ -2,6 +2,7 @@
 
 #include "EffectRecorder.h"
 
+#include <functional>
 #include <string>
 
 // What the effect passes draw in a frame, as the effect drawer, the model drawer and the renderer receive it: the draw
@@ -16,5 +17,9 @@ namespace DrawRecorder
 //
 // While it draws, every model slot has meshes that hold nothing, so a model reaches the model drawer as a loaded one
 // would; the drawers and the renderer only record, so nothing is drawn.
-void DrawFrame(EffectRecorder::Record* record, const std::string& prefix);
+//
+// `drawCharacters` (when set) draws the characters where the main scene does, between the effect shadows and the joints
+// (RenderCharactersClient for a cast recording); their model draws are recorded with the rest.
+void DrawFrame(EffectRecorder::Record* record, const std::string& prefix,
+               const std::function<void()>& drawCharacters = {});
 } // namespace DrawRecorder

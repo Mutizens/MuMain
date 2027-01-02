@@ -7,7 +7,9 @@
 #include "Render/Models/ModelDraw.h"
 #include "Render/Models/ZzzBMD.h"
 #include "Render/Renderer/MuRenderer.h"
+#include "Render/Sprites/GlobalBitmap.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
+#include "Scenes/SceneManager.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -50,6 +52,10 @@ public:
     Line& operator()(const char* name, bool value)
     {
         return Field(name, value ? "true" : "false");
+    }
+    Line& operator()(const char* name, const std::string& value)
+    {
+        return Field(name, value);
     }
     Line& operator()(const char* name, const float* values, int count)
     {
@@ -95,6 +101,16 @@ private:
         return *this;
     }
 };
+
+// A texture by its BITMAP_* number, or by its file when it has a number the textures took in the order they loaded
+// (from BITMAP_NONAMED_TEXTURES_BEGIN on): that number depends on what loaded before, not on the draw.
+std::string TextureName(std::int64_t texture)
+{
+    if (texture < BITMAP_NONAMED_TEXTURES_BEGIN)
+        return std::to_string(texture);
+    const BITMAP_t* bitmap = Bitmaps.FindTexture(static_cast<GLuint>(texture));
+    return bitmap == nullptr ? std::to_string(texture) : mu_narrow_path(bitmap->FileName);
+}
 
 const char* NameOf(Blend blend)
 {
@@ -158,7 +174,7 @@ std::string Describe(const EffectState& state)
 {
     std::string text = std::string(" blend=") + NameOf(state.blend) + " depthTest=" + NameOf(state.depthTest) +
                        " depthMask=" + NameOf(state.depthMask) + " additiveTexture=" + NameOf(state.additiveTexture);
-    text += " stateTexture=" + std::to_string(state.texture);
+    text += " stateTexture=" + TextureName(state.texture);
     return text;
 }
 
@@ -192,7 +208,7 @@ public:
     void DrawSprite(const SpriteDraw& draw) override
     {
         m_draws.Add(
-            Line("sprite")("texture", draw.texture)("position", draw.position, 3)("width", draw.width)(
+            Line("sprite")("texture", TextureName(draw.texture))("position", draw.position, 3)("width", draw.width)(
                 "height", draw.height)("light", draw.light, 3)("rotation", draw.rotation)("u", draw.u)("v", draw.v)(
                 "uWidth", draw.uWidth)("vHeight", draw.vHeight)("bloomExcluded", draw.bloomExcluded)
                 .Take() +
@@ -201,13 +217,13 @@ public:
 
     void DrawQuads(const QuadsDraw& draw) override
     {
-        m_draws.Add(Line("quads")("texture", static_cast<int>(draw.texture))("triangles", draw.triangles).Take() +
+        m_draws.Add(Line("quads")("texture", TextureName(draw.texture))("triangles", draw.triangles).Take() +
                     Describe(draw.vertices));
     }
 
     void DrawDecal(const DecalDraw& draw) override
     {
-        m_draws.Add(Line("decal")("texture", draw.texture)("x", draw.x)("y", draw.y)("sizeX", draw.sizeX)(
+        m_draws.Add(Line("decal")("texture", TextureName(draw.texture))("x", draw.x)("y", draw.y)("sizeX", draw.sizeX)(
                         "sizeY", draw.sizeY)("light", draw.light, 3)("rotation", draw.rotation)("alpha", draw.alpha)(
                         "height", draw.height)("water", draw.water)
                         .Take());
@@ -215,7 +231,7 @@ public:
 
     void DrawCircle(const CircleDraw& draw) override
     {
-        m_draws.Add(Line("circle")("texture", draw.texture)("position", draw.position, 3)(
+        m_draws.Add(Line("circle")("texture", TextureName(draw.texture))("position", draw.position, 3)(
                         "scaleBottom", draw.scaleBottom)("scaleTop", draw.scaleTop)("height", draw.height)(
                         "rotation", draw.rotation)("lightTop", draw.lightTop)("textureV", draw.textureV)
                         .Take());
@@ -242,7 +258,7 @@ public:
         Line line("mesh");
         line("model", ModelOf(draw.model))("mesh", draw.mesh)("flags", draw.flags)("alpha", draw.alpha)(
             "blendMesh", draw.blendMesh)("blendMeshAlpha", draw.blendMeshAlpha)("blendMeshU", draw.blendMeshU)(
-            "blendMeshV", draw.blendMeshV)("texture", draw.texture)("light", draw.bodyLight, 3)(
+            "blendMeshV", draw.blendMeshV)("texture", TextureName(draw.texture))("light", draw.bodyLight, 3)(
             "origin", draw.bodyOrigin, 3)("scale", draw.bodyScale)("lightEnable", draw.lightEnable)(
             "hideSkin", draw.hideSkin)("streamMesh", static_cast<int>(draw.streamMesh))("lod", draw.lod);
         Skin(line, draw.model, draw.skin);
@@ -279,6 +295,13 @@ private:
             line("bones", 0);
             return;
         }
+        // A model without actions (a stand-in for one the recording did not load) is not posed: BMD::Animation leaves
+        // its bones as the buffer held them, which depends on what was drawn before.
+        if (model->NumActions <= 0)
+        {
+            line("bones", std::string("unposed"));
+            return;
+        }
         const int count = model->NumBones;
         line("bones", count).Digest("boneMatrices", &skin.bones[0][0][0], static_cast<std::size_t>(count) * 12);
     }
@@ -292,8 +315,7 @@ public:
 
     void RenderQuad2D(std::span<const mu::Vertex2D> vertices, std::uint32_t texture) override
     {
-        m_draws.Add("renderer.quad2D texture=" + std::to_string(texture) +
-                    " vertices=" + std::to_string(vertices.size()));
+        m_draws.Add("renderer.quad2D texture=" + TextureName(texture) + " vertices=" + std::to_string(vertices.size()));
     }
     void RenderTriangles(std::span<const mu::Vertex3D> vertices, std::uint32_t texture) override
     {
@@ -335,7 +357,7 @@ private:
 
     void Primitive(const char* name, std::span<const mu::Vertex3D> vertices, std::uint32_t texture)
     {
-        m_draws.Add(std::string("renderer.") + name + " texture=" + std::to_string(texture) + Describe(vertices));
+        m_draws.Add(std::string("renderer.") + name + " texture=" + TextureName(texture) + Describe(vertices));
     }
 };
 
@@ -427,8 +449,10 @@ private:
 };
 } // namespace
 
-void DrawFrame(Record* record, const std::string& prefix)
+void DrawFrame(Record* record, const std::string& prefix, const std::function<void()>& drawCharacters)
 {
+    // As the game's frame: the update has run, so the draws record into a new frame.
+    BeginFrameDraws();
     Draws draws;
     RecordingEffectDrawer effects(draws);
     RecordingModelDrawer models(draws, Models);
@@ -441,6 +465,8 @@ void DrawFrame(Record* record, const std::string& prefix)
 
     CullEffects();
     RenderEffectShadows();
+    if (drawCharacters)
+        drawCharacters();
     RenderJoints();
     RenderEffects();
     RenderBlurs();

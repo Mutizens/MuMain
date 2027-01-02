@@ -285,9 +285,47 @@ Moving a type or a cue must not change what the player sees
 - **Draw recordings:** every draw description the effect and model drawers receive, frame by frame, over a type's or
   a cue's whole life. What the player sees, independent of where the effect lives, so they prove a move into
   systems.
+- **Cast recordings** (`tests/effects/test_skill_casts.cpp`): every skill a class casts (`Skills.json`; passive
+  master tree nodes are never cast), cast with that class's weapon (for a weapon's skill, one that has it) at the
+  monster, or on the caster itself for a buff or a friendly skill. A third player casts it through the server's
+  packets (0x19 and 0x1E); the hero casts it as its skill key does (`ExecuteSkill`), its requests going to a stand-in
+  network library (`FakeNetwork`) whose server echoes them the frame after, so the hero's own path (its checks, its
+  walk, what it sends) is recorded too. At frame factor 1 each cast is recorded again at a second attack and magic
+  speed (150), which the actions play faster at. Each frame records the draws (the
+  caster's meshes with them), what changed on the caster and its target, and the sounds. Once the caster stands
+  again, the server's 0x07 ends the buffs the cast gave, as it does when their time is up, so the looks that last
+  as long as a buff end too. The cast is over when the caster stands again (in its stance before the packet, or one
+  the game stands it in: `StandsOnFoot`) and nothing lives beyond the most its standing looks keep alive (counted
+  over 100 frames of standing before the packet, in a pass of its own: a dragon's smoke or a boss's fire comes and
+  goes). A caster left in an action its model has no keys for never stands again (the game doesn't advance it), so
+  the recording says it is frozen and ends. A cast that is not over after a minute of game time is recorded as
+  truncated, with what kept it alive. They prove a skill's look moving into systems and cues whole, including the parts the
+  per-type recordings don't reach: the action, the spawn order and the bones that place what spawns. The caster is
+  the shipped player model and class bodies (`CastData`), standing in the stance its weapon gives; the world is the
+  recorders' pinned one with the shipped start-up tables (items, buffs, skills, sounds and their
+  events, so a swing sounds as it does in game), the main scene's windows the skill code reads, and the monster
+  marked a monster as the game marks it. The baselines are written in one run and checked in parts, so a cast
+  records the same whatever was cast before it: each starts from the bone palette as the program starts it
+  (`ResetBoneTransform`) and the player's action speeds as opened.
+- **Monster cast recordings** (`tests/effects/test_monster_casts.cpp`): every monster and trap in the monster data,
+  made as the server's 0x13 makes it (`CreateMonster`, its model the one its entry names on its first map), attacks
+  a Dark Knight hero: its normal attack (0x18), each of its monster skills (0x69), and each of its skills as magic
+  and as area magic (0x19 and 0x1E). Recorded as the cast recordings are, at frame factor 1 and 0.5, with the
+  monster as the caster and the hero as the target; the server map is the monster's map while it plays, so the
+  map's own monster code runs.
 
 The recorders play the shipped systems as the game does (`EffectTestData::LoadShippedSystems`): a type that plays a
 system is recorded through the system's draws for as long as the system plays.
+
+A recorded frame runs as the game's does: the updates, then the draws begin a new frame (`BeginFrameDraws`, as the
+scene calls it), so the bones the draws borrow come back, a sprite that lives on draws again and the draws' random
+values change. Every recording starts the same: world time, the effect clock, the monsters' model-timer clock and
+the unknown monsters' clock pinned, the draws' frames counted from 0, and nothing drawn before (`ForgetObjectDraws`),
+so no LOD of the recording before holds. A sound is named by its `SOUND_*` number, or by its file when the number was
+given to the file (a monster model's sounds); a texture likewise by its `BITMAP_*` number, or by its file from
+`BITMAP_NONAMED_TEXTURES_BEGIN` on (a model's textures). Those numbers follow the order the process loaded files, so
+a part run would record others than the whole run. A model without actions (a stand-in for one the recording did not
+load) is recorded as `bones=unposed`: `BMD::Animation` does not pose it, so its bones are what the draws before left.
 
 A move keeps its recordings unchanged wherever that costs nothing extra. Where matching would need a concept that
 only copies the old code's internals (the order of random rolls, float evaluation order), the move accepts the

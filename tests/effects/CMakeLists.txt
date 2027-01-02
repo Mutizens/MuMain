@@ -14,6 +14,40 @@ mu_add_test(
 mu_add_test_objects(NAME mu_test_effect_data SOURCES EffectTestData.cpp LINK_LIBS mu_test_main MuClient)
 target_compile_definitions(mu_test_effect_data PRIVATE MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data")
 
+# The recorders (EffectRecorder, DrawRecorder, the pinned world, the cast data, the stand-in network library and the
+# baseline files), compiled once for the recorder tests. The stand-in library's senders are listed from the generated
+# packet bindings at build time, so a sender the bindings add is stood in with its own signature.
+set(MU_SILENT_EXPORTS "${CMAKE_CURRENT_BINARY_DIR}/generated/SilentExports.g.inc")
+set(MU_PACKET_BINDINGS
+    ${CMAKE_SOURCE_DIR}/src/source/Dotnet/PacketBindings_ChatServer.h
+    ${CMAKE_SOURCE_DIR}/src/source/Dotnet/PacketBindings_ConnectServer.h
+    ${CMAKE_SOURCE_DIR}/src/source/Dotnet/PacketBindings_ClientToServer.h
+)
+add_custom_command(
+    OUTPUT "${MU_SILENT_EXPORTS}"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/gen_silent_exports.py" "${MU_SILENT_EXPORTS}"
+            ${MU_PACKET_BINDINGS}
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/gen_silent_exports.py" ${MU_PACKET_BINDINGS}
+    COMMENT "Listing the packet senders for the recorders' stand-in network library"
+    VERBATIM
+)
+mu_add_test_objects(
+    NAME mu_test_effect_recorder
+    SOURCES
+        CastData.cpp
+        DrawRecorder.cpp
+        EffectRecorder.cpp
+        FakeNetwork.cpp
+        LifetimeBaseline.cpp
+        PinnedWorld.cpp
+        "${MU_SILENT_EXPORTS}"
+    LINK_LIBS
+        mu_test_main
+        MuClient
+        mu_test_effect_data
+)
+target_include_directories(mu_test_effect_recorder PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
 # Creates effects through CreateEffect and records what changes: the effect
 # recorder of the effect catalogue (D40). A binary of its own, because the
 # recorder takes over the effect pools, the registry and the hero; the effect
@@ -21,14 +55,12 @@ target_compile_definitions(mu_test_effect_data PRIVATE MU_TEST_DATA_DIR="${CMAKE
 mu_add_test(
     NAME test_effect_creation
     SOURCES
-        DrawRecorder.cpp
-        EffectRecorder.cpp
-        PinnedWorld.cpp
         test_effect_creation.cpp
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS
         MuClient
         mu_test_effect_data
+        mu_test_effect_recorder
 )
 target_compile_definitions(test_effect_creation PRIVATE
     MU_EFFECT_CREATION_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/baseline/EffectCreation.txt"
@@ -41,15 +73,12 @@ mu_add_test(
     NAME test_particle_lifetime
     TIMEOUT ${MU_EFFECT_RECORDING_TIMEOUT_SECONDS}
     SOURCES
-        DrawRecorder.cpp
-        EffectRecorder.cpp
-        PinnedWorld.cpp
-        LifetimeBaseline.cpp
         test_particle_lifetime.cpp
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS
         MuClient
         mu_test_effect_data
+        mu_test_effect_recorder
 )
 target_compile_definitions(test_particle_lifetime PRIVATE
     MU_PARTICLE_LIFETIME_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/baseline/ParticleLifetime.txt"
@@ -86,21 +115,59 @@ mu_add_test(
     NAME test_effect_lifetime
     TIMEOUT ${MU_EFFECT_RECORDING_TIMEOUT_SECONDS}
     SOURCES
-        DrawRecorder.cpp
-        EffectRecorder.cpp
         FrameRateComparison.cpp
-        PinnedWorld.cpp
-        LifetimeBaseline.cpp
         test_effect_lifetime.cpp
         ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
     LINK_LIBS
         MuClient
         mu_test_effect_data
+        mu_test_effect_recorder
 )
 target_compile_definitions(test_effect_lifetime PRIVATE
     MU_EFFECT_LIFETIME_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/baseline/EffectLifetime.txt"
     MU_EFFECT_DRAWS_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/baseline/EffectDraws.txt"
     MU_EFFECT_FRAME_RATE_LIST="${CMAKE_CURRENT_SOURCE_DIR}/baseline/EffectFrameRate.txt"
+)
+
+# Skill casts recorded whole (docs/effect-system.md, cast recordings): the server's packet for another player's
+# skill or the hero's own press and its requests, the caster's action and everything the cast draws, frame by frame,
+# in the recorders' pinned world with the shipped player, body and weapon models. A binary of its own, as
+# test_effect_lifetime.
+mu_add_test(
+    NAME test_skill_casts
+    TIMEOUT ${MU_EFFECT_RECORDING_TIMEOUT_SECONDS}
+    SOURCES
+        test_skill_casts.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+        mu_test_effect_data
+        mu_test_effect_recorder
+)
+target_compile_definitions(test_skill_casts PRIVATE
+    MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data"
+    MU_SKILL_CAST_DRAWS_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/baseline/SkillCastDraws.txt"
+    MU_SKILL_CAST_STATE_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/baseline/SkillCasts.txt"
+)
+
+# Monster attacks and skills recorded whole, as the skill casts (docs/effect-system.md, cast recordings): the server's
+# packet for a monster's attack or skill on the hero, the monster's action and everything it draws, frame by frame, with
+# the shipped monster models and data. A binary of its own: the monster data loads with it.
+mu_add_test(
+    NAME test_monster_casts
+    TIMEOUT ${MU_EFFECT_RECORDING_TIMEOUT_SECONDS}
+    SOURCES
+        test_monster_casts.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS
+        MuClient
+        mu_test_effect_data
+        mu_test_effect_recorder
+)
+target_compile_definitions(test_monster_casts PRIVATE
+    MU_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/src/bin/Data"
+    MU_MONSTER_CAST_DRAWS_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/baseline/MonsterCastDraws.txt"
+    MU_MONSTER_CAST_STATE_BASELINE="${CMAKE_CURRENT_SOURCE_DIR}/baseline/MonsterCasts.txt"
 )
 
 # Effect systems (docs/effect-system.md): reading their files (units, values, parameters, extends, overrides) and

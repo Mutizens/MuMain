@@ -1,9 +1,10 @@
 """Puts the lifetime lines a platform's test run printed into that platform's file of a lifetime baseline.
 
-test_particle_lifetime and test_effect_lifetime print "<baseline> baseline line: <description>\t<digest>" for each
-recording whose digest differs from what they expected (LifetimeBaseline.h), <baseline> being ParticleLifetime,
-EffectLifetime, or the draws baselines ParticleDraws and EffectDraws. Run on the log of such a run (a CI log as `gh run view <run> --job <job> --log-failed` saves it, or the
-test's own output):
+The recorders print "<baseline> baseline line: <description>\t<digest>" for each recording whose digest differs from
+what they expected (LifetimeBaseline.h): test_particle_lifetime and test_effect_lifetime for ParticleLifetime,
+EffectLifetime and their draws baselines ParticleDraws and EffectDraws, test_skill_casts for SkillCasts and
+SkillCastDraws, test_monster_casts for MonsterCasts and MonsterCastDraws. Run on the log of such a run (a CI log as
+`gh run view <run> --job <job> --log-failed` saves it, or the test's own output):
 
     python tests/effects/baseline/collect_lifetime_overrides.py <log> ParticleLifetime linux
     python tests/effects/baseline/collect_lifetime_overrides.py <log> EffectLifetime macos
@@ -15,7 +16,16 @@ keeping the others.
 import pathlib
 import sys
 
-BASELINES = ("ParticleLifetime", "EffectLifetime", "ParticleDraws", "EffectDraws")
+BASELINES = (
+    "ParticleLifetime",
+    "EffectLifetime",
+    "ParticleDraws",
+    "EffectDraws",
+    "SkillCasts",
+    "SkillCastDraws",
+    "MonsterCasts",
+    "MonsterCastDraws",
+)
 PLATFORMS = ("linux", "macos")
 
 

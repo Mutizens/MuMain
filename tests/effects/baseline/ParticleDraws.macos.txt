@@ -85,10 +85,6 @@ pinLight subType 1 owner hero scale 1 frameFactor 0.5 pattern A	1834956562690312
 pinLight subType 1 owner hero scale 1 frameFactor 0.5 pattern B	12505268744979680286
 pinLight subType 1 owner hero scale 1 frameFactor 1 pattern A	5381415754242305974
 pinLight subType 1 owner hero scale 1 frameFactor 1 pattern B	14009569590238027428
-shiny subType 2 owner hero scale 1 frameFactor 0.5 pattern A	12853099055523928546
-shiny subType 2 owner hero scale 1 frameFactor 0.5 pattern B	17438999637359265637
-shiny subType 2 owner hero scale 1 frameFactor 1 pattern A	10027073835499822289
-shiny subType 2 owner hero scale 1 frameFactor 1 pattern B	11807117966735805715
 shiny subType 9 owner hero scale 1 frameFactor 0.5 pattern A	16918393634483331496
 shiny subType 9 owner hero scale 1 frameFactor 0.5 pattern B	935309197754241434
 shiny subType 9 owner hero scale 1 frameFactor 1 pattern A	11107690227923419811

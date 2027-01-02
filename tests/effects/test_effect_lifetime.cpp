@@ -2,6 +2,7 @@
 
 #include "doctest.h"
 
+#include "DrawRecorder.h"
 #include "EffectRecorder.h"
 #include "EffectTestData.h"
 #include "FrameRateComparison.h"
@@ -11,6 +12,7 @@
 #include "Core/Globals/_enum.h"
 #include "Data/GameData/EffectData/EffectKind.h"
 #include "Data/GameData/EffectData/EffectTypeCatalogue.h"
+#include "Engine/Object/CharacterAttachments.h"
 
 #include <algorithm>
 #include <array>
@@ -415,6 +417,20 @@ TEST_CASE("An effect lifetime gives the same record when it is repeated [effects
     CHECK(first == second);
     INFO(ToText(Compare(firstDraws, secondDraws)));
     CHECK(firstDraws == secondDraws);
+}
+
+// A recorded frame begins its draws as the game's frame does: the bones a draw borrows from the frame come back for the
+// next frame's draws, where a frame that never began kept borrowing new ones (the recorders grew without end).
+TEST_CASE("A recorded frame's draws reuse the bones the frame before borrowed [effects][lifetime]")
+{
+    EffectTestData::BuildShippedRegistry();
+    const PinnedWorld::PinnedGlobals pinned(1.f, nullptr);
+    float (*first)[3][4] = nullptr;
+    float (*second)[3][4] = nullptr;
+    DrawRecorder::DrawFrame(nullptr, {}, [&] { first = Engine::Object::Attachments::DrawBones(); });
+    DrawRecorder::DrawFrame(nullptr, {}, [&] { second = Engine::Object::Attachments::DrawBones(); });
+    CHECK(first != nullptr);
+    CHECK(second == first);
 }
 
 TEST_CASE("Each frame of an effect lifetime records what the effect passes drew [effects][lifetime]")

@@ -150,6 +150,96 @@ constexpr int OwnerLeavesAfter = 100;
 // moves, as in the game (DrawRecorder::DrawFrame); `draws` (when not null) gets what it drew.
 Record RecordEffectLifetime(const EffectCall& call, const Conditions& conditions, Record* draws = nullptr);
 
+// How the server tells the client about another player's skill: 0x19 (ReceiveMagic) at a target, or 0x1E
+// (ReceiveMagicContinue) at a tile, which area skills send.
+enum class CastPacket
+{
+    Magic,
+    Area,
+};
+
+// Who a cast is aimed at: the pinned world's monster, or the caster itself (a buff or a friendly skill, which the
+// server sends with the caster as its target when the player casts it on itself).
+enum class CastTarget
+{
+    Monster,
+    Caster,
+};
+
+// Who casts: another player, whose cast the server's packet starts, or the hero, whose cast the player's press starts
+// (GameLogic::Combat::ExecuteSkill, as Attack does for the skill key) and whose requests the server echoes back.
+enum class CastCaster
+{
+    OtherPlayer,
+    Hero,
+};
+
+// One skill a player casts (docs/effect-system.md, cast recordings): a player of `casterClass` holding `weapons` casts
+// `skill` at `target`, or at the target's tile; another player's cast arrives as `packet`, the hero sends its own.
+struct CastCall
+{
+    int skill = 0;
+    CLASS_TYPE casterClass = CLASS_KNIGHT;
+    // Item types (Data::Items::MakeItemType) in the right and the left hand; -1 is an empty hand.
+    std::array<int, 2> weapons{-1, -1};
+    CastPacket packet = CastPacket::Magic;
+    CastTarget target = CastTarget::Monster;
+    CastCaster caster = CastCaster::OtherPlayer;
+    // The hero's attack and magic speed (CHARACTER_ATTRIBUTE): the game plays every player's attack and skill actions
+    // at the hero's speeds (SetAttackSpeed), another player's cast too.
+    int attackSpeed = 0;
+};
+
+// The reference frames a cast recording moves at most, a minute of game time: the longest look a cast leaves (Dark
+// Lord's Critical Damage flare, 1038 frames) fits; a cast still playing then is recorded as truncated.
+constexpr int CastFrameLimit = 1500;
+
+// Starts the cast (another player's packet through its handler; the hero's press, whose requests the server's echo
+// answers the frame after they are sent, "frame <n>: sent.<i>"), then runs the main scene's frame (the characters'
+// move, then the points, effects, joints, particles and pointers, then the character and object effects; drawn with the
+// characters between the effect shadows and the joints). Once the caster stands again, the server's 0x07 ends the buffs
+// the cast gave ("server.buffEnded.<caster|monster>"). The cast is over when nothing lives beyond what lived while the
+// caster stood before the packet (its equipment's looks); the recording runs FramesAfterDeath more, at most
+// CastFrameLimit reference frames, after which it ends with "truncated" and what kept it alive ("alive.*"). The
+// caster's skeleton, body and weapons are the shipped files, and the start-up tables the shipped ones (CastData), so
+// what it spawns at its bones is where the game spawns it. Each frame records what changed on the caster and the
+// monster, the sounds and the terrain light, paths starting with "cast: " or "frame <n>: "; `draws` (when not null)
+// gets what each frame drew, the characters' meshes with it.
+Record RecordCast(const CastCall& call, const Conditions& conditions, Record* draws = nullptr);
+// "skill <number> " and the call's class, weapons, packet or "hero", "on self" when aimed at the caster, speed when not
+// 0 and conditions.
+std::string Describe(const CastCall& call, const Conditions& conditions);
+
+// How the server has a monster act on the hero: its normal attack (0x18, AT_ATTACK1), a monster skill (0x69) or a
+// player skill it casts (0x19 at the hero, 0x1E at the hero's tile).
+enum class MonsterPacket
+{
+    Attack,
+    MonsterSkill,
+    Magic,
+    Area,
+};
+
+struct MonsterCastCall
+{
+    // The monster's number in the monster data.
+    int monster = 0;
+    // The server map and stage it acts on, which pick its model, setup and attacks there (the game's map load sets
+    // them).
+    int map = 0;
+    int stage = 0;
+    MonsterPacket packet = MonsterPacket::Attack;
+    // The monster skill or the player skill; unused by an attack.
+    int skill = 0;
+};
+
+// A monster's attack or skill on the hero, recorded as RecordCast records a player's: the pinned monster made the
+// monster as the server's 0x13 makes it (CreateMonster on the map the call names) and the hero a standing Dark Knight
+// with the recordings' Kris, recorded as "hero". The monster's model, sounds and effect types are the shipped ones.
+Record RecordMonsterCast(const MonsterCastCall& call, const Conditions& conditions, Record* draws = nullptr);
+// "monster <number> map <map>", the stage when not 0, "attack" or the packet and skill, and the conditions.
+std::string Describe(const MonsterCastCall& call, const Conditions& conditions);
+
 std::vector<Difference> Compare(const Record& expected, const Record& actual);
 std::optional<std::string> Find(const Record& record, std::string_view path);
 

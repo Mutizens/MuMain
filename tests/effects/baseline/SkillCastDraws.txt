@@ -1,0 +1,2028 @@
+# What each skill cast draws (tests/effects/test_skill_casts.cpp): one line per cast, its description, a tab,
+# then the digest of every draw of every frame, the caster's meshes with them (EffectRecorder::RecordCast).
+# MU_EFFECT_RECORDER_WRITE=1 writes it anew from the current code.
+skill 1 class 0 weapons 5/0 - magic factor 1	11875992069455705773
+skill 1 class 0 weapons 5/0 - magic speed 150 factor 1	7141257178187509014
+skill 1 class 0 weapons 5/0 - magic factor 0.5	4579036262744609554
+skill 1 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 1 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 1 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 1 class 0 weapons 5/0 - hero factor 1	11018114768827035770
+skill 1 class 0 weapons 5/0 - hero speed 150 factor 1	9226761508695090557
+skill 1 class 0 weapons 5/0 - hero factor 0.5	15061095481841976814
+skill 2 class 0 weapons 5/0 - magic factor 1	9623642955370976479
+skill 2 class 0 weapons 5/0 - magic speed 150 factor 1	2741404064633765732
+skill 2 class 0 weapons 5/0 - magic factor 0.5	12545799038523907449
+skill 2 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 2 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 2 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 2 class 0 weapons 5/0 - hero factor 1	9168802353323321272
+skill 2 class 0 weapons 5/0 - hero speed 150 factor 1	15900535723390188539
+skill 2 class 0 weapons 5/0 - hero factor 0.5	15130885001205813476
+skill 3 class 0 weapons 5/0 - magic factor 1	7050870352372757896
+skill 3 class 0 weapons 5/0 - magic speed 150 factor 1	5924409372557212532
+skill 3 class 0 weapons 5/0 - magic factor 0.5	13236775807842410869
+skill 3 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 3 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 3 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 3 class 0 weapons 5/0 - hero factor 1	15406615576031452762
+skill 3 class 0 weapons 5/0 - hero speed 150 factor 1	16869715430285785687
+skill 3 class 0 weapons 5/0 - hero factor 0.5	3507038399546853267
+skill 4 class 0 weapons 5/0 - magic factor 1	10638654253023766514
+skill 4 class 0 weapons 5/0 - magic speed 150 factor 1	537079624425740693
+skill 4 class 0 weapons 5/0 - magic factor 0.5	6353696202643272962
+skill 4 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 4 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 4 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 4 class 0 weapons 5/0 - hero factor 1	15421192061463274823
+skill 4 class 0 weapons 5/0 - hero speed 150 factor 1	2841441153282442512
+skill 4 class 0 weapons 5/0 - hero factor 0.5	16545929779969463786
+skill 5 class 0 weapons 5/0 - magic factor 1	9334739338252669723
+skill 5 class 0 weapons 5/0 - magic speed 150 factor 1	15151501752752573406
+skill 5 class 0 weapons 5/0 - magic factor 0.5	6933366745420637278
+skill 5 class 0 weapons 5/0 - area factor 1	16586073050816842602
+skill 5 class 0 weapons 5/0 - area speed 150 factor 1	4449050114276565127
+skill 5 class 0 weapons 5/0 - area factor 0.5	16689484950628748508
+skill 5 class 0 weapons 5/0 - hero factor 1	10634900940694307155
+skill 5 class 0 weapons 5/0 - hero speed 150 factor 1	14989957270549032747
+skill 5 class 0 weapons 5/0 - hero factor 0.5	10861927820920809005
+skill 6 class 0 weapons 5/0 - magic factor 1	225508895621985012
+skill 6 class 0 weapons 5/0 - magic speed 150 factor 1	15502592047995055507
+skill 6 class 0 weapons 5/0 - magic factor 0.5	2118223942297213198
+skill 6 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 6 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 6 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 6 class 0 weapons 5/0 - hero factor 1	2648194913850153418
+skill 6 class 0 weapons 5/0 - hero speed 150 factor 1	2648194913850153418
+skill 6 class 0 weapons 5/0 - hero factor 0.5	15610314064827319481
+skill 7 class 0 weapons 5/0 - magic factor 1	1055308119448691405
+skill 7 class 0 weapons 5/0 - magic speed 150 factor 1	17075685477648359152
+skill 7 class 0 weapons 5/0 - magic factor 0.5	11116806889297967967
+skill 7 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 7 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 7 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 7 class 0 weapons 5/0 - hero factor 1	3753921601572070876
+skill 7 class 0 weapons 5/0 - hero speed 150 factor 1	322956618536738952
+skill 7 class 0 weapons 5/0 - hero factor 0.5	12682891211258144061
+skill 8 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 8 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 8 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 8 class 0 weapons 5/0 - area factor 1	16339125165959970247
+skill 8 class 0 weapons 5/0 - area speed 150 factor 1	14209747634976899898
+skill 8 class 0 weapons 5/0 - area factor 0.5	5309603141404678525
+skill 8 class 0 weapons 5/0 - hero factor 1	10634900940694307155
+skill 8 class 0 weapons 5/0 - hero speed 150 factor 1	14989957270549032747
+skill 8 class 0 weapons 5/0 - hero factor 0.5	10861927820920809005
+skill 9 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 9 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 9 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 9 class 0 weapons 5/0 - area factor 1	12067797725891355027
+skill 9 class 0 weapons 5/0 - area speed 150 factor 1	7319537953628377449
+skill 9 class 0 weapons 5/0 - area factor 0.5	3764969241313275658
+skill 9 class 0 weapons 5/0 - hero factor 1	10634900940694307155
+skill 9 class 0 weapons 5/0 - hero speed 150 factor 1	14989957270549032747
+skill 9 class 0 weapons 5/0 - hero factor 0.5	10861927820920809005
+skill 10 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 10 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 10 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 10 class 0 weapons 5/0 - area factor 1	8536902598339339761
+skill 10 class 0 weapons 5/0 - area speed 150 factor 1	1494852388048397472
+skill 10 class 0 weapons 5/0 - area factor 0.5	16006996972456268645
+skill 10 class 0 weapons 5/0 - hero factor 1	9352769335899780736
+skill 10 class 0 weapons 5/0 - hero speed 150 factor 1	8173529979642126639
+skill 10 class 0 weapons 5/0 - hero factor 0.5	1803296204998313518
+skill 11 class 0 weapons 5/0 - magic factor 1	10026737603314553652
+skill 11 class 0 weapons 5/0 - magic speed 150 factor 1	11650808676920194109
+skill 11 class 0 weapons 5/0 - magic factor 0.5	17665685120571094022
+skill 11 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 11 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 11 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 11 class 0 weapons 5/0 - hero factor 1	13994847109312648298
+skill 11 class 0 weapons 5/0 - hero speed 150 factor 1	878388872049992795
+skill 11 class 0 weapons 5/0 - hero factor 0.5	2766870291441877311
+skill 12 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 12 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 12 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 12 class 0 weapons 5/0 - area factor 1	8532268041286862941
+skill 12 class 0 weapons 5/0 - area speed 150 factor 1	7894185414379996486
+skill 12 class 0 weapons 5/0 - area factor 0.5	866645782925144685
+skill 12 class 0 weapons 5/0 - hero factor 1	9993946183943268534
+skill 12 class 0 weapons 5/0 - hero speed 150 factor 1	16660696374139808033
+skill 12 class 0 weapons 5/0 - hero factor 0.5	8417170667426130179
+skill 13 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 13 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 13 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 13 class 0 weapons 5/0 - area factor 1	10913066859610777885
+skill 13 class 0 weapons 5/0 - area speed 150 factor 1	6789586660365917060
+skill 13 class 0 weapons 5/0 - area factor 0.5	18207558941731197693
+skill 13 class 0 weapons 5/0 - hero factor 1	10634900940694307155
+skill 13 class 0 weapons 5/0 - hero speed 150 factor 1	14989957270549032747
+skill 13 class 0 weapons 5/0 - hero factor 0.5	10861927820920809005
+skill 14 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 14 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 14 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 14 class 0 weapons 5/0 - area factor 1	12710273645389577109
+skill 14 class 0 weapons 5/0 - area speed 150 factor 1	17003142320704439939
+skill 14 class 0 weapons 5/0 - area factor 0.5	16248007430155139160
+skill 14 class 0 weapons 5/0 - hero factor 1	12181737918147251590
+skill 14 class 0 weapons 5/0 - hero speed 150 factor 1	1452148939377334472
+skill 14 class 0 weapons 5/0 - hero factor 0.5	10382115983858888188
+skill 15 class 7 weapons 5/0 - magic factor 1	17075258549197565682
+skill 15 class 7 weapons 5/0 - magic speed 150 factor 1	18109445969389948926
+skill 15 class 7 weapons 5/0 - magic factor 0.5	11189515512786024151
+skill 15 class 7 weapons 5/0 - area factor 1	15060311372881335836
+skill 15 class 7 weapons 5/0 - area speed 150 factor 1	10987865166760876352
+skill 15 class 7 weapons 5/0 - area factor 0.5	2508302888774047142
+skill 15 class 7 weapons 5/0 - hero factor 1	16645789485206418918
+skill 15 class 7 weapons 5/0 - hero speed 150 factor 1	16645789485206418918
+skill 15 class 7 weapons 5/0 - hero factor 0.5	67849772299405733
+skill 16 class 0 weapons 5/0 - magic on self factor 1	9712196137327372729
+skill 16 class 0 weapons 5/0 - magic on self speed 150 factor 1	6537159035885443894
+skill 16 class 0 weapons 5/0 - magic on self factor 0.5	5029374148122851095
+skill 16 class 0 weapons 5/0 - area on self factor 1	13690691711369128147
+skill 16 class 0 weapons 5/0 - area on self speed 150 factor 1	11996137576019267241
+skill 16 class 0 weapons 5/0 - area on self factor 0.5	12756488106930367400
+skill 16 class 0 weapons 5/0 - hero on self factor 1	13771154283504679869
+skill 16 class 0 weapons 5/0 - hero on self speed 150 factor 1	14007068873597069481
+skill 16 class 0 weapons 5/0 - hero on self factor 0.5	9644383009005436581
+skill 17 class 0 weapons 5/0 - magic factor 1	9803072309712670385
+skill 17 class 0 weapons 5/0 - magic speed 150 factor 1	10692965810121217029
+skill 17 class 0 weapons 5/0 - magic factor 0.5	258674566302189433
+skill 17 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 17 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 17 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 17 class 0 weapons 5/0 - hero factor 1	15409981655585415233
+skill 17 class 0 weapons 5/0 - hero speed 150 factor 1	10745358196052954811
+skill 17 class 0 weapons 5/0 - hero factor 0.5	4528015181642308940
+skill 18 class 1 weapons 0/0 6/4 magic factor 1	16883286276992906300
+skill 18 class 1 weapons 0/0 6/4 magic speed 150 factor 1	16883286276992906300
+skill 18 class 1 weapons 0/0 6/4 magic factor 0.5	2472587553509697657
+skill 18 class 1 weapons 0/0 6/4 area factor 1	14644107497275713927
+skill 18 class 1 weapons 0/0 6/4 area speed 150 factor 1	12816247745760481299
+skill 18 class 1 weapons 0/0 6/4 area factor 0.5	13994595202875364194
+skill 18 class 1 weapons 0/0 6/4 hero factor 1	5867687039771866914
+skill 18 class 1 weapons 0/0 6/4 hero speed 150 factor 1	5867687039771866914
+skill 18 class 1 weapons 0/0 6/4 hero factor 0.5	2822593338755847175
+skill 19 class 1 weapons 0/12 - magic factor 1	12924365480953345309
+skill 19 class 1 weapons 0/12 - magic speed 150 factor 1	11199746732671772541
+skill 19 class 1 weapons 0/12 - magic factor 0.5	10621451272609229276
+skill 19 class 1 weapons 0/12 - area factor 1	6957432942175247477
+skill 19 class 1 weapons 0/12 - area speed 150 factor 1	2550322133082026443
+skill 19 class 1 weapons 0/12 - area factor 0.5	6737334041426555732
+skill 19 class 1 weapons 0/12 - hero factor 1	508117514343392900
+skill 19 class 1 weapons 0/12 - hero speed 150 factor 1	11597498569294378640
+skill 19 class 1 weapons 0/12 - hero factor 0.5	14461985691950153005
+skill 20 class 1 weapons 0/3 - magic factor 1	14980183880604988195
+skill 20 class 1 weapons 0/3 - magic speed 150 factor 1	10685734535572714638
+skill 20 class 1 weapons 0/3 - magic factor 0.5	7768607121307647559
+skill 20 class 1 weapons 0/3 - area factor 1	13837643381665383000
+skill 20 class 1 weapons 0/3 - area speed 150 factor 1	7723304983680149635
+skill 20 class 1 weapons 0/3 - area factor 0.5	12564228541285072044
+skill 20 class 1 weapons 0/3 - hero factor 1	6575335754712210826
+skill 20 class 1 weapons 0/3 - hero speed 150 factor 1	13206478596553698936
+skill 20 class 1 weapons 0/3 - hero factor 0.5	15872506967291749928
+skill 21 class 1 weapons 0/4 - magic factor 1	17248147436508406108
+skill 21 class 1 weapons 0/4 - magic speed 150 factor 1	15961976371958019299
+skill 21 class 1 weapons 0/4 - magic factor 0.5	16186356072322980921
+skill 21 class 1 weapons 0/4 - area factor 1	2084483184718543389
+skill 21 class 1 weapons 0/4 - area speed 150 factor 1	13965744360357180734
+skill 21 class 1 weapons 0/4 - area factor 0.5	12599685597408330511
+skill 21 class 1 weapons 0/4 - hero factor 1	5750033159891887949
+skill 21 class 1 weapons 0/4 - hero speed 150 factor 1	10352239404368054757
+skill 21 class 1 weapons 0/4 - hero factor 0.5	3617552680830731989
+skill 22 class 1 weapons 0/5 - magic factor 1	18099988103841677040
+skill 22 class 1 weapons 0/5 - magic speed 150 factor 1	16242692234449715991
+skill 22 class 1 weapons 0/5 - magic factor 0.5	1101600454697697117
+skill 22 class 1 weapons 0/5 - area factor 1	1636182025901321280
+skill 22 class 1 weapons 0/5 - area speed 150 factor 1	9383113909656468071
+skill 22 class 1 weapons 0/5 - area factor 0.5	7701563515938007509
+skill 22 class 1 weapons 0/5 - hero factor 1	10653416711141810623
+skill 22 class 1 weapons 0/5 - hero speed 150 factor 1	2030247075229004902
+skill 22 class 1 weapons 0/5 - hero factor 0.5	16180892871542150733
+skill 23 class 1 weapons 0/15 - magic factor 1	6735221082922432401
+skill 23 class 1 weapons 0/15 - magic speed 150 factor 1	2921891673583788431
+skill 23 class 1 weapons 0/15 - magic factor 0.5	17183995315909188459
+skill 23 class 1 weapons 0/15 - area factor 1	2253659303664088917
+skill 23 class 1 weapons 0/15 - area speed 150 factor 1	3195163731330409805
+skill 23 class 1 weapons 0/15 - area factor 0.5	1097902478664348450
+skill 23 class 1 weapons 0/15 - hero factor 1	10941024568820947267
+skill 23 class 1 weapons 0/15 - hero speed 150 factor 1	3330841732266970784
+skill 23 class 1 weapons 0/15 - hero factor 0.5	11592879442178488180
+skill 24 class 2 weapons 4/15 4/0 magic factor 1	9104075498919521417
+skill 24 class 2 weapons 4/15 4/0 magic speed 150 factor 1	16043661446837738027
+skill 24 class 2 weapons 4/15 4/0 magic factor 0.5	4825860821596353964
+skill 24 class 2 weapons 4/15 4/0 area factor 1	3948951117260391612
+skill 24 class 2 weapons 4/15 4/0 area speed 150 factor 1	6483714041251515603
+skill 24 class 2 weapons 4/15 4/0 area factor 0.5	5191773461071344029
+skill 24 class 2 weapons 4/15 4/0 hero factor 1	12507117147654495086
+skill 24 class 2 weapons 4/15 4/0 hero speed 150 factor 1	3459864648999254327
+skill 24 class 2 weapons 4/15 4/0 hero factor 0.5	4950164063057901892
+skill 26 class 2 weapons 4/15 4/0 magic on self factor 1	17649939175138191484
+skill 26 class 2 weapons 4/15 4/0 magic on self speed 150 factor 1	6437343748346995694
+skill 26 class 2 weapons 4/15 4/0 magic on self factor 0.5	6692468696554092916
+skill 26 class 2 weapons 4/15 4/0 area on self factor 1	4806452656875508055
+skill 26 class 2 weapons 4/15 4/0 area on self speed 150 factor 1	3078280991173338776
+skill 26 class 2 weapons 4/15 4/0 area on self factor 0.5	1371611289258075619
+skill 26 class 2 weapons 4/15 4/0 hero on self factor 1	14593818222913207048
+skill 26 class 2 weapons 4/15 4/0 hero on self speed 150 factor 1	3415385499269599018
+skill 26 class 2 weapons 4/15 4/0 hero on self factor 0.5	8940796320256935435
+skill 27 class 2 weapons 4/15 4/0 magic on self factor 1	5421935811619666966
+skill 27 class 2 weapons 4/15 4/0 magic on self speed 150 factor 1	5511353541015730552
+skill 27 class 2 weapons 4/15 4/0 magic on self factor 0.5	8702951843367342875
+skill 27 class 2 weapons 4/15 4/0 area on self factor 1	4806452656875508055
+skill 27 class 2 weapons 4/15 4/0 area on self speed 150 factor 1	3078280991173338776
+skill 27 class 2 weapons 4/15 4/0 area on self factor 0.5	1371611289258075619
+skill 27 class 2 weapons 4/15 4/0 hero on self factor 1	15469645324798193915
+skill 27 class 2 weapons 4/15 4/0 hero on self speed 150 factor 1	1974648306899178412
+skill 27 class 2 weapons 4/15 4/0 hero on self factor 0.5	10974414123866320138
+skill 28 class 2 weapons 4/15 4/0 magic on self factor 1	17957446616033935841
+skill 28 class 2 weapons 4/15 4/0 magic on self speed 150 factor 1	9035414698048531686
+skill 28 class 2 weapons 4/15 4/0 magic on self factor 0.5	11510004127094310673
+skill 28 class 2 weapons 4/15 4/0 area on self factor 1	4806452656875508055
+skill 28 class 2 weapons 4/15 4/0 area on self speed 150 factor 1	3078280991173338776
+skill 28 class 2 weapons 4/15 4/0 area on self factor 0.5	1371611289258075619
+skill 28 class 2 weapons 4/15 4/0 hero on self factor 1	11563769864708701825
+skill 28 class 2 weapons 4/15 4/0 hero on self speed 150 factor 1	2944304360031401133
+skill 28 class 2 weapons 4/15 4/0 hero on self factor 0.5	9728685204121141499
+skill 30 class 2 weapons 4/15 4/0 magic factor 1	13498428621661431221
+skill 30 class 2 weapons 4/15 4/0 magic speed 150 factor 1	3971876803167953030
+skill 30 class 2 weapons 4/15 4/0 magic factor 0.5	14647519550021895327
+skill 30 class 2 weapons 4/15 4/0 area factor 1	4367900458733034639
+skill 30 class 2 weapons 4/15 4/0 area speed 150 factor 1	14785062602368031086
+skill 30 class 2 weapons 4/15 4/0 area factor 0.5	17548846699890013163
+skill 30 class 2 weapons 4/15 4/0 hero factor 1	14340638854180963306
+skill 30 class 2 weapons 4/15 4/0 hero speed 150 factor 1	5452353441495381839
+skill 30 class 2 weapons 4/15 4/0 hero factor 0.5	13047323288565004151
+skill 31 class 2 weapons 4/15 4/0 magic factor 1	13498428621661431221
+skill 31 class 2 weapons 4/15 4/0 magic speed 150 factor 1	3971876803167953030
+skill 31 class 2 weapons 4/15 4/0 magic factor 0.5	14647519550021895327
+skill 31 class 2 weapons 4/15 4/0 area factor 1	4367900458733034639
+skill 31 class 2 weapons 4/15 4/0 area speed 150 factor 1	14785062602368031086
+skill 31 class 2 weapons 4/15 4/0 area factor 0.5	17548846699890013163
+skill 31 class 2 weapons 4/15 4/0 hero factor 1	14340638854180963306
+skill 31 class 2 weapons 4/15 4/0 hero speed 150 factor 1	5452353441495381839
+skill 31 class 2 weapons 4/15 4/0 hero factor 0.5	13047323288565004151
+skill 32 class 2 weapons 4/15 4/0 magic factor 1	13498428621661431221
+skill 32 class 2 weapons 4/15 4/0 magic speed 150 factor 1	3971876803167953030
+skill 32 class 2 weapons 4/15 4/0 magic factor 0.5	14647519550021895327
+skill 32 class 2 weapons 4/15 4/0 area factor 1	4367900458733034639
+skill 32 class 2 weapons 4/15 4/0 area speed 150 factor 1	14785062602368031086
+skill 32 class 2 weapons 4/15 4/0 area factor 0.5	17548846699890013163
+skill 32 class 2 weapons 4/15 4/0 hero factor 1	14340638854180963306
+skill 32 class 2 weapons 4/15 4/0 hero speed 150 factor 1	5452353441495381839
+skill 32 class 2 weapons 4/15 4/0 hero factor 0.5	13047323288565004151
+skill 33 class 2 weapons 4/15 4/0 magic factor 1	13498428621661431221
+skill 33 class 2 weapons 4/15 4/0 magic speed 150 factor 1	3971876803167953030
+skill 33 class 2 weapons 4/15 4/0 magic factor 0.5	14647519550021895327
+skill 33 class 2 weapons 4/15 4/0 area factor 1	4367900458733034639
+skill 33 class 2 weapons 4/15 4/0 area speed 150 factor 1	14785062602368031086
+skill 33 class 2 weapons 4/15 4/0 area factor 0.5	17548846699890013163
+skill 33 class 2 weapons 4/15 4/0 hero factor 1	14340638854180963306
+skill 33 class 2 weapons 4/15 4/0 hero speed 150 factor 1	5452353441495381839
+skill 33 class 2 weapons 4/15 4/0 hero factor 0.5	13047323288565004151
+skill 34 class 2 weapons 4/15 4/0 magic factor 1	13498428621661431221
+skill 34 class 2 weapons 4/15 4/0 magic speed 150 factor 1	3971876803167953030
+skill 34 class 2 weapons 4/15 4/0 magic factor 0.5	14647519550021895327
+skill 34 class 2 weapons 4/15 4/0 area factor 1	4367900458733034639
+skill 34 class 2 weapons 4/15 4/0 area speed 150 factor 1	14785062602368031086
+skill 34 class 2 weapons 4/15 4/0 area factor 0.5	17548846699890013163
+skill 34 class 2 weapons 4/15 4/0 hero factor 1	14340638854180963306
+skill 34 class 2 weapons 4/15 4/0 hero speed 150 factor 1	5452353441495381839
+skill 34 class 2 weapons 4/15 4/0 hero factor 0.5	13047323288565004151
+skill 35 class 2 weapons 4/15 4/0 magic factor 1	13498428621661431221
+skill 35 class 2 weapons 4/15 4/0 magic speed 150 factor 1	3971876803167953030
+skill 35 class 2 weapons 4/15 4/0 magic factor 0.5	14647519550021895327
+skill 35 class 2 weapons 4/15 4/0 area factor 1	4367900458733034639
+skill 35 class 2 weapons 4/15 4/0 area speed 150 factor 1	14785062602368031086
+skill 35 class 2 weapons 4/15 4/0 area factor 0.5	17548846699890013163
+skill 35 class 2 weapons 4/15 4/0 hero factor 1	14340638854180963306
+skill 35 class 2 weapons 4/15 4/0 hero speed 150 factor 1	5452353441495381839
+skill 35 class 2 weapons 4/15 4/0 hero factor 0.5	13047323288565004151
+skill 36 class 2 weapons 4/15 4/0 magic factor 1	13498428621661431221
+skill 36 class 2 weapons 4/15 4/0 magic speed 150 factor 1	3971876803167953030
+skill 36 class 2 weapons 4/15 4/0 magic factor 0.5	14647519550021895327
+skill 36 class 2 weapons 4/15 4/0 area factor 1	4367900458733034639
+skill 36 class 2 weapons 4/15 4/0 area speed 150 factor 1	14785062602368031086
+skill 36 class 2 weapons 4/15 4/0 area factor 0.5	17548846699890013163
+skill 36 class 2 weapons 4/15 4/0 hero factor 1	14340638854180963306
+skill 36 class 2 weapons 4/15 4/0 hero speed 150 factor 1	5452353441495381839
+skill 36 class 2 weapons 4/15 4/0 hero factor 0.5	13047323288565004151
+skill 38 class 7 weapons 5/0 - magic factor 1	13004535379110560673
+skill 38 class 7 weapons 5/0 - magic speed 150 factor 1	13004535379110560673
+skill 38 class 7 weapons 5/0 - magic factor 0.5	2399817384417453688
+skill 38 class 7 weapons 5/0 - area factor 1	11199120682724109284
+skill 38 class 7 weapons 5/0 - area speed 150 factor 1	13485009936545812272
+skill 38 class 7 weapons 5/0 - area factor 0.5	6126627222999428451
+skill 38 class 7 weapons 5/0 - hero factor 1	629416473479615509
+skill 38 class 7 weapons 5/0 - hero speed 150 factor 1	12226995811101211945
+skill 38 class 7 weapons 5/0 - hero factor 0.5	10924689982150185471
+skill 39 class 7 weapons 5/0 - magic factor 1	13004535379110560673
+skill 39 class 7 weapons 5/0 - magic speed 150 factor 1	13004535379110560673
+skill 39 class 7 weapons 5/0 - magic factor 0.5	2399817384417453688
+skill 39 class 7 weapons 5/0 - area factor 1	5627174888653146193
+skill 39 class 7 weapons 5/0 - area speed 150 factor 1	9668170844617220387
+skill 39 class 7 weapons 5/0 - area factor 0.5	7417718235602412700
+skill 39 class 7 weapons 5/0 - hero factor 1	629416473479615509
+skill 39 class 7 weapons 5/0 - hero speed 150 factor 1	12226995811101211945
+skill 39 class 7 weapons 5/0 - hero factor 0.5	10924689982150185471
+skill 40 class 7 weapons 5/0 - magic factor 1	9203793150633281043
+skill 40 class 7 weapons 5/0 - magic speed 150 factor 1	9203793150633281043
+skill 40 class 7 weapons 5/0 - magic factor 0.5	8868620191165376575
+skill 40 class 7 weapons 5/0 - area factor 1	2447668212198167369
+skill 40 class 7 weapons 5/0 - area speed 150 factor 1	778975877726941165
+skill 40 class 7 weapons 5/0 - area factor 0.5	17962997073591204108
+skill 40 class 7 weapons 5/0 - hero factor 1	16031192003050746059
+skill 40 class 7 weapons 5/0 - hero speed 150 factor 1	16031192003050746059
+skill 40 class 7 weapons 5/0 - hero factor 0.5	14671426212333008791
+skill 41 class 1 weapons 0/0 - magic factor 1	15628560169928515621
+skill 41 class 1 weapons 0/0 - magic speed 150 factor 1	15628560169928515621
+skill 41 class 1 weapons 0/0 - magic factor 0.5	12141925033301509272
+skill 41 class 1 weapons 0/0 - area factor 1	17809835388597580085
+skill 41 class 1 weapons 0/0 - area speed 150 factor 1	3160832208851935265
+skill 41 class 1 weapons 0/0 - area factor 0.5	5010805572268458374
+skill 41 class 1 weapons 0/0 - hero factor 1	655628791432228431
+skill 41 class 1 weapons 0/0 - hero speed 150 factor 1	10751292045972298134
+skill 41 class 1 weapons 0/0 - hero factor 0.5	12584990617564889385
+skill 42 class 8 weapons 0/0 - magic factor 1	1451199538979164555
+skill 42 class 8 weapons 0/0 - magic speed 150 factor 1	1451199538979164555
+skill 42 class 8 weapons 0/0 - magic factor 0.5	1826111154052215138
+skill 42 class 8 weapons 0/0 - area factor 1	5648049998945482567
+skill 42 class 8 weapons 0/0 - area speed 150 factor 1	5648049998945482567
+skill 42 class 8 weapons 0/0 - area factor 0.5	1912605102035131090
+skill 42 class 8 weapons 0/0 - hero factor 1	3323099357637721572
+skill 42 class 8 weapons 0/0 - hero speed 150 factor 1	3323099357637721572
+skill 42 class 8 weapons 0/0 - hero factor 0.5	15033665356262219545
+skill 43 class 8 weapons 0/0 - magic factor 1	2569394050824873508
+skill 43 class 8 weapons 0/0 - magic speed 150 factor 1	6607315012160398548
+skill 43 class 8 weapons 0/0 - magic factor 0.5	12546963814364245920
+skill 43 class 8 weapons 0/0 - area factor 1	10130351123718368639
+skill 43 class 8 weapons 0/0 - area speed 150 factor 1	3126544143306257078
+skill 43 class 8 weapons 0/0 - area factor 0.5	4751390774795579707
+skill 43 class 8 weapons 0/0 - hero factor 1	14875136962973824925
+skill 43 class 8 weapons 0/0 - hero speed 150 factor 1	5895676093076388278
+skill 43 class 8 weapons 0/0 - hero factor 0.5	8953505648192283514
+skill 44 class 1 weapons 0/0 - magic factor 1	10151380024994038129
+skill 44 class 1 weapons 0/0 - magic speed 150 factor 1	10685935039612959070
+skill 44 class 1 weapons 0/0 - magic factor 0.5	12565244048824552656
+skill 44 class 1 weapons 0/0 - area factor 1	17058139474672145119
+skill 44 class 1 weapons 0/0 - area speed 150 factor 1	14233156330605300862
+skill 44 class 1 weapons 0/0 - area factor 0.5	10389316615087938942
+skill 44 class 1 weapons 0/0 - hero factor 1	4728310281573010795
+skill 44 class 1 weapons 0/0 - hero speed 150 factor 1	4728310281573010795
+skill 44 class 1 weapons 0/0 - hero factor 0.5	7847356076906500994
+skill 45 class 0 weapons 5/0 - magic factor 1	4381131083367044588
+skill 45 class 0 weapons 5/0 - magic speed 150 factor 1	14023276035160563218
+skill 45 class 0 weapons 5/0 - magic factor 0.5	14509869911913965549
+skill 45 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 45 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 45 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 45 class 0 weapons 5/0 - hero factor 1	14222587235516196697
+skill 45 class 0 weapons 5/0 - hero speed 150 factor 1	14222587235516196697
+skill 45 class 0 weapons 5/0 - hero factor 0.5	18061447964930898922
+skill 46 class 2 weapons 4/15 4/0 magic factor 1	14143778346193403664
+skill 46 class 2 weapons 4/15 4/0 magic speed 150 factor 1	7915446241155712332
+skill 46 class 2 weapons 4/15 4/0 magic factor 0.5	15261969778921831583
+skill 46 class 2 weapons 4/15 4/0 area factor 1	6342288454894659965
+skill 46 class 2 weapons 4/15 4/0 area speed 150 factor 1	7747658697462897858
+skill 46 class 2 weapons 4/15 4/0 area factor 0.5	12504494274023106785
+skill 46 class 2 weapons 4/15 4/0 hero factor 1	1120568495688428187
+skill 46 class 2 weapons 4/15 4/0 hero speed 150 factor 1	1120568495688428187
+skill 46 class 2 weapons 4/15 4/0 hero factor 0.5	5159851069500986318
+skill 47 class 1 weapons 0/0 - magic factor 1	4996725521814083774
+skill 47 class 1 weapons 0/0 - magic speed 150 factor 1	13818109905797739600
+skill 47 class 1 weapons 0/0 - magic factor 0.5	4358225894209344130
+skill 47 class 1 weapons 0/0 - area factor 1	17875722212763037807
+skill 47 class 1 weapons 0/0 - area speed 150 factor 1	12313370610211234244
+skill 47 class 1 weapons 0/0 - area factor 0.5	17322267400727430469
+skill 47 class 1 weapons 0/0 - hero factor 1	4728310281573010795
+skill 47 class 1 weapons 0/0 - hero speed 150 factor 1	4728310281573010795
+skill 47 class 1 weapons 0/0 - hero factor 0.5	7847356076906500994
+skill 48 class 1 weapons 0/0 - magic on self factor 1	4343232237260789621
+skill 48 class 1 weapons 0/0 - magic on self speed 150 factor 1	4343232237260789621
+skill 48 class 1 weapons 0/0 - magic on self factor 0.5	18162122558151750534
+skill 48 class 1 weapons 0/0 - area on self factor 1	5009966966994870622
+skill 48 class 1 weapons 0/0 - area on self speed 150 factor 1	6059672867510200654
+skill 48 class 1 weapons 0/0 - area on self factor 0.5	5370818877166296629
+skill 48 class 1 weapons 0/0 - hero on self factor 1	7060160782282393780
+skill 48 class 1 weapons 0/0 - hero on self speed 150 factor 1	7060160782282393780
+skill 48 class 1 weapons 0/0 - hero on self factor 0.5	16293001588472645201
+skill 49 class 1 weapons 0/0 - magic factor 1	17991507843640895944
+skill 49 class 1 weapons 0/0 - magic speed 150 factor 1	17956871557228871882
+skill 49 class 1 weapons 0/0 - magic factor 0.5	8767812592199217256
+skill 49 class 1 weapons 0/0 - area factor 1	1302266743842898565
+skill 49 class 1 weapons 0/0 - area speed 150 factor 1	12085596929996507657
+skill 49 class 1 weapons 0/0 - area factor 0.5	13997858580328927763
+skill 49 class 1 weapons 0/0 - hero factor 1	4728805453158920988
+skill 49 class 1 weapons 0/0 - hero speed 150 factor 1	17485414678786974859
+skill 49 class 1 weapons 0/0 - hero factor 0.5	1162710053181262074
+skill 51 class 9 weapons 4/15 4/0 magic factor 1	12463322229190802588
+skill 51 class 9 weapons 4/15 4/0 magic speed 150 factor 1	82834532249598981
+skill 51 class 9 weapons 4/15 4/0 magic factor 0.5	57829061928448446
+skill 51 class 9 weapons 4/15 4/0 area factor 1	7019003631720141497
+skill 51 class 9 weapons 4/15 4/0 area speed 150 factor 1	16623093654860622990
+skill 51 class 9 weapons 4/15 4/0 area factor 0.5	5180142232571089433
+skill 51 class 9 weapons 4/15 4/0 hero factor 1	3297115881767361057
+skill 51 class 9 weapons 4/15 4/0 hero speed 150 factor 1	14538980541311562553
+skill 51 class 9 weapons 4/15 4/0 hero factor 0.5	13300168003121281580
+skill 52 class 2 weapons 4/15 4/0 magic factor 1	1888720025478992995
+skill 52 class 2 weapons 4/15 4/0 magic speed 150 factor 1	18097785544574671266
+skill 52 class 2 weapons 4/15 4/0 magic factor 0.5	6635464515721997253
+skill 52 class 2 weapons 4/15 4/0 area factor 1	5161409277657448102
+skill 52 class 2 weapons 4/15 4/0 area speed 150 factor 1	11847803440325772552
+skill 52 class 2 weapons 4/15 4/0 area factor 0.5	1157697658505840738
+skill 52 class 2 weapons 4/15 4/0 hero factor 1	12507117147654495086
+skill 52 class 2 weapons 4/15 4/0 hero speed 150 factor 1	3459864648999254327
+skill 52 class 2 weapons 4/15 4/0 hero factor 0.5	4950164063057901892
+skill 55 class 3 weapons 0/0 - magic factor 1	558132789530565482
+skill 55 class 3 weapons 0/0 - magic speed 150 factor 1	558132789530565482
+skill 55 class 3 weapons 0/0 - magic factor 0.5	6599700359229310701
+skill 55 class 3 weapons 0/0 - area factor 1	13268727369510560047
+skill 55 class 3 weapons 0/0 - area speed 150 factor 1	17160905049582215651
+skill 55 class 3 weapons 0/0 - area factor 0.5	17203767815404278329
+skill 55 class 3 weapons 0/0 - hero factor 1	9674274820130362666
+skill 55 class 3 weapons 0/0 - hero speed 150 factor 1	12582518953053670869
+skill 55 class 3 weapons 0/0 - hero factor 0.5	8059274629325768991
+skill 56 class 3 weapons 0/21 - magic factor 1	13825218989706749050
+skill 56 class 3 weapons 0/21 - magic speed 150 factor 1	3632193531782359062
+skill 56 class 3 weapons 0/21 - magic factor 0.5	8890089093760723020
+skill 56 class 3 weapons 0/21 - area factor 1	15059768607729654305
+skill 56 class 3 weapons 0/21 - area speed 150 factor 1	15547292307427713086
+skill 56 class 3 weapons 0/21 - area factor 0.5	16348543332229845783
+skill 56 class 3 weapons 0/21 - hero factor 1	1115968389011702625
+skill 56 class 3 weapons 0/21 - hero speed 150 factor 1	6989981960908820410
+skill 56 class 3 weapons 0/21 - hero factor 0.5	12222923172715785885
+skill 57 class 3 weapons 0/0 - magic factor 1	6934697702121060456
+skill 57 class 3 weapons 0/0 - magic speed 150 factor 1	14481547162906643513
+skill 57 class 3 weapons 0/0 - magic factor 0.5	15466066791057869819
+skill 57 class 3 weapons 0/0 - area factor 1	6404242036101313043
+skill 57 class 3 weapons 0/0 - area speed 150 factor 1	8948040913596403867
+skill 57 class 3 weapons 0/0 - area factor 0.5	5693737033815803260
+skill 57 class 3 weapons 0/0 - hero factor 1	2745291284782897987
+skill 57 class 3 weapons 0/0 - hero speed 150 factor 1	2745291284782897987
+skill 57 class 3 weapons 0/0 - hero factor 0.5	3718214168272145848
+skill 60 class 4 weapons 2/8 - magic factor 1	13056851476006517254
+skill 60 class 4 weapons 2/8 - magic speed 150 factor 1	11333644191628370627
+skill 60 class 4 weapons 2/8 - magic factor 0.5	18107379161869956257
+skill 60 class 4 weapons 2/8 - area factor 1	8950029492013397848
+skill 60 class 4 weapons 2/8 - area speed 150 factor 1	4951956752134820787
+skill 60 class 4 weapons 2/8 - area factor 0.5	9399891279534857599
+skill 60 class 4 weapons 2/8 - hero factor 1	1066567438412088077
+skill 60 class 4 weapons 2/8 - hero speed 150 factor 1	11884928939529155309
+skill 60 class 4 weapons 2/8 - hero factor 0.5	13061720874245880200
+skill 61 class 4 weapons 2/8 - magic factor 1	9707101410151677685
+skill 61 class 4 weapons 2/8 - magic speed 150 factor 1	12951819328604019941
+skill 61 class 4 weapons 2/8 - magic factor 0.5	13298645836401145592
+skill 61 class 4 weapons 2/8 - area factor 1	8950029492013397848
+skill 61 class 4 weapons 2/8 - area speed 150 factor 1	4951956752134820787
+skill 61 class 4 weapons 2/8 - area factor 0.5	9399891279534857599
+skill 61 class 4 weapons 2/8 - hero factor 1	346449823674822418
+skill 61 class 4 weapons 2/8 - hero speed 150 factor 1	13149438757816887566
+skill 61 class 4 weapons 2/8 - hero factor 0.5	9663190825494791260
+skill 62 class 4 weapons 2/8 - magic factor 1	12578436273508633724
+skill 62 class 4 weapons 2/8 - magic speed 150 factor 1	12578436273508633724
+skill 62 class 4 weapons 2/8 - magic factor 0.5	10646904889545781212
+skill 62 class 4 weapons 2/8 - area factor 1	16987675136161367520
+skill 62 class 4 weapons 2/8 - area speed 150 factor 1	16987675136161367520
+skill 62 class 4 weapons 2/8 - area factor 0.5	8973899407603123384
+skill 62 class 4 weapons 2/8 - hero factor 1	7419339465666263498
+skill 62 class 4 weapons 2/8 - hero speed 150 factor 1	7419339465666263498
+skill 62 class 4 weapons 2/8 - hero factor 0.5	17376258020625763801
+skill 63 class 4 weapons 2/8 - magic factor 1	18241464783970600383
+skill 63 class 4 weapons 2/8 - magic speed 150 factor 1	18241464783970600383
+skill 63 class 4 weapons 2/8 - magic factor 0.5	14753361979690454937
+skill 63 class 4 weapons 2/8 - area factor 1	3202389994149657824
+skill 63 class 4 weapons 2/8 - area speed 150 factor 1	17620959029448901298
+skill 63 class 4 weapons 2/8 - area factor 0.5	559785217368270301
+skill 63 class 4 weapons 2/8 - hero factor 1	7419339465666263498
+skill 63 class 4 weapons 2/8 - hero speed 150 factor 1	7419339465666263498
+skill 63 class 4 weapons 2/8 - hero factor 0.5	17376258020625763801
+skill 64 class 4 weapons 2/8 - magic on self factor 1	8858332787896735514
+skill 64 class 4 weapons 2/8 - magic on self speed 150 factor 1	18235396818803948433
+skill 64 class 4 weapons 2/8 - magic on self factor 0.5	12984975935274158215
+skill 64 class 4 weapons 2/8 - area on self factor 1	4948344107657323618
+skill 64 class 4 weapons 2/8 - area on self speed 150 factor 1	933405323043129700
+skill 64 class 4 weapons 2/8 - area on self factor 0.5	9076080667314490819
+skill 64 class 4 weapons 2/8 - hero on self factor 1	1413007131712543319
+skill 64 class 4 weapons 2/8 - hero on self speed 150 factor 1	10861601750621744504
+skill 64 class 4 weapons 2/8 - hero on self factor 0.5	9618318809601768934
+skill 65 class 4 weapons 2/8 - magic factor 1	12578436273508633724
+skill 65 class 4 weapons 2/8 - magic speed 150 factor 1	12578436273508633724
+skill 65 class 4 weapons 2/8 - magic factor 0.5	10646904889545781212
+skill 65 class 4 weapons 2/8 - area factor 1	2088393381090278931
+skill 65 class 4 weapons 2/8 - area speed 150 factor 1	17344104552632242102
+skill 65 class 4 weapons 2/8 - area factor 0.5	156531746874236174
+skill 65 class 4 weapons 2/8 - hero factor 1	5113497629691063668
+skill 65 class 4 weapons 2/8 - hero speed 150 factor 1	17595748962397537751
+skill 65 class 4 weapons 2/8 - hero factor 0.5	15334244382163866807
+skill 66 class 4 weapons 2/8 - magic factor 1	13056851476006517254
+skill 66 class 4 weapons 2/8 - magic speed 150 factor 1	11333644191628370627
+skill 66 class 4 weapons 2/8 - magic factor 0.5	18107379161869956257
+skill 66 class 4 weapons 2/8 - area factor 1	8950029492013397848
+skill 66 class 4 weapons 2/8 - area speed 150 factor 1	4951956752134820787
+skill 66 class 4 weapons 2/8 - area factor 0.5	9399891279534857599
+skill 66 class 4 weapons 2/8 - hero factor 1	1066567438412088077
+skill 66 class 4 weapons 2/8 - hero speed 150 factor 1	11884928939529155309
+skill 66 class 4 weapons 2/8 - hero factor 0.5	13061720874245880200
+skill 67 class 0 weapons 5/0 - magic factor 1	11432759016670584431
+skill 67 class 0 weapons 5/0 - magic speed 150 factor 1	11432759016670584431
+skill 67 class 0 weapons 5/0 - magic factor 0.5	10133211496980940909
+skill 67 class 0 weapons 5/0 - area factor 1	15088625578553455363
+skill 67 class 0 weapons 5/0 - area speed 150 factor 1	15088625578553455363
+skill 67 class 0 weapons 5/0 - area factor 0.5	15853320910462263755
+skill 67 class 0 weapons 5/0 - hero factor 1	259069003043161555
+skill 67 class 0 weapons 5/0 - hero speed 150 factor 1	259069003043161555
+skill 67 class 0 weapons 5/0 - hero factor 0.5	7551013651711523268
+skill 68 class 0 weapons 5/0 - magic factor 1	15873063659546504743
+skill 68 class 0 weapons 5/0 - magic speed 150 factor 1	15873063659546504743
+skill 68 class 0 weapons 5/0 - magic factor 0.5	13122750652243835987
+skill 68 class 0 weapons 5/0 - area factor 1	5754908999062075614
+skill 68 class 0 weapons 5/0 - area speed 150 factor 1	8214891998840215443
+skill 68 class 0 weapons 5/0 - area factor 0.5	2303509018592004310
+skill 68 class 0 weapons 5/0 - hero factor 1	587178366035825719
+skill 68 class 0 weapons 5/0 - hero speed 150 factor 1	587178366035825719
+skill 68 class 0 weapons 5/0 - hero factor 0.5	1874384179792054863
+skill 69 class 0 weapons 5/0 - magic on self factor 1	12585317602080321886
+skill 69 class 0 weapons 5/0 - magic on self speed 150 factor 1	12585317602080321886
+skill 69 class 0 weapons 5/0 - magic on self factor 0.5	8978543378196473487
+skill 69 class 0 weapons 5/0 - area on self factor 1	18333729050818921272
+skill 69 class 0 weapons 5/0 - area on self speed 150 factor 1	12164704621772002703
+skill 69 class 0 weapons 5/0 - area on self factor 0.5	18109509419240719908
+skill 69 class 0 weapons 5/0 - hero on self factor 1	18350942930458390122
+skill 69 class 0 weapons 5/0 - hero on self speed 150 factor 1	18350942930458390122
+skill 69 class 0 weapons 5/0 - hero on self factor 0.5	10117286788776636388
+skill 70 class 0 weapons 5/0 - magic factor 1	1965093415773850148
+skill 70 class 0 weapons 5/0 - magic speed 150 factor 1	1965093415773850148
+skill 70 class 0 weapons 5/0 - magic factor 0.5	8548637727932441570
+skill 70 class 0 weapons 5/0 - area factor 1	12045125758684863148
+skill 70 class 0 weapons 5/0 - area speed 150 factor 1	12045125758684863148
+skill 70 class 0 weapons 5/0 - area factor 0.5	18294862431021423880
+skill 70 class 0 weapons 5/0 - hero factor 1	259069003043161555
+skill 70 class 0 weapons 5/0 - hero speed 150 factor 1	259069003043161555
+skill 70 class 0 weapons 5/0 - hero factor 0.5	7551013651711523268
+skill 71 class 0 weapons 5/0 - magic factor 1	17918806039587801038
+skill 71 class 0 weapons 5/0 - magic speed 150 factor 1	17918806039587801038
+skill 71 class 0 weapons 5/0 - magic factor 0.5	11361256823849350200
+skill 71 class 0 weapons 5/0 - area factor 1	5754908999062075614
+skill 71 class 0 weapons 5/0 - area speed 150 factor 1	8214891998840215443
+skill 71 class 0 weapons 5/0 - area factor 0.5	2303509018592004310
+skill 71 class 0 weapons 5/0 - hero factor 1	1932145780861331141
+skill 71 class 0 weapons 5/0 - hero speed 150 factor 1	1932145780861331141
+skill 71 class 0 weapons 5/0 - hero factor 0.5	7707819457756831846
+skill 72 class 4 weapons 2/8 - magic factor 1	17446173476541189253
+skill 72 class 4 weapons 2/8 - magic speed 150 factor 1	17446173476541189253
+skill 72 class 4 weapons 2/8 - magic factor 0.5	1924717945784878755
+skill 72 class 4 weapons 2/8 - area factor 1	4889413664930735316
+skill 72 class 4 weapons 2/8 - area speed 150 factor 1	16192093164331349100
+skill 72 class 4 weapons 2/8 - area factor 0.5	16648399600511423019
+skill 72 class 4 weapons 2/8 - hero factor 1	5765268743687593421
+skill 72 class 4 weapons 2/8 - hero speed 150 factor 1	5765268743687593421
+skill 72 class 4 weapons 2/8 - hero factor 0.5	13543969300948481804
+skill 73 class 3 weapons 0/0 - magic factor 1	7935111571675497961
+skill 73 class 3 weapons 0/0 - magic speed 150 factor 1	14851911226187428948
+skill 73 class 3 weapons 0/0 - magic factor 0.5	7773228131408735262
+skill 73 class 3 weapons 0/0 - area factor 1	15447819030530898610
+skill 73 class 3 weapons 0/0 - area speed 150 factor 1	6413711135158062158
+skill 73 class 3 weapons 0/0 - area factor 0.5	4778143043115269948
+skill 73 class 3 weapons 0/0 - hero factor 1	2745291284782897987
+skill 73 class 3 weapons 0/0 - hero speed 150 factor 1	2745291284782897987
+skill 73 class 3 weapons 0/0 - hero factor 0.5	3718214168272145848
+skill 74 class 4 weapons 2/8 - magic factor 1	12025701006037957899
+skill 74 class 4 weapons 2/8 - magic speed 150 factor 1	11611521367427590610
+skill 74 class 4 weapons 2/8 - magic factor 0.5	11340184309208779250
+skill 74 class 4 weapons 2/8 - area factor 1	8950029492013397848
+skill 74 class 4 weapons 2/8 - area speed 150 factor 1	4951956752134820787
+skill 74 class 4 weapons 2/8 - area factor 0.5	9399891279534857599
+skill 74 class 4 weapons 2/8 - hero factor 1	7419339465666263498
+skill 74 class 4 weapons 2/8 - hero speed 150 factor 1	7419339465666263498
+skill 74 class 4 weapons 2/8 - hero factor 0.5	17376258020625763801
+skill 76 class 7 weapons 5/0 - magic factor 1	13004535379110560673
+skill 76 class 7 weapons 5/0 - magic speed 150 factor 1	13004535379110560673
+skill 76 class 7 weapons 5/0 - magic factor 0.5	2399817384417453688
+skill 76 class 7 weapons 5/0 - area factor 1	12357269092367325048
+skill 76 class 7 weapons 5/0 - area speed 150 factor 1	12357269092367325048
+skill 76 class 7 weapons 5/0 - area factor 0.5	18148144020635558892
+skill 76 class 7 weapons 5/0 - hero factor 1	16061390884004475342
+skill 76 class 7 weapons 5/0 - hero speed 150 factor 1	16061390884004475342
+skill 76 class 7 weapons 5/0 - hero factor 0.5	13842725545690071168
+skill 77 class 9 weapons 4/15 4/0 magic on self factor 1	6266346295802167465
+skill 77 class 9 weapons 4/15 4/0 magic on self speed 150 factor 1	6266346295802167465
+skill 77 class 9 weapons 4/15 4/0 magic on self factor 0.5	17611630949768487111
+skill 77 class 9 weapons 4/15 4/0 area on self factor 1	8617770512726483651
+skill 77 class 9 weapons 4/15 4/0 area on self speed 150 factor 1	2391210351658874416
+skill 77 class 9 weapons 4/15 4/0 area on self factor 0.5	14749858881425046811
+skill 77 class 9 weapons 4/15 4/0 hero on self factor 1	9718838574378529054
+skill 77 class 9 weapons 4/15 4/0 hero on self speed 150 factor 1	9718838574378529054
+skill 77 class 9 weapons 4/15 4/0 hero on self factor 0.5	3106431582577295801
+skill 78 class 4 weapons 2/8 - magic factor 1	8270492799319175656
+skill 78 class 4 weapons 2/8 - magic speed 150 factor 1	102058916299699485
+skill 78 class 4 weapons 2/8 - magic factor 0.5	16369102691016605392
+skill 78 class 4 weapons 2/8 - area factor 1	11734568817985824430
+skill 78 class 4 weapons 2/8 - area speed 150 factor 1	4052667781595602247
+skill 78 class 4 weapons 2/8 - area factor 0.5	17455682680605595744
+skill 78 class 4 weapons 2/8 - hero factor 1	3242554773107236565
+skill 78 class 4 weapons 2/8 - hero speed 150 factor 1	17444159428478513088
+skill 78 class 4 weapons 2/8 - hero factor 0.5	9330891486677220011
+skill 79 class 4 weapons 2/8 - magic factor 1	3852397186990099555
+skill 79 class 4 weapons 2/8 - magic speed 150 factor 1	3852397186990099555
+skill 79 class 4 weapons 2/8 - magic factor 0.5	5478898230730917239
+skill 79 class 4 weapons 2/8 - area factor 1	8950029492013397848
+skill 79 class 4 weapons 2/8 - area speed 150 factor 1	649737108667535078
+skill 79 class 4 weapons 2/8 - area factor 0.5	9399891279534857599
+skill 79 class 4 weapons 2/8 - hero factor 1	7419339465666263498
+skill 79 class 4 weapons 2/8 - hero speed 150 factor 1	7419339465666263498
+skill 79 class 4 weapons 2/8 - hero factor 0.5	17376258020625763801
+skill 210 class 0 weapons 5/0 - magic on self factor 1	14218573365256336309
+skill 210 class 0 weapons 5/0 - magic on self speed 150 factor 1	14218573365256336309
+skill 210 class 0 weapons 5/0 - magic on self factor 0.5	16098655410907044956
+skill 210 class 0 weapons 5/0 - area on self factor 1	13690691711369128147
+skill 210 class 0 weapons 5/0 - area on self speed 150 factor 1	11996137576019267241
+skill 210 class 0 weapons 5/0 - area on self factor 0.5	12756488106930367400
+skill 210 class 0 weapons 5/0 - hero on self factor 1	14222587235516196697
+skill 210 class 0 weapons 5/0 - hero on self speed 150 factor 1	14222587235516196697
+skill 210 class 0 weapons 5/0 - hero on self factor 0.5	18061447964930898922
+skill 211 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 211 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 211 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 211 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 211 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 211 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 211 class 0 weapons 5/0 - hero factor 1	2648194913850153418
+skill 211 class 0 weapons 5/0 - hero speed 150 factor 1	2648194913850153418
+skill 211 class 0 weapons 5/0 - hero factor 0.5	15610314064827319481
+skill 212 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 212 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 212 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 212 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 212 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 212 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 212 class 0 weapons 5/0 - hero factor 1	14222587235516196697
+skill 212 class 0 weapons 5/0 - hero speed 150 factor 1	14222587235516196697
+skill 212 class 0 weapons 5/0 - hero factor 0.5	18061447964930898922
+skill 213 class 0 weapons 5/0 - magic factor 1	15399724622847439817
+skill 213 class 0 weapons 5/0 - magic speed 150 factor 1	15399724622847439817
+skill 213 class 0 weapons 5/0 - magic factor 0.5	7220555964834637596
+skill 213 class 0 weapons 5/0 - area factor 1	11577257550160063196
+skill 213 class 0 weapons 5/0 - area speed 150 factor 1	1165369722045909118
+skill 213 class 0 weapons 5/0 - area factor 0.5	3969127280030549602
+skill 213 class 0 weapons 5/0 - hero factor 1	2648194913850153418
+skill 213 class 0 weapons 5/0 - hero speed 150 factor 1	2648194913850153418
+skill 213 class 0 weapons 5/0 - hero factor 0.5	15610314064827319481
+skill 214 class 5 weapons 5/14 5/21 magic factor 1	5150552368377754945
+skill 214 class 5 weapons 5/14 5/21 magic speed 150 factor 1	5150552368377754945
+skill 214 class 5 weapons 5/14 5/21 magic factor 0.5	1496293120925605215
+skill 214 class 5 weapons 5/14 5/21 area factor 1	10087797966803555303
+skill 214 class 5 weapons 5/14 5/21 area speed 150 factor 1	13564872889114710110
+skill 214 class 5 weapons 5/14 5/21 area factor 0.5	14518780531651575037
+skill 214 class 5 weapons 5/14 5/21 hero factor 1	11401594432417722506
+skill 214 class 5 weapons 5/14 5/21 hero speed 150 factor 1	9855991904045869702
+skill 214 class 5 weapons 5/14 5/21 hero factor 0.5	7933398812560730091
+skill 215 class 5 weapons 5/14 5/21 magic factor 1	13777105508423613949
+skill 215 class 5 weapons 5/14 5/21 magic speed 150 factor 1	13777105508423613949
+skill 215 class 5 weapons 5/14 5/21 magic factor 0.5	14890482017911825417
+skill 215 class 5 weapons 5/14 5/21 area factor 1	10087797966803555303
+skill 215 class 5 weapons 5/14 5/21 area speed 150 factor 1	5187617398166390009
+skill 215 class 5 weapons 5/14 5/21 area factor 0.5	14518780531651575037
+skill 215 class 5 weapons 5/14 5/21 hero factor 1	3144901552770213377
+skill 215 class 5 weapons 5/14 5/21 hero speed 150 factor 1	8835406106850976891
+skill 215 class 5 weapons 5/14 5/21 hero factor 0.5	17455521359496222675
+skill 217 class 5 weapons 5/14 5/21 magic on self factor 1	3776067736784967967
+skill 217 class 5 weapons 5/14 5/21 magic on self speed 150 factor 1	8723246777198927748
+skill 217 class 5 weapons 5/14 5/21 magic on self factor 0.5	3920333567920127754
+skill 217 class 5 weapons 5/14 5/21 area on self factor 1	9069640037060875397
+skill 217 class 5 weapons 5/14 5/21 area on self speed 150 factor 1	17382515519866992836
+skill 217 class 5 weapons 5/14 5/21 area on self factor 0.5	3019423757808375948
+skill 217 class 5 weapons 5/14 5/21 hero on self factor 1	8801255236173814369
+skill 217 class 5 weapons 5/14 5/21 hero on self speed 150 factor 1	1001418287569648118
+skill 217 class 5 weapons 5/14 5/21 hero on self factor 0.5	530139338275645347
+skill 218 class 5 weapons 5/14 5/21 magic on self factor 1	5032652332660180200
+skill 218 class 5 weapons 5/14 5/21 magic on self speed 150 factor 1	16288297898424879502
+skill 218 class 5 weapons 5/14 5/21 magic on self factor 0.5	11441147641320019454
+skill 218 class 5 weapons 5/14 5/21 area on self factor 1	4333810637817762624
+skill 218 class 5 weapons 5/14 5/21 area on self speed 150 factor 1	16706659977358597190
+skill 218 class 5 weapons 5/14 5/21 area on self factor 0.5	15012007098757820986
+skill 218 class 5 weapons 5/14 5/21 hero on self factor 1	1189415708983219342
+skill 218 class 5 weapons 5/14 5/21 hero on self speed 150 factor 1	7108650617536305070
+skill 218 class 5 weapons 5/14 5/21 hero on self factor 0.5	1521808201116447812
+skill 219 class 5 weapons 5/14 5/21 magic factor 1	17143100221183695644
+skill 219 class 5 weapons 5/14 5/21 magic speed 150 factor 1	6383511188489242758
+skill 219 class 5 weapons 5/14 5/21 magic factor 0.5	9278553907925285939
+skill 219 class 5 weapons 5/14 5/21 area factor 1	10087797966803555303
+skill 219 class 5 weapons 5/14 5/21 area speed 150 factor 1	5187617398166390009
+skill 219 class 5 weapons 5/14 5/21 area factor 0.5	14518780531651575037
+skill 219 class 5 weapons 5/14 5/21 hero factor 1	11422064879651572070
+skill 219 class 5 weapons 5/14 5/21 hero speed 150 factor 1	7364912885204041231
+skill 219 class 5 weapons 5/14 5/21 hero factor 0.5	14615042832550679596
+skill 221 class 5 weapons 5/14 5/21 magic factor 1	5150552368377754945
+skill 221 class 5 weapons 5/14 5/21 magic speed 150 factor 1	5150552368377754945
+skill 221 class 5 weapons 5/14 5/21 magic factor 0.5	1496293120925605215
+skill 221 class 5 weapons 5/14 5/21 area factor 1	4165573275284763164
+skill 221 class 5 weapons 5/14 5/21 area speed 150 factor 1	2581044652225233470
+skill 221 class 5 weapons 5/14 5/21 area factor 0.5	13693567856431784284
+skill 221 class 5 weapons 5/14 5/21 hero factor 1	640372135347332436
+skill 221 class 5 weapons 5/14 5/21 hero speed 150 factor 1	15675656771652821427
+skill 221 class 5 weapons 5/14 5/21 hero factor 0.5	1531847255383282738
+skill 222 class 5 weapons 5/14 5/21 magic factor 1	5150552368377754945
+skill 222 class 5 weapons 5/14 5/21 magic speed 150 factor 1	5150552368377754945
+skill 222 class 5 weapons 5/14 5/21 magic factor 0.5	1496293120925605215
+skill 222 class 5 weapons 5/14 5/21 area factor 1	8309452352038813563
+skill 222 class 5 weapons 5/14 5/21 area speed 150 factor 1	8920435985863955897
+skill 222 class 5 weapons 5/14 5/21 area factor 0.5	12227959199136944301
+skill 222 class 5 weapons 5/14 5/21 hero factor 1	3581207759543086819
+skill 222 class 5 weapons 5/14 5/21 hero speed 150 factor 1	12696892045882705297
+skill 222 class 5 weapons 5/14 5/21 hero factor 0.5	16320878760583578066
+skill 223 class 5 weapons 5/14 5/21 magic factor 1	5150552368377754945
+skill 223 class 5 weapons 5/14 5/21 magic speed 150 factor 1	5150552368377754945
+skill 223 class 5 weapons 5/14 5/21 magic factor 0.5	1496293120925605215
+skill 223 class 5 weapons 5/14 5/21 area factor 1	15721139850762976915
+skill 223 class 5 weapons 5/14 5/21 area speed 150 factor 1	15721139850762976915
+skill 223 class 5 weapons 5/14 5/21 area factor 0.5	13462036233150029752
+skill 223 class 5 weapons 5/14 5/21 hero factor 1	16092102250344225072
+skill 223 class 5 weapons 5/14 5/21 hero speed 150 factor 1	16092102250344225072
+skill 223 class 5 weapons 5/14 5/21 hero factor 0.5	6328884420296684938
+skill 224 class 5 weapons 5/14 5/22 magic factor 1	5150552368377754945
+skill 224 class 5 weapons 5/14 5/22 magic speed 150 factor 1	5150552368377754945
+skill 224 class 5 weapons 5/14 5/22 magic factor 0.5	1496293120925605215
+skill 224 class 5 weapons 5/14 5/22 area factor 1	9465340334593969174
+skill 224 class 5 weapons 5/14 5/22 area speed 150 factor 1	9465340334593969174
+skill 224 class 5 weapons 5/14 5/22 area factor 0.5	5371025365548281104
+skill 224 class 5 weapons 5/14 5/22 hero factor 1	13427425735132386385
+skill 224 class 5 weapons 5/14 5/22 hero speed 150 factor 1	13427425735132386385
+skill 224 class 5 weapons 5/14 5/22 hero factor 0.5	13221529440934214908
+skill 225 class 5 weapons 5/14 5/23 magic factor 1	5150552368377754945
+skill 225 class 5 weapons 5/14 5/23 magic speed 150 factor 1	5150552368377754945
+skill 225 class 5 weapons 5/14 5/23 magic factor 0.5	1496293120925605215
+skill 225 class 5 weapons 5/14 5/23 area factor 1	4059871789029736955
+skill 225 class 5 weapons 5/14 5/23 area speed 150 factor 1	4059871789029736955
+skill 225 class 5 weapons 5/14 5/23 area factor 0.5	7034183551609269494
+skill 225 class 5 weapons 5/14 5/23 hero factor 1	9780373932340914368
+skill 225 class 5 weapons 5/14 5/23 hero speed 150 factor 1	9780373932340914368
+skill 225 class 5 weapons 5/14 5/23 hero factor 0.5	11834051427563266329
+skill 230 class 5 weapons 5/14 5/21 magic factor 1	5150552368377754945
+skill 230 class 5 weapons 5/14 5/21 magic speed 150 factor 1	5150552368377754945
+skill 230 class 5 weapons 5/14 5/21 magic factor 0.5	1496293120925605215
+skill 230 class 5 weapons 5/14 5/21 area factor 1	2319882095774954940
+skill 230 class 5 weapons 5/14 5/21 area speed 150 factor 1	17672176184608922578
+skill 230 class 5 weapons 5/14 5/21 area factor 0.5	2831576857239940460
+skill 230 class 5 weapons 5/14 5/21 hero factor 1	3746629268952215174
+skill 230 class 5 weapons 5/14 5/21 hero speed 150 factor 1	3955726488606744230
+skill 230 class 5 weapons 5/14 5/21 hero factor 0.5	12603977319230816600
+skill 232 class 8 weapons 0/0 - magic factor 1	1451199538979164555
+skill 232 class 8 weapons 0/0 - magic speed 150 factor 1	1451199538979164555
+skill 232 class 8 weapons 0/0 - magic factor 0.5	1826111154052215138
+skill 232 class 8 weapons 0/0 - area factor 1	15775153361650378765
+skill 232 class 8 weapons 0/0 - area speed 150 factor 1	15775153361650378765
+skill 232 class 8 weapons 0/0 - area factor 0.5	8479798406021871619
+skill 232 class 8 weapons 0/0 - hero factor 1	2584656276727950089
+skill 232 class 8 weapons 0/0 - hero speed 150 factor 1	2584656276727950089
+skill 232 class 8 weapons 0/0 - hero factor 0.5	12983870409034560951
+skill 233 class 7 weapons 5/0 - magic on self factor 1	5880823147899543216
+skill 233 class 7 weapons 5/0 - magic on self speed 150 factor 1	5880823147899543216
+skill 233 class 7 weapons 5/0 - magic on self factor 0.5	17867414556390540705
+skill 233 class 7 weapons 5/0 - area on self factor 1	17168051042504068297
+skill 233 class 7 weapons 5/0 - area on self speed 150 factor 1	11033810361422058609
+skill 233 class 7 weapons 5/0 - area on self factor 0.5	6230696209866472068
+skill 233 class 7 weapons 5/0 - hero on self factor 1	15929833707110785998
+skill 233 class 7 weapons 5/0 - hero on self speed 150 factor 1	15929833707110785998
+skill 233 class 7 weapons 5/0 - hero on self factor 0.5	4920179033188958209
+skill 234 class 9 weapons 4/15 4/0 magic on self factor 1	2607825997093329800
+skill 234 class 9 weapons 4/15 4/0 magic on self speed 150 factor 1	2607825997093329800
+skill 234 class 9 weapons 4/15 4/0 magic on self factor 0.5	17812407620977023254
+skill 234 class 9 weapons 4/15 4/0 area on self factor 1	1588904189215827288
+skill 234 class 9 weapons 4/15 4/0 area on self speed 150 factor 1	1588904189215827288
+skill 234 class 9 weapons 4/15 4/0 area on self factor 0.5	17824868818134236190
+skill 234 class 9 weapons 4/15 4/0 hero on self factor 1	18166721798161250699
+skill 234 class 9 weapons 4/15 4/0 hero on self speed 150 factor 1	18166721798161250699
+skill 234 class 9 weapons 4/15 4/0 hero on self factor 0.5	2406871292079688970
+skill 235 class 9 weapons 4/15 4/0 magic factor 1	13705390698358973761
+skill 235 class 9 weapons 4/15 4/0 magic speed 150 factor 1	4211120286828531027
+skill 235 class 9 weapons 4/15 4/0 magic factor 0.5	12932387182445164987
+skill 235 class 9 weapons 4/15 4/0 area factor 1	16168146609467834145
+skill 235 class 9 weapons 4/15 4/0 area speed 150 factor 1	7521346120526024751
+skill 235 class 9 weapons 4/15 4/0 area factor 0.5	13989406384219027839
+skill 235 class 9 weapons 4/15 4/0 hero factor 1	2971783043869091866
+skill 235 class 9 weapons 4/15 4/0 hero speed 150 factor 1	9792365571051886060
+skill 235 class 9 weapons 4/15 4/0 hero factor 0.5	1488681082839757697
+skill 236 class 3 weapons 0/0 - magic factor 1	14250317803727978432
+skill 236 class 3 weapons 0/0 - magic speed 150 factor 1	14250317803727978432
+skill 236 class 3 weapons 0/0 - magic factor 0.5	1332589090044775589
+skill 236 class 3 weapons 0/0 - area factor 1	72651696332438611
+skill 236 class 3 weapons 0/0 - area speed 150 factor 1	4719799687695468715
+skill 236 class 3 weapons 0/0 - area factor 0.5	1930818013636661313
+skill 236 class 3 weapons 0/0 - hero factor 1	2260143216771170299
+skill 236 class 3 weapons 0/0 - hero speed 150 factor 1	5148038094713055878
+skill 236 class 3 weapons 0/0 - hero factor 0.5	15777482002742980623
+skill 237 class 3 weapons 0/0 - magic factor 1	14250317803727978432
+skill 237 class 3 weapons 0/0 - magic speed 150 factor 1	14250317803727978432
+skill 237 class 3 weapons 0/0 - magic factor 0.5	1332589090044775589
+skill 237 class 3 weapons 0/0 - area factor 1	12451766781737207582
+skill 237 class 3 weapons 0/0 - area speed 150 factor 1	13604463513782892360
+skill 237 class 3 weapons 0/0 - area factor 0.5	17298446108779441762
+skill 237 class 3 weapons 0/0 - hero factor 1	11889126127954487454
+skill 237 class 3 weapons 0/0 - hero speed 150 factor 1	6608918434113068281
+skill 237 class 3 weapons 0/0 - hero factor 0.5	11890378613295849051
+skill 238 class 4 weapons 2/8 - magic factor 1	17250827808183496519
+skill 238 class 4 weapons 2/8 - magic speed 150 factor 1	14930838910174656029
+skill 238 class 4 weapons 2/8 - magic factor 0.5	7285695733439386205
+skill 238 class 4 weapons 2/8 - area factor 1	795576208348681769
+skill 238 class 4 weapons 2/8 - area speed 150 factor 1	10601749015792273550
+skill 238 class 4 weapons 2/8 - area factor 0.5	6620114119332320566
+skill 238 class 4 weapons 2/8 - hero factor 1	15219398878743016138
+skill 238 class 4 weapons 2/8 - hero speed 150 factor 1	17558344040158398971
+skill 238 class 4 weapons 2/8 - hero factor 0.5	11576485861309613834
+skill 239 class 3 weapons 0/0 - magic factor 1	7189308292109586860
+skill 239 class 3 weapons 0/0 - magic speed 150 factor 1	7189308292109586860
+skill 239 class 3 weapons 0/0 - magic factor 0.5	7508858517190323372
+skill 239 class 3 weapons 0/0 - area factor 1	15447819030530898610
+skill 239 class 3 weapons 0/0 - area speed 150 factor 1	16968282189958058142
+skill 239 class 3 weapons 0/0 - area factor 0.5	4778143043115269948
+skill 239 class 3 weapons 0/0 - hero factor 1	14923310320056008278
+skill 239 class 3 weapons 0/0 - hero speed 150 factor 1	14923310320056008278
+skill 239 class 3 weapons 0/0 - hero factor 0.5	12187253275865713723
+skill 260 class 6 weapons 0/32 - magic factor 1	7396541290435606565
+skill 260 class 6 weapons 0/32 - magic speed 150 factor 1	16493656167561311817
+skill 260 class 6 weapons 0/32 - magic factor 0.5	13761683553268635500
+skill 260 class 6 weapons 0/32 - area factor 1	7973334569851327752
+skill 260 class 6 weapons 0/32 - area speed 150 factor 1	15200402276410183923
+skill 260 class 6 weapons 0/32 - area factor 0.5	17560998749040991895
+skill 260 class 6 weapons 0/32 - hero factor 1	10972814210012948295
+skill 260 class 6 weapons 0/32 - hero speed 150 factor 1	10585716128311528015
+skill 260 class 6 weapons 0/32 - hero factor 0.5	3467683861459311934
+skill 261 class 6 weapons 0/33 - magic factor 1	15654544318365851812
+skill 261 class 6 weapons 0/33 - magic speed 150 factor 1	15654544318365851812
+skill 261 class 6 weapons 0/33 - magic factor 0.5	14158591158324223124
+skill 261 class 6 weapons 0/33 - area factor 1	6595428894842249260
+skill 261 class 6 weapons 0/33 - area speed 150 factor 1	4062115546310051264
+skill 261 class 6 weapons 0/33 - area factor 0.5	15870958896884180681
+skill 261 class 6 weapons 0/33 - hero factor 1	12412166557177769080
+skill 261 class 6 weapons 0/33 - hero speed 150 factor 1	545565594541840891
+skill 261 class 6 weapons 0/33 - hero factor 0.5	17856699675923228849
+skill 262 class 6 weapons 0/32 - magic factor 1	8574406990705564948
+skill 262 class 6 weapons 0/32 - magic speed 150 factor 1	6707410341227785671
+skill 262 class 6 weapons 0/32 - magic factor 0.5	16943309185508222724
+skill 262 class 6 weapons 0/32 - area factor 1	18422042927285670903
+skill 262 class 6 weapons 0/32 - area speed 150 factor 1	4777287463195781286
+skill 262 class 6 weapons 0/32 - area factor 0.5	3326083500373791778
+skill 262 class 6 weapons 0/32 - hero factor 1	7991262620719234891
+skill 262 class 6 weapons 0/32 - hero speed 150 factor 1	4289927691407867816
+skill 262 class 6 weapons 0/32 - hero factor 0.5	7111694965086539068
+skill 263 class 6 weapons 0/32 - magic factor 1	4084756289946063448
+skill 263 class 6 weapons 0/32 - magic speed 150 factor 1	4084756289946063448
+skill 263 class 6 weapons 0/32 - magic factor 0.5	11258581838269647656
+skill 263 class 6 weapons 0/32 - area factor 1	18422042927285670903
+skill 263 class 6 weapons 0/32 - area speed 150 factor 1	13393197272998199966
+skill 263 class 6 weapons 0/32 - area factor 0.5	3326083500373791778
+skill 263 class 6 weapons 0/32 - hero factor 1	13992321275007895816
+skill 263 class 6 weapons 0/32 - hero speed 150 factor 1	16545243329253969251
+skill 263 class 6 weapons 0/32 - hero factor 0.5	6291516742290457536
+skill 264 class 6 weapons 0/32 - magic factor 1	17758095019081917610
+skill 264 class 6 weapons 0/32 - magic speed 150 factor 1	17758095019081917610
+skill 264 class 6 weapons 0/32 - magic factor 0.5	17719735616349715151
+skill 264 class 6 weapons 0/32 - area factor 1	413360261576568811
+skill 264 class 6 weapons 0/32 - area speed 150 factor 1	11173906660221619964
+skill 264 class 6 weapons 0/32 - area factor 0.5	20361890325095770
+skill 264 class 6 weapons 0/32 - hero factor 1	15271961134731042924
+skill 264 class 6 weapons 0/32 - hero speed 150 factor 1	6222816332515148292
+skill 264 class 6 weapons 0/32 - hero factor 0.5	2327116204495179378
+skill 265 class 6 weapons 0/32 - magic factor 1	10503366698075881819
+skill 265 class 6 weapons 0/32 - magic speed 150 factor 1	10503366698075881819
+skill 265 class 6 weapons 0/32 - magic factor 0.5	16424412551031007296
+skill 265 class 6 weapons 0/32 - area factor 1	833036363007257278
+skill 265 class 6 weapons 0/32 - area speed 150 factor 1	17336318768529101852
+skill 265 class 6 weapons 0/32 - area factor 0.5	12478209687513796344
+skill 265 class 6 weapons 0/32 - hero factor 1	8538598591866825894
+skill 265 class 6 weapons 0/32 - hero speed 150 factor 1	3844379257972807521
+skill 265 class 6 weapons 0/32 - hero factor 0.5	451508098460030855
+skill 266 class 6 weapons 0/32 - magic on self factor 1	5425643591904359361
+skill 266 class 6 weapons 0/32 - magic on self speed 150 factor 1	5425643591904359361
+skill 266 class 6 weapons 0/32 - magic on self factor 0.5	10684692191017609103
+skill 266 class 6 weapons 0/32 - area on self factor 1	1432596596998598399
+skill 266 class 6 weapons 0/32 - area on self speed 150 factor 1	9191604278555258870
+skill 266 class 6 weapons 0/32 - area on self factor 0.5	13691913816788493037
+skill 266 class 6 weapons 0/32 - hero on self factor 1	10448382496496125333
+skill 266 class 6 weapons 0/32 - hero on self speed 150 factor 1	10448382496496125333
+skill 266 class 6 weapons 0/32 - hero on self factor 0.5	5107366313366840244
+skill 267 class 6 weapons 0/32 - magic on self factor 1	196822859913838706
+skill 267 class 6 weapons 0/32 - magic on self speed 150 factor 1	196822859913838706
+skill 267 class 6 weapons 0/32 - magic on self factor 0.5	477636669496059579
+skill 267 class 6 weapons 0/32 - area on self factor 1	1432596596998598399
+skill 267 class 6 weapons 0/32 - area on self speed 150 factor 1	9191604278555258870
+skill 267 class 6 weapons 0/32 - area on self factor 0.5	13691913816788493037
+skill 267 class 6 weapons 0/32 - hero on self factor 1	17932756075830939655
+skill 267 class 6 weapons 0/32 - hero on self speed 150 factor 1	17932756075830939655
+skill 267 class 6 weapons 0/32 - hero on self factor 0.5	589018351121365176
+skill 268 class 6 weapons 0/32 - magic on self factor 1	16584702753778652863
+skill 268 class 6 weapons 0/32 - magic on self speed 150 factor 1	16584702753778652863
+skill 268 class 6 weapons 0/32 - magic on self factor 0.5	16814245004527337525
+skill 268 class 6 weapons 0/32 - area on self factor 1	1432596596998598399
+skill 268 class 6 weapons 0/32 - area on self speed 150 factor 1	9191604278555258870
+skill 268 class 6 weapons 0/32 - area on self factor 0.5	13691913816788493037
+skill 268 class 6 weapons 0/32 - hero on self factor 1	987854711003067764
+skill 268 class 6 weapons 0/32 - hero on self speed 150 factor 1	987854711003067764
+skill 268 class 6 weapons 0/32 - hero on self factor 0.5	12540988478640603550
+skill 269 class 6 weapons 0/32 - magic factor 1	15021789812394761014
+skill 269 class 6 weapons 0/32 - magic speed 150 factor 1	8189549630441784049
+skill 269 class 6 weapons 0/32 - magic factor 0.5	5998893325466588348
+skill 269 class 6 weapons 0/32 - area factor 1	16198750113264548667
+skill 269 class 6 weapons 0/32 - area speed 150 factor 1	9961431205271194429
+skill 269 class 6 weapons 0/32 - area factor 0.5	2808928022258491754
+skill 269 class 6 weapons 0/32 - hero factor 1	13534029865879202762
+skill 269 class 6 weapons 0/32 - hero speed 150 factor 1	13534029865879202762
+skill 269 class 6 weapons 0/32 - hero factor 0.5	1126418076412578722
+skill 270 class 6 weapons 0/35 - magic factor 1	4881416493375592111
+skill 270 class 6 weapons 0/35 - magic speed 150 factor 1	4881416493375592111
+skill 270 class 6 weapons 0/35 - magic factor 0.5	10645123002545176920
+skill 270 class 6 weapons 0/35 - area factor 1	13628444159525368984
+skill 270 class 6 weapons 0/35 - area speed 150 factor 1	10086190164377954862
+skill 270 class 6 weapons 0/35 - area factor 0.5	15116137445035032754
+skill 270 class 6 weapons 0/35 - hero factor 1	3722134356693181915
+skill 270 class 6 weapons 0/35 - hero speed 150 factor 1	5771117836017912944
+skill 270 class 6 weapons 0/35 - hero factor 0.5	2931983484157939220
+skill 323 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 323 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 323 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 323 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 323 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 323 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 323 class 11 weapons 5/0 - hero factor 1	5162866667970331723
+skill 323 class 11 weapons 5/0 - hero speed 150 factor 1	5162866667970331723
+skill 323 class 11 weapons 5/0 - hero factor 0.5	7170547771017624796
+skill 326 class 12 weapons 0/5 - magic factor 1	1299366082622212134
+skill 326 class 12 weapons 0/5 - magic speed 150 factor 1	14790245059783954587
+skill 326 class 12 weapons 0/5 - magic factor 0.5	15379443989023328527
+skill 326 class 12 weapons 0/5 - area factor 1	13396288722169047532
+skill 326 class 12 weapons 0/5 - area speed 150 factor 1	15724063531659760317
+skill 326 class 12 weapons 0/5 - area factor 0.5	6978848203223117635
+skill 326 class 12 weapons 0/5 - hero factor 1	18203902661556564277
+skill 326 class 12 weapons 0/5 - hero speed 150 factor 1	8370108670165277654
+skill 326 class 12 weapons 0/5 - hero factor 0.5	17515712482289038747
+skill 327 class 12 weapons 0/15 - magic factor 1	10229207647962614593
+skill 327 class 12 weapons 0/15 - magic speed 150 factor 1	4236287780261865583
+skill 327 class 12 weapons 0/15 - magic factor 0.5	2080204544939161291
+skill 327 class 12 weapons 0/15 - area factor 1	15377079267379466211
+skill 327 class 12 weapons 0/15 - area speed 150 factor 1	3221287132071737121
+skill 327 class 12 weapons 0/15 - area factor 0.5	10785640114123679034
+skill 327 class 12 weapons 0/15 - hero factor 1	10226421349683069341
+skill 327 class 12 weapons 0/15 - hero speed 150 factor 1	8660915814574947212
+skill 327 class 12 weapons 0/15 - hero factor 0.5	17146434844620352584
+skill 328 class 12 weapons 0/12 - magic factor 1	45058156039757971
+skill 328 class 12 weapons 0/12 - magic speed 150 factor 1	1017185668241706937
+skill 328 class 12 weapons 0/12 - magic factor 0.5	10147038739203987964
+skill 328 class 12 weapons 0/12 - area factor 1	16816241872474631903
+skill 328 class 12 weapons 0/12 - area speed 150 factor 1	14911399996891776499
+skill 328 class 12 weapons 0/12 - area factor 0.5	4303416690258163844
+skill 328 class 12 weapons 0/12 - hero factor 1	736706234488219754
+skill 328 class 12 weapons 0/12 - hero speed 150 factor 1	17667121856841627438
+skill 328 class 12 weapons 0/12 - hero factor 0.5	10458444949068895497
+skill 329 class 12 weapons 0/3 - magic factor 1	12293957007251235389
+skill 329 class 12 weapons 0/3 - magic speed 150 factor 1	999449704425244148
+skill 329 class 12 weapons 0/3 - magic factor 0.5	17849934697582083485
+skill 329 class 12 weapons 0/3 - area factor 1	15306297588905144276
+skill 329 class 12 weapons 0/3 - area speed 150 factor 1	1339921402313419121
+skill 329 class 12 weapons 0/3 - area factor 0.5	12372833503175360814
+skill 329 class 12 weapons 0/3 - hero factor 1	10167550822390270146
+skill 329 class 12 weapons 0/3 - hero speed 150 factor 1	7993131855584040256
+skill 329 class 12 weapons 0/3 - hero factor 0.5	6047800028758310900
+skill 330 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 330 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 330 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 330 class 12 weapons 0/0 - area factor 1	12805630535106659285
+skill 330 class 12 weapons 0/0 - area speed 150 factor 1	18196561853995956145
+skill 330 class 12 weapons 0/0 - area factor 0.5	2271770631252253732
+skill 330 class 12 weapons 0/0 - hero factor 1	6548196202100346517
+skill 330 class 12 weapons 0/0 - hero speed 150 factor 1	13612857870818121904
+skill 330 class 12 weapons 0/0 - hero factor 0.5	9280384084554029239
+skill 331 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 331 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 331 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 331 class 12 weapons 0/0 - area factor 1	898447938685564381
+skill 331 class 12 weapons 0/0 - area speed 150 factor 1	898447938685564381
+skill 331 class 12 weapons 0/0 - area factor 0.5	5648858542106546362
+skill 331 class 12 weapons 0/0 - hero factor 1	8594659575781661012
+skill 331 class 12 weapons 0/0 - hero speed 150 factor 1	8594659575781661012
+skill 331 class 12 weapons 0/0 - hero factor 0.5	3200367403679790057
+skill 332 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 332 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 332 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 332 class 12 weapons 0/0 - area factor 1	12805630535106659285
+skill 332 class 12 weapons 0/0 - area speed 150 factor 1	18196561853995956145
+skill 332 class 12 weapons 0/0 - area factor 0.5	2271770631252253732
+skill 332 class 12 weapons 0/0 - hero factor 1	6548196202100346517
+skill 332 class 12 weapons 0/0 - hero speed 150 factor 1	13612857870818121904
+skill 332 class 12 weapons 0/0 - hero factor 0.5	9280384084554029239
+skill 333 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 333 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 333 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 333 class 12 weapons 0/0 - area factor 1	898447938685564381
+skill 333 class 12 weapons 0/0 - area speed 150 factor 1	898447938685564381
+skill 333 class 12 weapons 0/0 - area factor 0.5	5648858542106546362
+skill 333 class 12 weapons 0/0 - hero factor 1	8594659575781661012
+skill 333 class 12 weapons 0/0 - hero speed 150 factor 1	8594659575781661012
+skill 333 class 12 weapons 0/0 - hero factor 0.5	3200367403679790057
+skill 336 class 12 weapons 0/0 - magic factor 1	1070368809312351530
+skill 336 class 12 weapons 0/0 - magic speed 150 factor 1	14152610111789813380
+skill 336 class 12 weapons 0/0 - magic factor 0.5	5329130605507239250
+skill 336 class 12 weapons 0/0 - area factor 1	10465396613177575025
+skill 336 class 12 weapons 0/0 - area speed 150 factor 1	13518288433774462076
+skill 336 class 12 weapons 0/0 - area factor 0.5	17019274645372065617
+skill 336 class 12 weapons 0/0 - hero factor 1	3292288841583886297
+skill 336 class 12 weapons 0/0 - hero speed 150 factor 1	6567002063762429986
+skill 336 class 12 weapons 0/0 - hero factor 0.5	5301471644564222212
+skill 337 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 337 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 337 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 337 class 12 weapons 0/0 - area factor 1	14329511657642150155
+skill 337 class 12 weapons 0/0 - area speed 150 factor 1	14329511657642150155
+skill 337 class 12 weapons 0/0 - area factor 0.5	14660192081436527845
+skill 337 class 12 weapons 0/0 - hero factor 1	16583337966142452089
+skill 337 class 12 weapons 0/0 - hero speed 150 factor 1	16583337966142452089
+skill 337 class 12 weapons 0/0 - hero factor 0.5	15817518845424627495
+skill 339 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 339 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 339 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 339 class 12 weapons 0/0 - area factor 1	2173355863423407464
+skill 339 class 12 weapons 0/0 - area speed 150 factor 1	188127345775065368
+skill 339 class 12 weapons 0/0 - area factor 0.5	13069895221308610086
+skill 339 class 12 weapons 0/0 - hero factor 1	3006698289962619621
+skill 339 class 12 weapons 0/0 - hero speed 150 factor 1	3006698289962619621
+skill 339 class 12 weapons 0/0 - hero factor 0.5	12727707916391567204
+skill 340 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 340 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 340 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 340 class 12 weapons 0/0 - area factor 1	2173355863423407464
+skill 340 class 12 weapons 0/0 - area speed 150 factor 1	188127345775065368
+skill 340 class 12 weapons 0/0 - area factor 0.5	13069895221308610086
+skill 340 class 12 weapons 0/0 - hero factor 1	3006698289962619621
+skill 340 class 12 weapons 0/0 - hero speed 150 factor 1	3006698289962619621
+skill 340 class 12 weapons 0/0 - hero factor 0.5	12727707916391567204
+skill 342 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 342 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 342 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 342 class 12 weapons 0/0 - area factor 1	2173355863423407464
+skill 342 class 12 weapons 0/0 - area speed 150 factor 1	188127345775065368
+skill 342 class 12 weapons 0/0 - area factor 0.5	13069895221308610086
+skill 342 class 12 weapons 0/0 - hero factor 1	3006698289962619621
+skill 342 class 12 weapons 0/0 - hero speed 150 factor 1	3006698289962619621
+skill 342 class 12 weapons 0/0 - hero factor 0.5	12727707916391567204
+skill 343 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 343 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 343 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 343 class 12 weapons 0/0 - area factor 1	2173355863423407464
+skill 343 class 12 weapons 0/0 - area speed 150 factor 1	188127345775065368
+skill 343 class 12 weapons 0/0 - area factor 0.5	13069895221308610086
+skill 343 class 12 weapons 0/0 - hero factor 1	3006698289962619621
+skill 343 class 12 weapons 0/0 - hero speed 150 factor 1	3006698289962619621
+skill 343 class 12 weapons 0/0 - hero factor 0.5	12727707916391567204
+skill 344 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 344 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 344 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 344 class 12 weapons 0/0 - area factor 1	2173355863423407464
+skill 344 class 12 weapons 0/0 - area speed 150 factor 1	188127345775065368
+skill 344 class 12 weapons 0/0 - area factor 0.5	13069895221308610086
+skill 344 class 12 weapons 0/0 - hero factor 1	3006698289962619621
+skill 344 class 12 weapons 0/0 - hero speed 150 factor 1	3006698289962619621
+skill 344 class 12 weapons 0/0 - hero factor 0.5	12727707916391567204
+skill 346 class 12 weapons 0/0 - magic factor 1	6409962460585251937
+skill 346 class 12 weapons 0/0 - magic speed 150 factor 1	6409962460585251937
+skill 346 class 12 weapons 0/0 - magic factor 0.5	798465939258190576
+skill 346 class 12 weapons 0/0 - area factor 1	2173355863423407464
+skill 346 class 12 weapons 0/0 - area speed 150 factor 1	188127345775065368
+skill 346 class 12 weapons 0/0 - area factor 0.5	13069895221308610086
+skill 346 class 12 weapons 0/0 - hero factor 1	3006698289962619621
+skill 346 class 12 weapons 0/0 - hero speed 150 factor 1	3006698289962619621
+skill 346 class 12 weapons 0/0 - hero factor 0.5	12727707916391567204
+skill 356 class 12 weapons 0/0 - magic on self factor 1	15220401053102699129
+skill 356 class 12 weapons 0/0 - magic on self speed 150 factor 1	15220401053102699129
+skill 356 class 12 weapons 0/0 - magic on self factor 0.5	10617418617646128616
+skill 356 class 12 weapons 0/0 - area on self factor 1	10434957994281171928
+skill 356 class 12 weapons 0/0 - area on self speed 150 factor 1	12384190092849354620
+skill 356 class 12 weapons 0/0 - area on self factor 0.5	4103514689771243107
+skill 356 class 12 weapons 0/0 - hero on self factor 1	17377095454817391654
+skill 356 class 12 weapons 0/0 - hero on self speed 150 factor 1	17377095454817391654
+skill 356 class 12 weapons 0/0 - hero on self factor 0.5	7503793284179746631
+skill 360 class 12 weapons 0/0 - magic on self factor 1	14645807109145442527
+skill 360 class 12 weapons 0/0 - magic on self speed 150 factor 1	14645807109145442527
+skill 360 class 12 weapons 0/0 - magic on self factor 0.5	15222248557731806615
+skill 360 class 12 weapons 0/0 - area on self factor 1	10434957994281171928
+skill 360 class 12 weapons 0/0 - area on self speed 150 factor 1	12384190092849354620
+skill 360 class 12 weapons 0/0 - area on self factor 0.5	4103514689771243107
+skill 360 class 12 weapons 0/0 - hero on self factor 1	4517363615080155345
+skill 360 class 12 weapons 0/0 - hero on self speed 150 factor 1	4517363615080155345
+skill 360 class 12 weapons 0/0 - hero on self factor 0.5	11586032375953190921
+skill 363 class 12 weapons 0/0 - magic on self factor 1	16802825925808668161
+skill 363 class 12 weapons 0/0 - magic on self speed 150 factor 1	16802825925808668161
+skill 363 class 12 weapons 0/0 - magic on self factor 0.5	7464434127816744252
+skill 363 class 12 weapons 0/0 - area on self factor 1	173496112306630777
+skill 363 class 12 weapons 0/0 - area on self speed 150 factor 1	16112848823520069117
+skill 363 class 12 weapons 0/0 - area on self factor 0.5	6028283722774416372
+skill 363 class 12 weapons 0/0 - hero on self factor 1	3006698289962619621
+skill 363 class 12 weapons 0/0 - hero on self speed 150 factor 1	3006698289962619621
+skill 363 class 12 weapons 0/0 - hero on self factor 0.5	12727707916391567204
+skill 378 class 11 weapons 5/0 - magic factor 1	11039018975931934737
+skill 378 class 11 weapons 5/0 - magic speed 150 factor 1	6212244434801012270
+skill 378 class 11 weapons 5/0 - magic factor 0.5	1891149263190398914
+skill 378 class 11 weapons 5/0 - area factor 1	9425104587139153810
+skill 378 class 11 weapons 5/0 - area speed 150 factor 1	11248774673829543305
+skill 378 class 11 weapons 5/0 - area factor 0.5	12341360348799649900
+skill 378 class 11 weapons 5/0 - hero factor 1	7689314615883825675
+skill 378 class 11 weapons 5/0 - hero speed 150 factor 1	5167833103282664459
+skill 378 class 11 weapons 5/0 - hero factor 0.5	5670893387039585061
+skill 379 class 11 weapons 5/0 - magic factor 1	14556931516040524772
+skill 379 class 11 weapons 5/0 - magic speed 150 factor 1	8476788397005085064
+skill 379 class 11 weapons 5/0 - magic factor 0.5	14095388036963934143
+skill 379 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 379 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 379 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 379 class 11 weapons 5/0 - hero factor 1	11751007778791602928
+skill 379 class 11 weapons 5/0 - hero speed 150 factor 1	4306539908300774243
+skill 379 class 11 weapons 5/0 - hero factor 0.5	6842144318552594519
+skill 380 class 11 weapons 5/0 - magic on self factor 1	2826303845299525621
+skill 380 class 11 weapons 5/0 - magic on self speed 150 factor 1	2826303845299525621
+skill 380 class 11 weapons 5/0 - magic on self factor 0.5	5685330838495464642
+skill 380 class 11 weapons 5/0 - area on self factor 1	7756582726846012317
+skill 380 class 11 weapons 5/0 - area on self speed 150 factor 1	9412811317669400433
+skill 380 class 11 weapons 5/0 - area on self factor 0.5	5428051193965417830
+skill 380 class 11 weapons 5/0 - hero on self factor 1	5162866667970331723
+skill 380 class 11 weapons 5/0 - hero on self speed 150 factor 1	5162866667970331723
+skill 380 class 11 weapons 5/0 - hero on self factor 0.5	7170547771017624796
+skill 381 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 381 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 381 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 381 class 11 weapons 5/0 - area factor 1	5166891543569930819
+skill 381 class 11 weapons 5/0 - area speed 150 factor 1	4903606430431774535
+skill 381 class 11 weapons 5/0 - area factor 0.5	13870424273149340426
+skill 381 class 11 weapons 5/0 - hero factor 1	2326701086018738030
+skill 381 class 11 weapons 5/0 - hero speed 150 factor 1	612453299733645854
+skill 381 class 11 weapons 5/0 - hero factor 0.5	12974605510362925310
+skill 382 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 382 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 382 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 382 class 11 weapons 5/0 - area factor 1	7032006349831320567
+skill 382 class 11 weapons 5/0 - area speed 150 factor 1	1994783397490785468
+skill 382 class 11 weapons 5/0 - area factor 0.5	7894196853111736079
+skill 382 class 11 weapons 5/0 - hero factor 1	7689314615883825675
+skill 382 class 11 weapons 5/0 - hero speed 150 factor 1	5167833103282664459
+skill 382 class 11 weapons 5/0 - hero factor 0.5	5670893387039585061
+skill 383 class 11 weapons 5/0 - magic on self factor 1	2826303845299525621
+skill 383 class 11 weapons 5/0 - magic on self speed 150 factor 1	2826303845299525621
+skill 383 class 11 weapons 5/0 - magic on self factor 0.5	5685330838495464642
+skill 383 class 11 weapons 5/0 - area on self factor 1	7756582726846012317
+skill 383 class 11 weapons 5/0 - area on self speed 150 factor 1	9412811317669400433
+skill 383 class 11 weapons 5/0 - area on self factor 0.5	5428051193965417830
+skill 383 class 11 weapons 5/0 - hero on self factor 1	18116935175199606662
+skill 383 class 11 weapons 5/0 - hero on self speed 150 factor 1	18116935175199606662
+skill 383 class 11 weapons 5/0 - hero on self factor 0.5	1099923068624372750
+skill 384 class 11 weapons 5/0 - magic factor 1	15006150137120774129
+skill 384 class 11 weapons 5/0 - magic speed 150 factor 1	10651072112548514540
+skill 384 class 11 weapons 5/0 - magic factor 0.5	13802797867352627446
+skill 384 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 384 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 384 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 384 class 11 weapons 5/0 - hero factor 1	13698892510403111298
+skill 384 class 11 weapons 5/0 - hero speed 150 factor 1	14940447137449016899
+skill 384 class 11 weapons 5/0 - hero factor 0.5	5169303885324479442
+skill 385 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 385 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 385 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 385 class 11 weapons 5/0 - area factor 1	10123750596307508821
+skill 385 class 11 weapons 5/0 - area speed 150 factor 1	7068357380170153267
+skill 385 class 11 weapons 5/0 - area factor 0.5	9661866389818307086
+skill 385 class 11 weapons 5/0 - hero factor 1	7689314615883825675
+skill 385 class 11 weapons 5/0 - hero speed 150 factor 1	5167833103282664459
+skill 385 class 11 weapons 5/0 - hero factor 0.5	5670893387039585061
+skill 387 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 387 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 387 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 387 class 11 weapons 5/0 - area factor 1	6920076466085208128
+skill 387 class 11 weapons 5/0 - area speed 150 factor 1	10290168319817587250
+skill 387 class 11 weapons 5/0 - area factor 0.5	1822675013183708223
+skill 387 class 11 weapons 5/0 - hero factor 1	7689314615883825675
+skill 387 class 11 weapons 5/0 - hero speed 150 factor 1	5167833103282664459
+skill 387 class 11 weapons 5/0 - hero factor 0.5	5670893387039585061
+skill 388 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 388 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 388 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 388 class 11 weapons 5/0 - area factor 1	17538616220731566453
+skill 388 class 11 weapons 5/0 - area speed 150 factor 1	13581188318026727956
+skill 388 class 11 weapons 5/0 - area factor 0.5	10972739708201399317
+skill 388 class 11 weapons 5/0 - hero factor 1	8919324512102053836
+skill 388 class 11 weapons 5/0 - hero speed 150 factor 1	6228079886278062213
+skill 388 class 11 weapons 5/0 - hero factor 0.5	865050130439911340
+skill 389 class 11 weapons 5/0 - magic factor 1	11658999650647045123
+skill 389 class 11 weapons 5/0 - magic speed 150 factor 1	16759958538099281002
+skill 389 class 11 weapons 5/0 - magic factor 0.5	5329439135741856187
+skill 389 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 389 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 389 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 389 class 11 weapons 5/0 - hero factor 1	5058871146835678008
+skill 389 class 11 weapons 5/0 - hero speed 150 factor 1	1827451504394558990
+skill 389 class 11 weapons 5/0 - hero factor 0.5	12659322396392607237
+skill 390 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 390 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 390 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 390 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 390 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 390 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 390 class 11 weapons 5/0 - hero factor 1	11188957817750188648
+skill 390 class 11 weapons 5/0 - hero speed 150 factor 1	11188957817750188648
+skill 390 class 11 weapons 5/0 - hero factor 0.5	8638360202469981955
+skill 391 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 391 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 391 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 391 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 391 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 391 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 391 class 11 weapons 5/0 - hero factor 1	11188957817750188648
+skill 391 class 11 weapons 5/0 - hero speed 150 factor 1	11188957817750188648
+skill 391 class 11 weapons 5/0 - hero factor 0.5	8638360202469981955
+skill 392 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 392 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 392 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 392 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 392 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 392 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 392 class 11 weapons 5/0 - hero factor 1	11188957817750188648
+skill 392 class 11 weapons 5/0 - hero speed 150 factor 1	11188957817750188648
+skill 392 class 11 weapons 5/0 - hero factor 0.5	8638360202469981955
+skill 393 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 393 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 393 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 393 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 393 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 393 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 393 class 11 weapons 5/0 - hero factor 1	11188957817750188648
+skill 393 class 11 weapons 5/0 - hero speed 150 factor 1	11188957817750188648
+skill 393 class 11 weapons 5/0 - hero factor 0.5	8638360202469981955
+skill 394 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 394 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 394 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 394 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 394 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 394 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 394 class 11 weapons 5/0 - hero factor 1	11188957817750188648
+skill 394 class 11 weapons 5/0 - hero speed 150 factor 1	11188957817750188648
+skill 394 class 11 weapons 5/0 - hero factor 0.5	8638360202469981955
+skill 395 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 395 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 395 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 395 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 395 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 395 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 395 class 11 weapons 5/0 - hero factor 1	11188957817750188648
+skill 395 class 11 weapons 5/0 - hero speed 150 factor 1	11188957817750188648
+skill 395 class 11 weapons 5/0 - hero factor 0.5	8638360202469981955
+skill 403 class 11 weapons 5/0 - magic on self factor 1	17643862590420552215
+skill 403 class 11 weapons 5/0 - magic on self speed 150 factor 1	822510908169099614
+skill 403 class 11 weapons 5/0 - magic on self factor 0.5	18272133342311718569
+skill 403 class 11 weapons 5/0 - area on self factor 1	7756582726846012317
+skill 403 class 11 weapons 5/0 - area on self speed 150 factor 1	9412811317669400433
+skill 403 class 11 weapons 5/0 - area on self factor 0.5	5428051193965417830
+skill 403 class 11 weapons 5/0 - hero on self factor 1	4221098903361393685
+skill 403 class 11 weapons 5/0 - hero on self speed 150 factor 1	128623995753070865
+skill 403 class 11 weapons 5/0 - hero on self factor 0.5	16756538207682729185
+skill 404 class 11 weapons 5/0 - magic on self factor 1	17643862590420552215
+skill 404 class 11 weapons 5/0 - magic on self speed 150 factor 1	822510908169099614
+skill 404 class 11 weapons 5/0 - magic on self factor 0.5	18272133342311718569
+skill 404 class 11 weapons 5/0 - area on self factor 1	7756582726846012317
+skill 404 class 11 weapons 5/0 - area on self speed 150 factor 1	9412811317669400433
+skill 404 class 11 weapons 5/0 - area on self factor 0.5	5428051193965417830
+skill 404 class 11 weapons 5/0 - hero on self factor 1	4221098903361393685
+skill 404 class 11 weapons 5/0 - hero on self speed 150 factor 1	128623995753070865
+skill 404 class 11 weapons 5/0 - hero on self factor 0.5	16756538207682729185
+skill 406 class 11 weapons 5/0 - magic on self factor 1	7226114190780654849
+skill 406 class 11 weapons 5/0 - magic on self speed 150 factor 1	7226114190780654849
+skill 406 class 11 weapons 5/0 - magic on self factor 0.5	5857995756267840852
+skill 406 class 11 weapons 5/0 - area on self factor 1	7756582726846012317
+skill 406 class 11 weapons 5/0 - area on self speed 150 factor 1	9412811317669400433
+skill 406 class 11 weapons 5/0 - area on self factor 0.5	5428051193965417830
+skill 406 class 11 weapons 5/0 - hero on self factor 1	11188957817750188648
+skill 406 class 11 weapons 5/0 - hero on self speed 150 factor 1	11188957817750188648
+skill 406 class 11 weapons 5/0 - hero on self factor 0.5	8638360202469981955
+skill 411 class 13 weapons 4/15 4/0 magic factor 1	12007782354472130801
+skill 411 class 13 weapons 4/15 4/0 magic speed 150 factor 1	12007782354472130801
+skill 411 class 13 weapons 4/15 4/0 magic factor 0.5	4085430073176673443
+skill 411 class 13 weapons 4/15 4/0 area factor 1	4680007690355081769
+skill 411 class 13 weapons 4/15 4/0 area speed 150 factor 1	18397081955899149566
+skill 411 class 13 weapons 4/15 4/0 area factor 0.5	15355644198721009185
+skill 411 class 13 weapons 4/15 4/0 hero factor 1	177289826711623093
+skill 411 class 13 weapons 4/15 4/0 hero speed 150 factor 1	177289826711623093
+skill 411 class 13 weapons 4/15 4/0 hero factor 0.5	16464255052269420308
+skill 413 class 13 weapons 4/15 4/0 magic on self factor 1	7305794059758135828
+skill 413 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	5839536860164788554
+skill 413 class 13 weapons 4/15 4/0 magic on self factor 0.5	5065423571152940144
+skill 413 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 413 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 413 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 413 class 13 weapons 4/15 4/0 hero on self factor 1	3887718143892230750
+skill 413 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	15006979499447412016
+skill 413 class 13 weapons 4/15 4/0 hero on self factor 0.5	5579611850091428347
+skill 414 class 13 weapons 4/15 4/0 magic factor 1	1125267450355057749
+skill 414 class 13 weapons 4/15 4/0 magic speed 150 factor 1	18112263600987307363
+skill 414 class 13 weapons 4/15 4/0 magic factor 0.5	16445740765902196432
+skill 414 class 13 weapons 4/15 4/0 area factor 1	2739430989023534344
+skill 414 class 13 weapons 4/15 4/0 area speed 150 factor 1	5965335665997610235
+skill 414 class 13 weapons 4/15 4/0 area factor 0.5	5529883333574965953
+skill 414 class 13 weapons 4/15 4/0 hero factor 1	8702161830022147710
+skill 414 class 13 weapons 4/15 4/0 hero speed 150 factor 1	5141790925153059913
+skill 414 class 13 weapons 4/15 4/0 hero factor 0.5	6888799784915967856
+skill 416 class 13 weapons 4/15 4/0 magic factor 1	11402665904293043331
+skill 416 class 13 weapons 4/15 4/0 magic speed 150 factor 1	12212303698761419378
+skill 416 class 13 weapons 4/15 4/0 magic factor 0.5	615419988001633615
+skill 416 class 13 weapons 4/15 4/0 area factor 1	13193177604720186624
+skill 416 class 13 weapons 4/15 4/0 area speed 150 factor 1	9601980631746331664
+skill 416 class 13 weapons 4/15 4/0 area factor 0.5	15815902680537762224
+skill 416 class 13 weapons 4/15 4/0 hero factor 1	8702161830022147710
+skill 416 class 13 weapons 4/15 4/0 hero speed 150 factor 1	5141790925153059913
+skill 416 class 13 weapons 4/15 4/0 hero factor 0.5	6888799784915967856
+skill 417 class 13 weapons 4/15 4/0 magic on self factor 1	3853418871029949394
+skill 417 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	2710031114119875440
+skill 417 class 13 weapons 4/15 4/0 magic on self factor 0.5	2516435101874629207
+skill 417 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 417 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 417 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 417 class 13 weapons 4/15 4/0 hero on self factor 1	5978922674687243341
+skill 417 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	6630505914411243966
+skill 417 class 13 weapons 4/15 4/0 hero on self factor 0.5	11092302156469278958
+skill 418 class 13 weapons 4/15 4/0 magic factor 1	1125267450355057749
+skill 418 class 13 weapons 4/15 4/0 magic speed 150 factor 1	18112263600987307363
+skill 418 class 13 weapons 4/15 4/0 magic factor 0.5	16445740765902196432
+skill 418 class 13 weapons 4/15 4/0 area factor 1	18377564995373521144
+skill 418 class 13 weapons 4/15 4/0 area speed 150 factor 1	9414754066588807918
+skill 418 class 13 weapons 4/15 4/0 area factor 0.5	10423051521430476522
+skill 418 class 13 weapons 4/15 4/0 hero factor 1	8702161830022147710
+skill 418 class 13 weapons 4/15 4/0 hero speed 150 factor 1	5141790925153059913
+skill 418 class 13 weapons 4/15 4/0 hero factor 0.5	6888799784915967856
+skill 420 class 13 weapons 4/15 4/0 magic on self factor 1	13705226810569067513
+skill 420 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	15498654107892329088
+skill 420 class 13 weapons 4/15 4/0 magic on self factor 0.5	14588088031718144031
+skill 420 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 420 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 420 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 420 class 13 weapons 4/15 4/0 hero on self factor 1	4156550260346061863
+skill 420 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	17421621626198919367
+skill 420 class 13 weapons 4/15 4/0 hero on self factor 0.5	644802978643163583
+skill 422 class 13 weapons 4/15 4/0 magic on self factor 1	13705226810569067513
+skill 422 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	15498654107892329088
+skill 422 class 13 weapons 4/15 4/0 magic on self factor 0.5	14588088031718144031
+skill 422 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 422 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 422 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 422 class 13 weapons 4/15 4/0 hero on self factor 1	4156550260346061863
+skill 422 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	17421621626198919367
+skill 422 class 13 weapons 4/15 4/0 hero on self factor 0.5	644802978643163583
+skill 423 class 13 weapons 4/15 4/0 magic on self factor 1	3853418871029949394
+skill 423 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	2710031114119875440
+skill 423 class 13 weapons 4/15 4/0 magic on self factor 0.5	2516435101874629207
+skill 423 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 423 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 423 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 423 class 13 weapons 4/15 4/0 hero on self factor 1	5978922674687243341
+skill 423 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	6630505914411243966
+skill 423 class 13 weapons 4/15 4/0 hero on self factor 0.5	11092302156469278958
+skill 424 class 13 weapons 4/15 4/0 magic factor 1	1761028024020237612
+skill 424 class 13 weapons 4/15 4/0 magic speed 150 factor 1	3054303808447135781
+skill 424 class 13 weapons 4/15 4/0 magic factor 0.5	9699184871395865898
+skill 424 class 13 weapons 4/15 4/0 area factor 1	4680007690355081769
+skill 424 class 13 weapons 4/15 4/0 area speed 150 factor 1	18397081955899149566
+skill 424 class 13 weapons 4/15 4/0 area factor 0.5	15355644198721009185
+skill 424 class 13 weapons 4/15 4/0 hero factor 1	13519883390062735169
+skill 424 class 13 weapons 4/15 4/0 hero speed 150 factor 1	14085621949239747485
+skill 424 class 13 weapons 4/15 4/0 hero factor 0.5	15136697924338708284
+skill 425 class 13 weapons 4/15 4/0 magic on self factor 1	13890352289073960414
+skill 425 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	13890352289073960414
+skill 425 class 13 weapons 4/15 4/0 magic on self factor 0.5	7886269782206435011
+skill 425 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 425 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 425 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 425 class 13 weapons 4/15 4/0 hero on self factor 1	177289826711623093
+skill 425 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	177289826711623093
+skill 425 class 13 weapons 4/15 4/0 hero on self factor 0.5	16464255052269420308
+skill 426 class 13 weapons 4/15 4/0 magic on self factor 1	13890352289073960414
+skill 426 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	13890352289073960414
+skill 426 class 13 weapons 4/15 4/0 magic on self factor 0.5	7886269782206435011
+skill 426 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 426 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 426 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 426 class 13 weapons 4/15 4/0 hero on self factor 1	177289826711623093
+skill 426 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	177289826711623093
+skill 426 class 13 weapons 4/15 4/0 hero on self factor 0.5	16464255052269420308
+skill 427 class 13 weapons 4/15 4/0 magic factor 1	12007782354472130801
+skill 427 class 13 weapons 4/15 4/0 magic speed 150 factor 1	12007782354472130801
+skill 427 class 13 weapons 4/15 4/0 magic factor 0.5	4085430073176673443
+skill 427 class 13 weapons 4/15 4/0 area factor 1	4680007690355081769
+skill 427 class 13 weapons 4/15 4/0 area speed 150 factor 1	18397081955899149566
+skill 427 class 13 weapons 4/15 4/0 area factor 0.5	15355644198721009185
+skill 427 class 13 weapons 4/15 4/0 hero factor 1	177289826711623093
+skill 427 class 13 weapons 4/15 4/0 hero speed 150 factor 1	177289826711623093
+skill 427 class 13 weapons 4/15 4/0 hero factor 0.5	16464255052269420308
+skill 429 class 13 weapons 4/15 4/0 magic on self factor 1	13890352289073960414
+skill 429 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	13890352289073960414
+skill 429 class 13 weapons 4/15 4/0 magic on self factor 0.5	7886269782206435011
+skill 429 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 429 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 429 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 429 class 13 weapons 4/15 4/0 hero on self factor 1	177289826711623093
+skill 429 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	177289826711623093
+skill 429 class 13 weapons 4/15 4/0 hero on self factor 0.5	16464255052269420308
+skill 430 class 13 weapons 4/15 4/0 magic on self factor 1	13890352289073960414
+skill 430 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	13890352289073960414
+skill 430 class 13 weapons 4/15 4/0 magic on self factor 0.5	7886269782206435011
+skill 430 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 430 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 430 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 430 class 13 weapons 4/15 4/0 hero on self factor 1	177289826711623093
+skill 430 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	177289826711623093
+skill 430 class 13 weapons 4/15 4/0 hero on self factor 0.5	16464255052269420308
+skill 431 class 13 weapons 4/15 4/0 magic factor 1	12007782354472130801
+skill 431 class 13 weapons 4/15 4/0 magic speed 150 factor 1	12007782354472130801
+skill 431 class 13 weapons 4/15 4/0 magic factor 0.5	4085430073176673443
+skill 431 class 13 weapons 4/15 4/0 area factor 1	4680007690355081769
+skill 431 class 13 weapons 4/15 4/0 area speed 150 factor 1	18397081955899149566
+skill 431 class 13 weapons 4/15 4/0 area factor 0.5	15355644198721009185
+skill 431 class 13 weapons 4/15 4/0 hero factor 1	177289826711623093
+skill 431 class 13 weapons 4/15 4/0 hero speed 150 factor 1	177289826711623093
+skill 431 class 13 weapons 4/15 4/0 hero factor 0.5	16464255052269420308
+skill 432 class 13 weapons 4/15 4/0 magic factor 1	12007782354472130801
+skill 432 class 13 weapons 4/15 4/0 magic speed 150 factor 1	12007782354472130801
+skill 432 class 13 weapons 4/15 4/0 magic factor 0.5	4085430073176673443
+skill 432 class 13 weapons 4/15 4/0 area factor 1	4680007690355081769
+skill 432 class 13 weapons 4/15 4/0 area speed 150 factor 1	18397081955899149566
+skill 432 class 13 weapons 4/15 4/0 area factor 0.5	15355644198721009185
+skill 432 class 13 weapons 4/15 4/0 hero factor 1	177289826711623093
+skill 432 class 13 weapons 4/15 4/0 hero speed 150 factor 1	177289826711623093
+skill 432 class 13 weapons 4/15 4/0 hero factor 0.5	16464255052269420308
+skill 433 class 13 weapons 4/15 4/0 magic on self factor 1	13890352289073960414
+skill 433 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	13890352289073960414
+skill 433 class 13 weapons 4/15 4/0 magic on self factor 0.5	7886269782206435011
+skill 433 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 433 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 433 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 433 class 13 weapons 4/15 4/0 hero on self factor 1	177289826711623093
+skill 433 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	177289826711623093
+skill 433 class 13 weapons 4/15 4/0 hero on self factor 0.5	16464255052269420308
+skill 434 class 13 weapons 4/15 4/0 magic factor 1	12007782354472130801
+skill 434 class 13 weapons 4/15 4/0 magic speed 150 factor 1	12007782354472130801
+skill 434 class 13 weapons 4/15 4/0 magic factor 0.5	4085430073176673443
+skill 434 class 13 weapons 4/15 4/0 area factor 1	4680007690355081769
+skill 434 class 13 weapons 4/15 4/0 area speed 150 factor 1	18397081955899149566
+skill 434 class 13 weapons 4/15 4/0 area factor 0.5	15355644198721009185
+skill 434 class 13 weapons 4/15 4/0 hero factor 1	177289826711623093
+skill 434 class 13 weapons 4/15 4/0 hero speed 150 factor 1	177289826711623093
+skill 434 class 13 weapons 4/15 4/0 hero factor 0.5	16464255052269420308
+skill 441 class 13 weapons 4/15 4/0 magic on self factor 1	13839651596343268957
+skill 441 class 13 weapons 4/15 4/0 magic on self speed 150 factor 1	13839651596343268957
+skill 441 class 13 weapons 4/15 4/0 magic on self factor 0.5	17702487936954398261
+skill 441 class 13 weapons 4/15 4/0 area on self factor 1	12754301637689689835
+skill 441 class 13 weapons 4/15 4/0 area on self speed 150 factor 1	2334500851230262128
+skill 441 class 13 weapons 4/15 4/0 area on self factor 0.5	14187710093449103351
+skill 441 class 13 weapons 4/15 4/0 hero on self factor 1	9511571034031457134
+skill 441 class 13 weapons 4/15 4/0 hero on self speed 150 factor 1	9511571034031457134
+skill 441 class 13 weapons 4/15 4/0 hero on self factor 0.5	8086441694588387465
+skill 454 class 16 weapons 5/14 5/21 magic factor 1	1659499833871595552
+skill 454 class 16 weapons 5/14 5/21 magic speed 150 factor 1	11847078248960529764
+skill 454 class 16 weapons 5/14 5/21 magic factor 0.5	9915287787551926806
+skill 454 class 16 weapons 5/14 5/21 area factor 1	5445061661040608739
+skill 454 class 16 weapons 5/14 5/21 area speed 150 factor 1	4916304245530733137
+skill 454 class 16 weapons 5/14 5/21 area factor 0.5	677684444224330577
+skill 454 class 16 weapons 5/14 5/21 hero factor 1	8419490914453367798
+skill 454 class 16 weapons 5/14 5/21 hero speed 150 factor 1	13981100968484479667
+skill 454 class 16 weapons 5/14 5/21 hero factor 0.5	6092075375798660116
+skill 455 class 16 weapons 5/14 5/21 magic factor 1	17810971772969611115
+skill 455 class 16 weapons 5/14 5/21 magic speed 150 factor 1	17810971772969611115
+skill 455 class 16 weapons 5/14 5/21 magic factor 0.5	14173776790600571093
+skill 455 class 16 weapons 5/14 5/21 area factor 1	5445061661040608739
+skill 455 class 16 weapons 5/14 5/21 area speed 150 factor 1	4916304245530733137
+skill 455 class 16 weapons 5/14 5/21 area factor 0.5	677684444224330577
+skill 455 class 16 weapons 5/14 5/21 hero factor 1	16661534535083107414
+skill 455 class 16 weapons 5/14 5/21 hero speed 150 factor 1	18101766596110101458
+skill 455 class 16 weapons 5/14 5/21 hero factor 0.5	549636273034893254
+skill 456 class 16 weapons 5/14 5/21 magic factor 1	14853958683653533908
+skill 456 class 16 weapons 5/14 5/21 magic speed 150 factor 1	14853958683653533908
+skill 456 class 16 weapons 5/14 5/21 magic factor 0.5	9140158602880782650
+skill 456 class 16 weapons 5/14 5/21 area factor 1	6153868276998446279
+skill 456 class 16 weapons 5/14 5/21 area speed 150 factor 1	15050689446658732943
+skill 456 class 16 weapons 5/14 5/21 area factor 0.5	18076976219052518565
+skill 456 class 16 weapons 5/14 5/21 hero factor 1	6264200469510820470
+skill 456 class 16 weapons 5/14 5/21 hero speed 150 factor 1	16157063501056629635
+skill 456 class 16 weapons 5/14 5/21 hero factor 0.5	6597867179898155947
+skill 458 class 16 weapons 5/14 5/21 magic factor 1	14853958683653533908
+skill 458 class 16 weapons 5/14 5/21 magic speed 150 factor 1	14853958683653533908
+skill 458 class 16 weapons 5/14 5/21 magic factor 0.5	9140158602880782650
+skill 458 class 16 weapons 5/14 5/21 area factor 1	5445061661040608739
+skill 458 class 16 weapons 5/14 5/21 area speed 150 factor 1	12611393736716171160
+skill 458 class 16 weapons 5/14 5/21 area factor 0.5	677684444224330577
+skill 458 class 16 weapons 5/14 5/21 hero factor 1	7060341512226062406
+skill 458 class 16 weapons 5/14 5/21 hero speed 150 factor 1	4255643704936494257
+skill 458 class 16 weapons 5/14 5/21 hero factor 0.5	11941889366684773359
+skill 459 class 16 weapons 5/14 5/21 magic factor 1	14853958683653533908
+skill 459 class 16 weapons 5/14 5/21 magic speed 150 factor 1	14853958683653533908
+skill 459 class 16 weapons 5/14 5/21 magic factor 0.5	9140158602880782650
+skill 459 class 16 weapons 5/14 5/21 area factor 1	5445061661040608739
+skill 459 class 16 weapons 5/14 5/21 area speed 150 factor 1	4916304245530733137
+skill 459 class 16 weapons 5/14 5/21 area factor 0.5	677684444224330577
+skill 459 class 16 weapons 5/14 5/21 hero factor 1	15098521080011560622
+skill 459 class 16 weapons 5/14 5/21 hero speed 150 factor 1	15098521080011560622
+skill 459 class 16 weapons 5/14 5/21 hero factor 0.5	2351942880626598300
+skill 460 class 16 weapons 5/14 5/21 magic factor 1	14853958683653533908
+skill 460 class 16 weapons 5/14 5/21 magic speed 150 factor 1	14853958683653533908
+skill 460 class 16 weapons 5/14 5/21 magic factor 0.5	9140158602880782650
+skill 460 class 16 weapons 5/14 5/21 area factor 1	5445061661040608739
+skill 460 class 16 weapons 5/14 5/21 area speed 150 factor 1	4916304245530733137
+skill 460 class 16 weapons 5/14 5/21 area factor 0.5	677684444224330577
+skill 460 class 16 weapons 5/14 5/21 hero factor 1	15098521080011560622
+skill 460 class 16 weapons 5/14 5/21 hero speed 150 factor 1	15098521080011560622
+skill 460 class 16 weapons 5/14 5/21 hero factor 0.5	2351942880626598300
+skill 461 class 16 weapons 5/14 5/21 magic factor 1	14853958683653533908
+skill 461 class 16 weapons 5/14 5/21 magic speed 150 factor 1	14853958683653533908
+skill 461 class 16 weapons 5/14 5/21 magic factor 0.5	9140158602880782650
+skill 461 class 16 weapons 5/14 5/21 area factor 1	5445061661040608739
+skill 461 class 16 weapons 5/14 5/21 area speed 150 factor 1	4916304245530733137
+skill 461 class 16 weapons 5/14 5/21 area factor 0.5	677684444224330577
+skill 461 class 16 weapons 5/14 5/21 hero factor 1	15098521080011560622
+skill 461 class 16 weapons 5/14 5/21 hero speed 150 factor 1	15098521080011560622
+skill 461 class 16 weapons 5/14 5/21 hero factor 0.5	2351942880626598300
+skill 462 class 16 weapons 5/14 5/21 magic factor 1	14853958683653533908
+skill 462 class 16 weapons 5/14 5/21 magic speed 150 factor 1	14853958683653533908
+skill 462 class 16 weapons 5/14 5/21 magic factor 0.5	9140158602880782650
+skill 462 class 16 weapons 5/14 5/21 area factor 1	5445061661040608739
+skill 462 class 16 weapons 5/14 5/21 area speed 150 factor 1	4916304245530733137
+skill 462 class 16 weapons 5/14 5/21 area factor 0.5	677684444224330577
+skill 462 class 16 weapons 5/14 5/21 hero factor 1	15098521080011560622
+skill 462 class 16 weapons 5/14 5/21 hero speed 150 factor 1	15098521080011560622
+skill 462 class 16 weapons 5/14 5/21 hero factor 0.5	2351942880626598300
+skill 463 class 16 weapons 5/14 5/21 magic factor 1	14853958683653533908
+skill 463 class 16 weapons 5/14 5/21 magic speed 150 factor 1	14853958683653533908
+skill 463 class 16 weapons 5/14 5/21 magic factor 0.5	9140158602880782650
+skill 463 class 16 weapons 5/14 5/21 area factor 1	5445061661040608739
+skill 463 class 16 weapons 5/14 5/21 area speed 150 factor 1	4916304245530733137
+skill 463 class 16 weapons 5/14 5/21 area factor 0.5	677684444224330577
+skill 463 class 16 weapons 5/14 5/21 hero factor 1	15098521080011560622
+skill 463 class 16 weapons 5/14 5/21 hero speed 150 factor 1	15098521080011560622
+skill 463 class 16 weapons 5/14 5/21 hero factor 0.5	2351942880626598300
+skill 469 class 16 weapons 5/14 5/21 magic on self factor 1	13932820193677968503
+skill 469 class 16 weapons 5/14 5/21 magic on self speed 150 factor 1	947483715038589609
+skill 469 class 16 weapons 5/14 5/21 magic on self factor 0.5	4282365497550435333
+skill 469 class 16 weapons 5/14 5/21 area on self factor 1	4125763709951321540
+skill 469 class 16 weapons 5/14 5/21 area on self speed 150 factor 1	3570332020044381060
+skill 469 class 16 weapons 5/14 5/21 area on self factor 0.5	1634810856807394437
+skill 469 class 16 weapons 5/14 5/21 hero on self factor 1	15058510784769175573
+skill 469 class 16 weapons 5/14 5/21 hero on self speed 150 factor 1	13860077577116449923
+skill 469 class 16 weapons 5/14 5/21 hero on self factor 0.5	1339868819316553429
+skill 470 class 16 weapons 5/14 5/21 magic on self factor 1	13932820193677968503
+skill 470 class 16 weapons 5/14 5/21 magic on self speed 150 factor 1	947483715038589609
+skill 470 class 16 weapons 5/14 5/21 magic on self factor 0.5	4282365497550435333
+skill 470 class 16 weapons 5/14 5/21 area on self factor 1	4125763709951321540
+skill 470 class 16 weapons 5/14 5/21 area on self speed 150 factor 1	3570332020044381060
+skill 470 class 16 weapons 5/14 5/21 area on self factor 0.5	1634810856807394437
+skill 470 class 16 weapons 5/14 5/21 hero on self factor 1	15058510784769175573
+skill 470 class 16 weapons 5/14 5/21 hero on self speed 150 factor 1	13860077577116449923
+skill 470 class 16 weapons 5/14 5/21 hero on self factor 0.5	1339868819316553429
+skill 472 class 16 weapons 5/14 5/21 magic on self factor 1	13001335511583378365
+skill 472 class 16 weapons 5/14 5/21 magic on self speed 150 factor 1	13001335511583378365
+skill 472 class 16 weapons 5/14 5/21 magic on self factor 0.5	13435743234750244184
+skill 472 class 16 weapons 5/14 5/21 area on self factor 1	5429935241070801349
+skill 472 class 16 weapons 5/14 5/21 area on self speed 150 factor 1	9117003997982350376
+skill 472 class 16 weapons 5/14 5/21 area on self factor 0.5	6937538400809117256
+skill 472 class 16 weapons 5/14 5/21 hero on self factor 1	15098521080011560622
+skill 472 class 16 weapons 5/14 5/21 hero on self speed 150 factor 1	15098521080011560622
+skill 472 class 16 weapons 5/14 5/21 hero on self factor 0.5	2351942880626598300
+skill 479 class 14 weapons 0/5 - magic factor 1	9776702091631351981
+skill 479 class 14 weapons 0/5 - magic speed 150 factor 1	11140675313781033243
+skill 479 class 14 weapons 0/5 - magic factor 0.5	858368305073850349
+skill 479 class 14 weapons 0/5 - area factor 1	749639564014893238
+skill 479 class 14 weapons 0/5 - area speed 150 factor 1	16006889926807695450
+skill 479 class 14 weapons 0/5 - area factor 0.5	16983936403047762955
+skill 479 class 14 weapons 0/5 - hero factor 1	17010735422829432413
+skill 479 class 14 weapons 0/5 - hero speed 150 factor 1	16641767367010793034
+skill 479 class 14 weapons 0/5 - hero factor 0.5	2979879234308660353
+skill 480 class 14 weapons 0/0 - magic factor 1	12344531371788507280
+skill 480 class 14 weapons 0/0 - magic speed 150 factor 1	11019711593996511229
+skill 480 class 14 weapons 0/0 - magic factor 0.5	9125434229395443976
+skill 480 class 14 weapons 0/0 - area factor 1	16509736769758041677
+skill 480 class 14 weapons 0/0 - area speed 150 factor 1	11848213719722108215
+skill 480 class 14 weapons 0/0 - area factor 0.5	6367826934673000078
+skill 480 class 14 weapons 0/0 - hero factor 1	844953257007275456
+skill 480 class 14 weapons 0/0 - hero speed 150 factor 1	4312593475228781638
+skill 480 class 14 weapons 0/0 - hero factor 0.5	3365832984794966073
+skill 481 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 481 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 481 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 481 class 14 weapons 0/0 - area factor 1	8022937839854327603
+skill 481 class 14 weapons 0/0 - area speed 150 factor 1	12186089046803546316
+skill 481 class 14 weapons 0/0 - area factor 0.5	18215701771789013322
+skill 481 class 14 weapons 0/0 - hero factor 1	12211778123044060752
+skill 481 class 14 weapons 0/0 - hero speed 150 factor 1	14335856434226269364
+skill 481 class 14 weapons 0/0 - hero factor 0.5	12371340163224486291
+skill 482 class 14 weapons 0/21 - magic factor 1	8183878675082973416
+skill 482 class 14 weapons 0/21 - magic speed 150 factor 1	3256321770109660000
+skill 482 class 14 weapons 0/21 - magic factor 0.5	3539081805084099657
+skill 482 class 14 weapons 0/21 - area factor 1	16551979204629123897
+skill 482 class 14 weapons 0/21 - area speed 150 factor 1	6900622341006363574
+skill 482 class 14 weapons 0/21 - area factor 0.5	11923771822295849156
+skill 482 class 14 weapons 0/21 - hero factor 1	4061347192968471696
+skill 482 class 14 weapons 0/21 - hero speed 150 factor 1	14985751638524562104
+skill 482 class 14 weapons 0/21 - hero factor 0.5	1947100272220734325
+skill 483 class 14 weapons 0/0 - magic factor 1	4309878545531994563
+skill 483 class 14 weapons 0/0 - magic speed 150 factor 1	751922466062963524
+skill 483 class 14 weapons 0/0 - magic factor 0.5	15204856376258918066
+skill 483 class 14 weapons 0/0 - area factor 1	2709594050948514129
+skill 483 class 14 weapons 0/0 - area speed 150 factor 1	14554141477349298974
+skill 483 class 14 weapons 0/0 - area factor 0.5	15091758067217064471
+skill 483 class 14 weapons 0/0 - hero factor 1	7452537067941784246
+skill 483 class 14 weapons 0/0 - hero speed 150 factor 1	12404314307125074092
+skill 483 class 14 weapons 0/0 - hero factor 0.5	6343361348041424159
+skill 484 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 484 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 484 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 484 class 14 weapons 0/0 - area factor 1	4036122134176859390
+skill 484 class 14 weapons 0/0 - area speed 150 factor 1	17454876691791890402
+skill 484 class 14 weapons 0/0 - area factor 0.5	989476635863164508
+skill 484 class 14 weapons 0/0 - hero factor 1	7452537067941784246
+skill 484 class 14 weapons 0/0 - hero speed 150 factor 1	12404314307125074092
+skill 484 class 14 weapons 0/0 - hero factor 0.5	6343361348041424159
+skill 486 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 486 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 486 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 486 class 14 weapons 0/0 - area factor 1	10083911867051417835
+skill 486 class 14 weapons 0/0 - area speed 150 factor 1	15586279492060848705
+skill 486 class 14 weapons 0/0 - area factor 0.5	4053623546031726862
+skill 486 class 14 weapons 0/0 - hero factor 1	5898484520115073870
+skill 486 class 14 weapons 0/0 - hero speed 150 factor 1	1050611072124243239
+skill 486 class 14 weapons 0/0 - hero factor 0.5	780498506480659412
+skill 487 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 487 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 487 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 487 class 14 weapons 0/0 - area factor 1	14520850004703159689
+skill 487 class 14 weapons 0/0 - area speed 150 factor 1	17076893488892180926
+skill 487 class 14 weapons 0/0 - area factor 0.5	4428995345346396072
+skill 487 class 14 weapons 0/0 - hero factor 1	7452537067941784246
+skill 487 class 14 weapons 0/0 - hero speed 150 factor 1	12404314307125074092
+skill 487 class 14 weapons 0/0 - hero factor 0.5	6343361348041424159
+skill 489 class 14 weapons 0/0 - magic factor 1	11575272679768993298
+skill 489 class 14 weapons 0/0 - magic speed 150 factor 1	6968411882405357514
+skill 489 class 14 weapons 0/0 - magic factor 0.5	7511235139005980662
+skill 489 class 14 weapons 0/0 - area factor 1	16509736769758041677
+skill 489 class 14 weapons 0/0 - area speed 150 factor 1	11848213719722108215
+skill 489 class 14 weapons 0/0 - area factor 0.5	6367826934673000078
+skill 489 class 14 weapons 0/0 - hero factor 1	1409739540347896853
+skill 489 class 14 weapons 0/0 - hero speed 150 factor 1	13980611680863913652
+skill 489 class 14 weapons 0/0 - hero factor 0.5	12530856385505652856
+skill 490 class 14 weapons 0/0 - magic factor 1	17702499243026967902
+skill 490 class 14 weapons 0/0 - magic speed 150 factor 1	17702499243026967902
+skill 490 class 14 weapons 0/0 - magic factor 0.5	2616679133190667765
+skill 490 class 14 weapons 0/0 - area factor 1	15885098574624591885
+skill 490 class 14 weapons 0/0 - area speed 150 factor 1	11561622508290651133
+skill 490 class 14 weapons 0/0 - area factor 0.5	9208992775329311053
+skill 490 class 14 weapons 0/0 - hero factor 1	12211778123044060752
+skill 490 class 14 weapons 0/0 - hero speed 150 factor 1	14335856434226269364
+skill 490 class 14 weapons 0/0 - hero factor 0.5	12371340163224486291
+skill 491 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 491 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 491 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 491 class 14 weapons 0/0 - area factor 1	16509736769758041677
+skill 491 class 14 weapons 0/0 - area speed 150 factor 1	11848213719722108215
+skill 491 class 14 weapons 0/0 - area factor 0.5	6367826934673000078
+skill 491 class 14 weapons 0/0 - hero factor 1	13893666569633168745
+skill 491 class 14 weapons 0/0 - hero speed 150 factor 1	13893666569633168745
+skill 491 class 14 weapons 0/0 - hero factor 0.5	8085120047809881038
+skill 492 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 492 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 492 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 492 class 14 weapons 0/0 - area factor 1	16509736769758041677
+skill 492 class 14 weapons 0/0 - area speed 150 factor 1	11848213719722108215
+skill 492 class 14 weapons 0/0 - area factor 0.5	6367826934673000078
+skill 492 class 14 weapons 0/0 - hero factor 1	13893666569633168745
+skill 492 class 14 weapons 0/0 - hero speed 150 factor 1	13893666569633168745
+skill 492 class 14 weapons 0/0 - hero factor 0.5	8085120047809881038
+skill 493 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 493 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 493 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 493 class 14 weapons 0/0 - area factor 1	16509736769758041677
+skill 493 class 14 weapons 0/0 - area speed 150 factor 1	11848213719722108215
+skill 493 class 14 weapons 0/0 - area factor 0.5	6367826934673000078
+skill 493 class 14 weapons 0/0 - hero factor 1	13893666569633168745
+skill 493 class 14 weapons 0/0 - hero speed 150 factor 1	13893666569633168745
+skill 493 class 14 weapons 0/0 - hero factor 0.5	8085120047809881038
+skill 494 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 494 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 494 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 494 class 14 weapons 0/0 - area factor 1	16509736769758041677
+skill 494 class 14 weapons 0/0 - area speed 150 factor 1	11848213719722108215
+skill 494 class 14 weapons 0/0 - area factor 0.5	6367826934673000078
+skill 494 class 14 weapons 0/0 - hero factor 1	13893666569633168745
+skill 494 class 14 weapons 0/0 - hero speed 150 factor 1	13893666569633168745
+skill 494 class 14 weapons 0/0 - hero factor 0.5	8085120047809881038
+skill 495 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 495 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 495 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 495 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 495 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 495 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 495 class 11 weapons 5/0 - hero factor 1	5162866667970331723
+skill 495 class 11 weapons 5/0 - hero speed 150 factor 1	5162866667970331723
+skill 495 class 11 weapons 5/0 - hero factor 0.5	7170547771017624796
+skill 496 class 14 weapons 0/0 - magic factor 1	9560171593908283510
+skill 496 class 14 weapons 0/0 - magic speed 150 factor 1	9560171593908283510
+skill 496 class 14 weapons 0/0 - magic factor 0.5	9098536434639469475
+skill 496 class 14 weapons 0/0 - area factor 1	16509736769758041677
+skill 496 class 14 weapons 0/0 - area speed 150 factor 1	11848213719722108215
+skill 496 class 14 weapons 0/0 - area factor 0.5	6367826934673000078
+skill 496 class 14 weapons 0/0 - hero factor 1	13893666569633168745
+skill 496 class 14 weapons 0/0 - hero speed 150 factor 1	13893666569633168745
+skill 496 class 14 weapons 0/0 - hero factor 0.5	8085120047809881038
+skill 497 class 11 weapons 5/0 - magic factor 1	4346366366186779205
+skill 497 class 11 weapons 5/0 - magic speed 150 factor 1	4346366366186779205
+skill 497 class 11 weapons 5/0 - magic factor 0.5	3769463939471417516
+skill 497 class 11 weapons 5/0 - area factor 1	599332429424165132
+skill 497 class 11 weapons 5/0 - area speed 150 factor 1	4295232124484551016
+skill 497 class 11 weapons 5/0 - area factor 0.5	2589173761304514108
+skill 497 class 11 weapons 5/0 - hero factor 1	5162866667970331723
+skill 497 class 11 weapons 5/0 - hero speed 150 factor 1	5162866667970331723
+skill 497 class 11 weapons 5/0 - hero factor 0.5	7170547771017624796
+skill 508 class 15 weapons 2/8 - magic factor 1	8195699492039359393
+skill 508 class 15 weapons 2/8 - magic speed 150 factor 1	18042397280514220099
+skill 508 class 15 weapons 2/8 - magic factor 0.5	4245440954983673978
+skill 508 class 15 weapons 2/8 - area factor 1	16372008399772991207
+skill 508 class 15 weapons 2/8 - area speed 150 factor 1	14111405516499119647
+skill 508 class 15 weapons 2/8 - area factor 0.5	12922312320085803235
+skill 508 class 15 weapons 2/8 - hero factor 1	9308181546240012112
+skill 508 class 15 weapons 2/8 - hero speed 150 factor 1	15381254132161036850
+skill 508 class 15 weapons 2/8 - hero factor 0.5	15236013563424062746
+skill 509 class 15 weapons 2/8 - magic factor 1	14388620524686274223
+skill 509 class 15 weapons 2/8 - magic speed 150 factor 1	11818907252791473766
+skill 509 class 15 weapons 2/8 - magic factor 0.5	6934110232236876599
+skill 509 class 15 weapons 2/8 - area factor 1	16372008399772991207
+skill 509 class 15 weapons 2/8 - area speed 150 factor 1	14111405516499119647
+skill 509 class 15 weapons 2/8 - area factor 0.5	12922312320085803235
+skill 509 class 15 weapons 2/8 - hero factor 1	5132915841329970302
+skill 509 class 15 weapons 2/8 - hero speed 150 factor 1	12283797583859444298
+skill 509 class 15 weapons 2/8 - hero factor 0.5	17657479467927630228
+skill 511 class 15 weapons 2/8 - magic on self factor 1	3065456699334102916
+skill 511 class 15 weapons 2/8 - magic on self speed 150 factor 1	3065456699334102916
+skill 511 class 15 weapons 2/8 - magic on self factor 0.5	17735077904789597907
+skill 511 class 15 weapons 2/8 - area on self factor 1	14249060742311562151
+skill 511 class 15 weapons 2/8 - area on self speed 150 factor 1	5399724065061254418
+skill 511 class 15 weapons 2/8 - area on self factor 0.5	10021412500255717846
+skill 511 class 15 weapons 2/8 - hero on self factor 1	4034950627262640983
+skill 511 class 15 weapons 2/8 - hero on self speed 150 factor 1	4034950627262640983
+skill 511 class 15 weapons 2/8 - hero on self factor 0.5	14981111487507141832
+skill 512 class 15 weapons 2/8 - magic factor 1	5856987552473054851
+skill 512 class 15 weapons 2/8 - magic speed 150 factor 1	5856987552473054851
+skill 512 class 15 weapons 2/8 - magic factor 0.5	6093757555348640783
+skill 512 class 15 weapons 2/8 - area factor 1	1612455918302873723
+skill 512 class 15 weapons 2/8 - area speed 150 factor 1	1612455918302873723
+skill 512 class 15 weapons 2/8 - area factor 0.5	10020429605014062724
+skill 512 class 15 weapons 2/8 - hero factor 1	4034950627262640983
+skill 512 class 15 weapons 2/8 - hero speed 150 factor 1	4034950627262640983
+skill 512 class 15 weapons 2/8 - hero factor 0.5	14981111487507141832
+skill 514 class 15 weapons 2/8 - magic factor 1	8195699492039359393
+skill 514 class 15 weapons 2/8 - magic speed 150 factor 1	18042397280514220099
+skill 514 class 15 weapons 2/8 - magic factor 0.5	4245440954983673978
+skill 514 class 15 weapons 2/8 - area factor 1	16372008399772991207
+skill 514 class 15 weapons 2/8 - area speed 150 factor 1	14111405516499119647
+skill 514 class 15 weapons 2/8 - area factor 0.5	12922312320085803235
+skill 514 class 15 weapons 2/8 - hero factor 1	9308181546240012112
+skill 514 class 15 weapons 2/8 - hero speed 150 factor 1	15381254132161036850
+skill 514 class 15 weapons 2/8 - hero factor 0.5	15236013563424062746
+skill 515 class 15 weapons 2/8 - magic on self factor 1	3065456699334102916
+skill 515 class 15 weapons 2/8 - magic on self speed 150 factor 1	3065456699334102916
+skill 515 class 15 weapons 2/8 - magic on self factor 0.5	17735077904789597907
+skill 515 class 15 weapons 2/8 - area on self factor 1	14249060742311562151
+skill 515 class 15 weapons 2/8 - area on self speed 150 factor 1	5399724065061254418
+skill 515 class 15 weapons 2/8 - area on self factor 0.5	10021412500255717846
+skill 515 class 15 weapons 2/8 - hero on self factor 1	4034950627262640983
+skill 515 class 15 weapons 2/8 - hero on self speed 150 factor 1	4034950627262640983
+skill 515 class 15 weapons 2/8 - hero on self factor 0.5	14981111487507141832
+skill 516 class 15 weapons 2/8 - magic factor 1	5856987552473054851
+skill 516 class 15 weapons 2/8 - magic speed 150 factor 1	5856987552473054851
+skill 516 class 15 weapons 2/8 - magic factor 0.5	6093757555348640783
+skill 516 class 15 weapons 2/8 - area factor 1	1612455918302873723
+skill 516 class 15 weapons 2/8 - area speed 150 factor 1	1612455918302873723
+skill 516 class 15 weapons 2/8 - area factor 0.5	10020429605014062724
+skill 516 class 15 weapons 2/8 - hero factor 1	4034950627262640983
+skill 516 class 15 weapons 2/8 - hero speed 150 factor 1	4034950627262640983
+skill 516 class 15 weapons 2/8 - hero factor 0.5	14981111487507141832
+skill 517 class 15 weapons 2/8 - magic on self factor 1	3065456699334102916
+skill 517 class 15 weapons 2/8 - magic on self speed 150 factor 1	3065456699334102916
+skill 517 class 15 weapons 2/8 - magic on self factor 0.5	17735077904789597907
+skill 517 class 15 weapons 2/8 - area on self factor 1	14249060742311562151
+skill 517 class 15 weapons 2/8 - area on self speed 150 factor 1	5399724065061254418
+skill 517 class 15 weapons 2/8 - area on self factor 0.5	10021412500255717846
+skill 517 class 15 weapons 2/8 - hero on self factor 1	4034950627262640983
+skill 517 class 15 weapons 2/8 - hero on self speed 150 factor 1	4034950627262640983
+skill 517 class 15 weapons 2/8 - hero on self factor 0.5	14981111487507141832
+skill 518 class 15 weapons 2/8 - magic factor 1	14434594450748118527
+skill 518 class 15 weapons 2/8 - magic speed 150 factor 1	282376056472696020
+skill 518 class 15 weapons 2/8 - magic factor 0.5	14105277263660848192
+skill 518 class 15 weapons 2/8 - area factor 1	6249277061995020936
+skill 518 class 15 weapons 2/8 - area speed 150 factor 1	17116763559338985565
+skill 518 class 15 weapons 2/8 - area factor 0.5	5444506653023436605
+skill 518 class 15 weapons 2/8 - hero factor 1	5128507840541911986
+skill 518 class 15 weapons 2/8 - hero speed 150 factor 1	8485566614050384593
+skill 518 class 15 weapons 2/8 - hero factor 0.5	6753318495216543099
+skill 519 class 15 weapons 2/8 - magic factor 1	5856987552473054851
+skill 519 class 15 weapons 2/8 - magic speed 150 factor 1	5856987552473054851
+skill 519 class 15 weapons 2/8 - magic factor 0.5	6093757555348640783
+skill 519 class 15 weapons 2/8 - area factor 1	16372008399772991207
+skill 519 class 15 weapons 2/8 - area speed 150 factor 1	4831248444333098029
+skill 519 class 15 weapons 2/8 - area factor 0.5	12922312320085803235
+skill 519 class 15 weapons 2/8 - hero factor 1	4034950627262640983
+skill 519 class 15 weapons 2/8 - hero speed 150 factor 1	4034950627262640983
+skill 519 class 15 weapons 2/8 - hero factor 0.5	14981111487507141832
+skill 520 class 15 weapons 2/8 - magic factor 1	5856987552473054851
+skill 520 class 15 weapons 2/8 - magic speed 150 factor 1	5856987552473054851
+skill 520 class 15 weapons 2/8 - magic factor 0.5	6093757555348640783
+skill 520 class 15 weapons 2/8 - area factor 1	16372008399772991207
+skill 520 class 15 weapons 2/8 - area speed 150 factor 1	4831248444333098029
+skill 520 class 15 weapons 2/8 - area factor 0.5	12922312320085803235
+skill 520 class 15 weapons 2/8 - hero factor 1	4034950627262640983
+skill 520 class 15 weapons 2/8 - hero speed 150 factor 1	4034950627262640983
+skill 520 class 15 weapons 2/8 - hero factor 0.5	14981111487507141832
+skill 521 class 15 weapons 2/8 - magic on self factor 1	3065456699334102916
+skill 521 class 15 weapons 2/8 - magic on self speed 150 factor 1	3065456699334102916
+skill 521 class 15 weapons 2/8 - magic on self factor 0.5	17735077904789597907
+skill 521 class 15 weapons 2/8 - area on self factor 1	4967145413815566490
+skill 521 class 15 weapons 2/8 - area on self speed 150 factor 1	15892551324135508956
+skill 521 class 15 weapons 2/8 - area on self factor 0.5	13221993768211043955
+skill 521 class 15 weapons 2/8 - hero on self factor 1	4034950627262640983
+skill 521 class 15 weapons 2/8 - hero on self speed 150 factor 1	4034950627262640983
+skill 521 class 15 weapons 2/8 - hero on self factor 0.5	14981111487507141832
+skill 522 class 15 weapons 2/8 - magic on self factor 1	3065456699334102916
+skill 522 class 15 weapons 2/8 - magic on self speed 150 factor 1	3065456699334102916
+skill 522 class 15 weapons 2/8 - magic on self factor 0.5	17735077904789597907
+skill 522 class 15 weapons 2/8 - area on self factor 1	4967145413815566490
+skill 522 class 15 weapons 2/8 - area on self speed 150 factor 1	15892551324135508956
+skill 522 class 15 weapons 2/8 - area on self factor 0.5	13221993768211043955
+skill 522 class 15 weapons 2/8 - hero on self factor 1	4034950627262640983
+skill 522 class 15 weapons 2/8 - hero on self speed 150 factor 1	4034950627262640983
+skill 522 class 15 weapons 2/8 - hero on self factor 0.5	14981111487507141832
+skill 523 class 15 weapons 2/8 - magic factor 1	5856987552473054851
+skill 523 class 15 weapons 2/8 - magic speed 150 factor 1	5856987552473054851
+skill 523 class 15 weapons 2/8 - magic factor 0.5	6093757555348640783
+skill 523 class 15 weapons 2/8 - area factor 1	16372008399772991207
+skill 523 class 15 weapons 2/8 - area speed 150 factor 1	4831248444333098029
+skill 523 class 15 weapons 2/8 - area factor 0.5	12922312320085803235
+skill 523 class 15 weapons 2/8 - hero factor 1	4034950627262640983
+skill 523 class 15 weapons 2/8 - hero speed 150 factor 1	4034950627262640983
+skill 523 class 15 weapons 2/8 - hero factor 0.5	14981111487507141832
+skill 524 class 15 weapons 2/8 - magic on self factor 1	3065456699334102916
+skill 524 class 15 weapons 2/8 - magic on self speed 150 factor 1	3065456699334102916
+skill 524 class 15 weapons 2/8 - magic on self factor 0.5	17735077904789597907
+skill 524 class 15 weapons 2/8 - area on self factor 1	4967145413815566490
+skill 524 class 15 weapons 2/8 - area on self speed 150 factor 1	15892551324135508956
+skill 524 class 15 weapons 2/8 - area on self factor 0.5	13221993768211043955
+skill 524 class 15 weapons 2/8 - hero on self factor 1	4034950627262640983
+skill 524 class 15 weapons 2/8 - hero on self speed 150 factor 1	4034950627262640983
+skill 524 class 15 weapons 2/8 - hero on self factor 0.5	14981111487507141832
+skill 551 class 17 weapons 0/32 - magic factor 1	16765377904988494174
+skill 551 class 17 weapons 0/32 - magic speed 150 factor 1	14938424365163426593
+skill 551 class 17 weapons 0/32 - magic factor 0.5	12552019288608050948
+skill 551 class 17 weapons 0/32 - area factor 1	2347204883907269985
+skill 551 class 17 weapons 0/32 - area speed 150 factor 1	11195422881866964302
+skill 551 class 17 weapons 0/32 - area factor 0.5	11023606245320219825
+skill 551 class 17 weapons 0/32 - hero factor 1	11420649843872808976
+skill 551 class 17 weapons 0/32 - hero speed 150 factor 1	13518083894585305
+skill 551 class 17 weapons 0/32 - hero factor 0.5	8292161864443960650
+skill 552 class 17 weapons 0/33 - magic factor 1	16109415782225786702
+skill 552 class 17 weapons 0/33 - magic speed 150 factor 1	16109415782225786702
+skill 552 class 17 weapons 0/33 - magic factor 0.5	2773940417308046862
+skill 552 class 17 weapons 0/33 - area factor 1	5689257664453768545
+skill 552 class 17 weapons 0/33 - area speed 150 factor 1	12841464441966235654
+skill 552 class 17 weapons 0/33 - area factor 0.5	7215240703347733655
+skill 552 class 17 weapons 0/33 - hero factor 1	395283501336049630
+skill 552 class 17 weapons 0/33 - hero speed 150 factor 1	9462105750626642738
+skill 552 class 17 weapons 0/33 - hero factor 0.5	7700511741614455868
+skill 554 class 17 weapons 0/32 - magic factor 1	16765377904988494174
+skill 554 class 17 weapons 0/32 - magic speed 150 factor 1	14938424365163426593
+skill 554 class 17 weapons 0/32 - magic factor 0.5	12552019288608050948
+skill 554 class 17 weapons 0/32 - area factor 1	2347204883907269985
+skill 554 class 17 weapons 0/32 - area speed 150 factor 1	11195422881866964302
+skill 554 class 17 weapons 0/32 - area factor 0.5	11023606245320219825
+skill 554 class 17 weapons 0/32 - hero factor 1	11420649843872808976
+skill 554 class 17 weapons 0/32 - hero speed 150 factor 1	13518083894585305
+skill 554 class 17 weapons 0/32 - hero factor 0.5	8292161864443960650
+skill 555 class 17 weapons 0/33 - magic factor 1	16109415782225786702
+skill 555 class 17 weapons 0/33 - magic speed 150 factor 1	16109415782225786702
+skill 555 class 17 weapons 0/33 - magic factor 0.5	2773940417308046862
+skill 555 class 17 weapons 0/33 - area factor 1	5689257664453768545
+skill 555 class 17 weapons 0/33 - area speed 150 factor 1	12841464441966235654
+skill 555 class 17 weapons 0/33 - area factor 0.5	7215240703347733655
+skill 555 class 17 weapons 0/33 - hero factor 1	395283501336049630
+skill 555 class 17 weapons 0/33 - hero speed 150 factor 1	9462105750626642738
+skill 555 class 17 weapons 0/33 - hero factor 0.5	7700511741614455868
+skill 558 class 17 weapons 0/32 - magic factor 1	9486535559270111446
+skill 558 class 17 weapons 0/32 - magic speed 150 factor 1	5072337971019639609
+skill 558 class 17 weapons 0/32 - magic factor 0.5	4449894281284569685
+skill 558 class 17 weapons 0/32 - area factor 1	15399038709712883002
+skill 558 class 17 weapons 0/32 - area speed 150 factor 1	1351199235532468524
+skill 558 class 17 weapons 0/32 - area factor 0.5	7299236135664089556
+skill 558 class 17 weapons 0/32 - hero factor 1	8075902875277832823
+skill 558 class 17 weapons 0/32 - hero speed 150 factor 1	2214077239332424212
+skill 558 class 17 weapons 0/32 - hero factor 0.5	1907613821115219694
+skill 559 class 17 weapons 0/32 - magic factor 1	18209049431163660537
+skill 559 class 17 weapons 0/32 - magic speed 150 factor 1	18209049431163660537
+skill 559 class 17 weapons 0/32 - magic factor 0.5	6247275300514642213
+skill 559 class 17 weapons 0/32 - area factor 1	15399038709712883002
+skill 559 class 17 weapons 0/32 - area speed 150 factor 1	15551428449497573947
+skill 559 class 17 weapons 0/32 - area factor 0.5	7299236135664089556
+skill 559 class 17 weapons 0/32 - hero factor 1	10329968440851582907
+skill 559 class 17 weapons 0/32 - hero speed 150 factor 1	18339830046853639374
+skill 559 class 17 weapons 0/32 - hero factor 0.5	16203010984262242098
+skill 560 class 17 weapons 0/32 - magic factor 1	12242416110661677590
+skill 560 class 17 weapons 0/32 - magic speed 150 factor 1	12242416110661677590
+skill 560 class 17 weapons 0/32 - magic factor 0.5	9615041452233427506
+skill 560 class 17 weapons 0/32 - area factor 1	17202052749064849471
+skill 560 class 17 weapons 0/32 - area speed 150 factor 1	2969575751529007516
+skill 560 class 17 weapons 0/32 - area factor 0.5	10937417829572294910
+skill 560 class 17 weapons 0/32 - hero factor 1	6898780365863480939
+skill 560 class 17 weapons 0/32 - hero speed 150 factor 1	9850624814946054843
+skill 560 class 17 weapons 0/32 - hero factor 0.5	3556028418188677324
+skill 561 class 17 weapons 0/32 - magic factor 1	18209049431163660537
+skill 561 class 17 weapons 0/32 - magic speed 150 factor 1	18209049431163660537
+skill 561 class 17 weapons 0/32 - magic factor 0.5	6247275300514642213
+skill 561 class 17 weapons 0/32 - area factor 1	15399038709712883002
+skill 561 class 17 weapons 0/32 - area speed 150 factor 1	15551428449497573947
+skill 561 class 17 weapons 0/32 - area factor 0.5	7299236135664089556
+skill 561 class 17 weapons 0/32 - hero factor 1	17377359717280476283
+skill 561 class 17 weapons 0/32 - hero speed 150 factor 1	17377359717280476283
+skill 561 class 17 weapons 0/32 - hero factor 0.5	2697055638599549403
+skill 562 class 17 weapons 0/32 - magic factor 1	18209049431163660537
+skill 562 class 17 weapons 0/32 - magic speed 150 factor 1	18209049431163660537
+skill 562 class 17 weapons 0/32 - magic factor 0.5	6247275300514642213
+skill 562 class 17 weapons 0/32 - area factor 1	15399038709712883002
+skill 562 class 17 weapons 0/32 - area speed 150 factor 1	15551428449497573947
+skill 562 class 17 weapons 0/32 - area factor 0.5	7299236135664089556
+skill 562 class 17 weapons 0/32 - hero factor 1	17377359717280476283
+skill 562 class 17 weapons 0/32 - hero speed 150 factor 1	17377359717280476283
+skill 562 class 17 weapons 0/32 - hero factor 0.5	2697055638599549403
+skill 563 class 17 weapons 0/32 - magic factor 1	18209049431163660537
+skill 563 class 17 weapons 0/32 - magic speed 150 factor 1	18209049431163660537
+skill 563 class 17 weapons 0/32 - magic factor 0.5	6247275300514642213
+skill 563 class 17 weapons 0/32 - area factor 1	15399038709712883002
+skill 563 class 17 weapons 0/32 - area speed 150 factor 1	15551428449497573947
+skill 563 class 17 weapons 0/32 - area factor 0.5	7299236135664089556
+skill 563 class 17 weapons 0/32 - hero factor 1	17377359717280476283
+skill 563 class 17 weapons 0/32 - hero speed 150 factor 1	17377359717280476283
+skill 563 class 17 weapons 0/32 - hero factor 0.5	2697055638599549403
+skill 564 class 17 weapons 0/32 - magic factor 1	18209049431163660537
+skill 564 class 17 weapons 0/32 - magic speed 150 factor 1	18209049431163660537
+skill 564 class 17 weapons 0/32 - magic factor 0.5	6247275300514642213
+skill 564 class 17 weapons 0/32 - area factor 1	15399038709712883002
+skill 564 class 17 weapons 0/32 - area speed 150 factor 1	15551428449497573947
+skill 564 class 17 weapons 0/32 - area factor 0.5	7299236135664089556
+skill 564 class 17 weapons 0/32 - hero factor 1	17377359717280476283
+skill 564 class 17 weapons 0/32 - hero speed 150 factor 1	17377359717280476283
+skill 564 class 17 weapons 0/32 - hero factor 0.5	2697055638599549403
+skill 565 class 17 weapons 0/32 - magic on self factor 1	7839343820150927357
+skill 565 class 17 weapons 0/32 - magic on self speed 150 factor 1	7839343820150927357
+skill 565 class 17 weapons 0/32 - magic on self factor 0.5	5091749922054384626
+skill 565 class 17 weapons 0/32 - area on self factor 1	12169651267734265372
+skill 565 class 17 weapons 0/32 - area on self speed 150 factor 1	18253243466742202175
+skill 565 class 17 weapons 0/32 - area on self factor 0.5	4718928126714997483
+skill 565 class 17 weapons 0/32 - hero on self factor 1	17377359717280476283
+skill 565 class 17 weapons 0/32 - hero on self speed 150 factor 1	17377359717280476283
+skill 565 class 17 weapons 0/32 - hero on self factor 0.5	2697055638599549403
+skill 566 class 17 weapons 0/32 - magic factor 1	18209049431163660537
+skill 566 class 17 weapons 0/32 - magic speed 150 factor 1	18209049431163660537
+skill 566 class 17 weapons 0/32 - magic factor 0.5	6247275300514642213
+skill 566 class 17 weapons 0/32 - area factor 1	15399038709712883002
+skill 566 class 17 weapons 0/32 - area speed 150 factor 1	15551428449497573947
+skill 566 class 17 weapons 0/32 - area factor 0.5	7299236135664089556
+skill 566 class 17 weapons 0/32 - hero factor 1	17377359717280476283
+skill 566 class 17 weapons 0/32 - hero speed 150 factor 1	17377359717280476283
+skill 566 class 17 weapons 0/32 - hero factor 0.5	2697055638599549403
+skill 567 class 17 weapons 0/32 - magic on self factor 1	7839343820150927357
+skill 567 class 17 weapons 0/32 - magic on self speed 150 factor 1	7839343820150927357
+skill 567 class 17 weapons 0/32 - magic on self factor 0.5	5091749922054384626
+skill 567 class 17 weapons 0/32 - area on self factor 1	12169651267734265372
+skill 567 class 17 weapons 0/32 - area on self speed 150 factor 1	18253243466742202175
+skill 567 class 17 weapons 0/32 - area on self factor 0.5	4718928126714997483
+skill 567 class 17 weapons 0/32 - hero on self factor 1	17377359717280476283
+skill 567 class 17 weapons 0/32 - hero on self speed 150 factor 1	17377359717280476283
+skill 567 class 17 weapons 0/32 - hero on self factor 0.5	2697055638599549403
+skill 569 class 17 weapons 0/32 - magic on self factor 1	15397313573106305246
+skill 569 class 17 weapons 0/32 - magic on self speed 150 factor 1	15397313573106305246
+skill 569 class 17 weapons 0/32 - magic on self factor 0.5	6414798155722237610
+skill 569 class 17 weapons 0/32 - area on self factor 1	4838732240871690858
+skill 569 class 17 weapons 0/32 - area on self speed 150 factor 1	11897765937641156863
+skill 569 class 17 weapons 0/32 - area on self factor 0.5	11296947164652526123
+skill 569 class 17 weapons 0/32 - hero on self factor 1	9491357125560032137
+skill 569 class 17 weapons 0/32 - hero on self speed 150 factor 1	9491357125560032137
+skill 569 class 17 weapons 0/32 - hero on self factor 0.5	10647969817012184261
+skill 572 class 17 weapons 0/32 - magic on self factor 1	15397313573106305246
+skill 572 class 17 weapons 0/32 - magic on self speed 150 factor 1	15397313573106305246
+skill 572 class 17 weapons 0/32 - magic on self factor 0.5	6414798155722237610
+skill 572 class 17 weapons 0/32 - area on self factor 1	4838732240871690858
+skill 572 class 17 weapons 0/32 - area on self speed 150 factor 1	11897765937641156863
+skill 572 class 17 weapons 0/32 - area on self factor 0.5	11296947164652526123
+skill 572 class 17 weapons 0/32 - hero on self factor 1	9491357125560032137
+skill 572 class 17 weapons 0/32 - hero on self speed 150 factor 1	9491357125560032137
+skill 572 class 17 weapons 0/32 - hero on self factor 0.5	10647969817012184261
+skill 573 class 17 weapons 0/32 - magic on self factor 1	4668118048370723668
+skill 573 class 17 weapons 0/32 - magic on self speed 150 factor 1	4668118048370723668
+skill 573 class 17 weapons 0/32 - magic on self factor 0.5	2082308708261028604
+skill 573 class 17 weapons 0/32 - area on self factor 1	4838732240871690858
+skill 573 class 17 weapons 0/32 - area on self speed 150 factor 1	11897765937641156863
+skill 573 class 17 weapons 0/32 - area on self factor 0.5	11296947164652526123
+skill 573 class 17 weapons 0/32 - hero on self factor 1	12772251475232282681
+skill 573 class 17 weapons 0/32 - hero on self speed 150 factor 1	12772251475232282681
+skill 573 class 17 weapons 0/32 - hero on self factor 0.5	385520464107675995

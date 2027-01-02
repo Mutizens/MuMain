@@ -72,6 +72,9 @@ struct World
     // Every model slot empty again, the owners' with their bone counts: code that transforms by a model keeps
     // its origin and scale in it.
     void ResetModels();
+    // Gives the slot another model's data, as the game's slots that share a file have it (BMD::ShareFrom); the
+    // world's pinned bones and actions stay the world's.
+    void ShareModel(int slot, BMD& owner);
 
     World() = default;
     World(World&&) = default;
