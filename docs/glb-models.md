@@ -79,6 +79,21 @@ MU_DATA_OVERLAY=/tmp/overlay ./Main
 
 The log then shows `Data overlay … is searched before …`.
 
+### Optional Lorencia spider example
+
+[The Lorencia spider example](examples/lorencia-spider-overlay/)
+replaces only the field spider on the client. The eight-legged mesh,
+512 × 512 textures and seven animation clips are original. The example uses
+the original model's joint names and hierarchy for compatibility. It does
+not change spawn behavior, stats or the shipped model table.
+
+Point MU_DATA_OVERLAY at the example directory before launching a local
+test client. Confirm that the log reports MODEL_SPIDER loaded from
+LorenciaSpider-OriginalPreview.glb. Unset the variable and restart to
+return to the original spider. This example replaces the overlay model
+table while active; do not combine it with another model overlay.
+
+
 ## What the loader expects of a file
 
 The loader matches the file to the model's BMD. It refuses a file (see

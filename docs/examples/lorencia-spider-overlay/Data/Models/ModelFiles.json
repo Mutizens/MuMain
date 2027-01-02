@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "models": [
+    {
+      "model": "MODEL_SPIDER",
+      "file": "Monster/LorenciaSpider-OriginalPreview.glb"
+    }
+  ]
+}
