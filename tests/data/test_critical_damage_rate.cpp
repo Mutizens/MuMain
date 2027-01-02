@@ -213,8 +213,8 @@ TEST_CASE("The critical damage rate adds up the worn items' luck, set options an
     CHECK(rate.buffSkill == AT_SKILL_UNDEFINED);
 }
 
-// The server drops a broken item's options, and nobody wears an item without meeting its requirements.
-TEST_CASE("An item's luck counts while it is not broken and the hero can wear it [data][items]")
+// The server drops a broken item's options, and checks the requirements only when the item is equipped.
+TEST_CASE("A worn item's luck counts while it is not broken, even after the stats drop [data][items]")
 {
     ClientDataScope client(ClientDirectory);
     I18N::SetLocale("en");
@@ -234,7 +234,7 @@ TEST_CASE("An item's luck counts while it is not broken and the hero can wear it
     helm.Durability = 20;
 
     hero.Hero().Strength = 0;
-    CHECK(GetHeroCriticalDamageRate().luckItems == 0);
+    CHECK(GetHeroCriticalDamageRate().luckItems == 2);
 }
 
 // Only the hero's own mastered buff counts, with its master skill's value as the server sent it; a buff from a party

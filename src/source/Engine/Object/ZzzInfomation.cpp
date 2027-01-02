@@ -1200,7 +1200,9 @@ bool IsRequireEquipItem(const ITEM* pItem)
 
 bool AreItemOptionsActive(const ITEM* Item)
 {
-    return Item->Type != -1 && Item->Durability != 0 && IsRequireEquipItem(Item);
+    // The requirements are checked when the item is equipped; a worn item keeps its options when the stats or the level
+    // drop below them later (a reset, a stat reset), as on the server, which only checks them on equip.
+    return Item->Type != -1 && Item->Durability != 0;
 }
 
 void PlusSpecial(WORD* Value, int Special, const ITEM* Item)
