@@ -3,6 +3,7 @@
 #include "I18N/All.h"
 
 #include "UI/Events/CursedTempleEnter.h"
+#include "UI/Events/CursedTempleEntryLayers.h"
 #include "UI/Dialogs/CommonMessageBox.h"
 #include "UI/Widgets/UIBaseDef.h"
 #include "Audio/DSPlaySound.h"
@@ -190,7 +191,12 @@ bool mu::ui::window::CCursedTempleEnter::Update()
     if (enter)
     {
         int EnterLevel = -1;
-        if (CheckEnterLevel(EnterLevel))
+        const auto* single = UI::CursedTemple::FindSingleEntrance();
+        if (single != nullptr)
+        {
+            SocketClient->ToGameServer()->SendIllusionTempleEnterRequest(static_cast<BYTE>(single->temple), 0xFF);
+        }
+        else if (CheckEnterLevel(EnterLevel))
         {
             SocketClient->ToGameServer()->SendIllusionTempleEnterRequest(static_cast<BYTE>(EnterLevel), 0xFF);
         }
@@ -230,7 +236,9 @@ void mu::ui::window::CCursedTempleEnter::SetEntryOffer(std::uint8_t remainingTim
 void mu::ui::window::CCursedTempleEnter::SetEntryCounts(std::span<const std::uint8_t, 6> counts)
 {
     int enterlevel = -1;
-    if (CheckEnterLevel(enterlevel) && enterlevel > 0)
+    if (const auto* single = UI::CursedTemple::FindSingleEntrance())
+        m_EnterCount = counts[single->temple - 1];
+    else if (CheckEnterLevel(enterlevel) && enterlevel > 0)
         m_EnterCount = counts[enterlevel - 1];
 }
 
@@ -304,8 +312,23 @@ void mu::ui::window::CCursedTempleEnter::SyncLines()
     updated.bands.clear();
     wchar_t Text[100] = {};
     int enterlevel = -1;
-    updated.eligible = CheckEnterLevel(enterlevel);
-    if (updated.eligible)
+    const auto* single = UI::CursedTemple::FindSingleEntrance();
+    updated.eligible = single == nullptr
+                           ? CheckEnterLevel(enterlevel)
+                           : gCharacterManager.IsMasterLevel(Hero->Class) ||
+                                 CharacterAttribute->Level >= single->minimumLevel;
+    if (updated.eligible && single != nullptr)
+    {
+        updated.templeLine = makeLine(I18N::Game::IllusionTemple, lineBox);
+        mu_swprintf(Text, L"%ls", single->levels);
+        const CursedTempleEnterLine who = makeLine(Text, lineBox);
+        updated.bands.push_back({who.text, who.textPx, true});
+        const CursedTempleEnterLine enabled = makeLine(I18N::Game::EntranceEnabled, lineBox);
+        updated.bands.push_back({enabled.text, enabled.textPx, true});
+        mu_swprintf(Text, I18N::Game::CurrentMembersD, m_EnterCount);
+        updated.membersLine = makeLine(Text, lineBox);
+    }
+    else if (updated.eligible)
     {
         mu_swprintf(Text, I18N::Game::TheDIllusionTemple, enterlevel);
         updated.templeLine = makeLine(Text, lineBox);
