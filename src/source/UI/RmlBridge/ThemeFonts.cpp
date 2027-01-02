@@ -1,11 +1,13 @@
 #include "stdafx.h"
 #include "UI/RmlBridge/ThemeFonts.h"
+#include "UI/RmlBridge/ThemeFontLocale.h"
 #include "UI/RmlBridge/ThemeInheritance.h"
 #include "UI/RmlBridge/RmlTheme.h"
 #include "Core/Content/ContentStore.h"
 #include "Core/Platform/BundledFonts.h"
 #include "Core/Utilities/StringUtils.h"
 #include "Core/Text/Utf8Path.h"
+#include "I18N/All.h"
 
 #include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/FontEngineInterface.h>
@@ -122,6 +124,9 @@ std::optional<ResolvedFont> ResolveFont(const ThemeInheritance& theme, const std
     {
         const auto family = ThemeInheritance::ReadSetting(directory, "Tokens", familyToken);
         if (!family)
+            continue;
+        const auto languages = ThemeInheritance::ReadSetting(directory, "Tokens", familyToken + "-locales");
+        if (languages && !ThemeFontSupportsLocale(*languages, I18N::GetCurrentLocale()))
             continue;
         if (configured && FamilyAvailable(*family, *configured))
             return ResolvedFont{*family, *configured};

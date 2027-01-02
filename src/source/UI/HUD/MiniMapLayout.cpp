@@ -114,3 +114,26 @@ UI::MiniMap::Quad UI::MiniMap::RotatedQuad(const Screen& screen, float x, float 
     quad.topRight = corner(w * 0.5f, h * 0.5f);
     return quad;
 }
+
+namespace
+{
+UI::MiniMap::Point CornerTexturePercent(float worldX, float worldY)
+{
+    constexpr float tiles = 256.f;
+    // The original MapQuad() has texture axes Y, X with y-down pixels.
+    return {worldY * 100.f / tiles, worldX * 100.f / tiles};
+}
+} // namespace
+
+UI::MiniMap::Point UI::MiniMap::CornerMapOffset(float heroX, float heroY)
+{
+    const Point hero = CornerTexturePercent(heroX, heroY);
+    return {50.f - hero.x * CornerZoom, 50.f - hero.y * CornerZoom};
+}
+
+UI::MiniMap::Point UI::MiniMap::CornerMarkerPosition(float heroX, float heroY, float worldX, float worldY)
+{
+    const Point offset = CornerMapOffset(heroX, heroY);
+    const Point marker = CornerTexturePercent(worldX, worldY);
+    return {offset.x + marker.x * CornerZoom, offset.y + marker.y * CornerZoom};
+}

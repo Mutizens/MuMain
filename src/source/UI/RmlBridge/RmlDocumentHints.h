@@ -17,7 +17,10 @@ class Context;
 // lines or colours come from game state, use ElementTooltip (RmlElementTooltip.h).
 namespace UI::RmlBridge::DocumentHints
 {
-// Once a frame, before the context updates: shows the hovered element's hint, or hides it.
+// Keyboard modality enables focus hints only on controls which opt into data-focus-hint.
+void SetKeyboardMode(bool keyboard);
+
+// Once a frame, before the context updates: shows the focused opt-in or hovered element's hint, or hides it.
 void Update(Rml::Context& context);
 
 // The lines a hint shows: its text split at each line break.

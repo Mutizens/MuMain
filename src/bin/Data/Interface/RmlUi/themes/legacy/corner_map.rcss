@@ -1,0 +1,3 @@
+/* Legacy and its descendants do not opt in to the corner map. Keep a safe
+   fallback for a view that is rebuilding as the active theme changes. */
+#corner-map { display: none; pointer-events: none; }

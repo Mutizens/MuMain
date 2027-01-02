@@ -4,6 +4,9 @@
 #include "I18N/All.h"
 
 #include "UI/HUD/MainFrameWindow.h"	// self
+#include "UI/Dialogs/HingedMenuPlacement.h"
+#include "UI/Dialogs/WindowMenu.h"
+#include "UI/HUD/MiniMap.h"
 #include "UI/Options/OptionWindow.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Widgets/UIBaseDef.h"
@@ -43,6 +46,7 @@
 #include "UI/RmlBridge/RmlTooltip.h"
 #include "Core/Utilities/StringUtils.h"
 #include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/Input.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Event.h>
 #include "GameLogic/Quests/QuestMng.h"
@@ -141,6 +145,11 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("exp_fraction", &model.expFraction);
     c.Bind("exp_digit", &model.expDigit);
     c.Bind("exp_tooltip", &model.expTooltip);
+    c.Bind("exp_value", &model.expValue);
+    c.Bind("ember_xp_fraction", &model.emberXpFraction);
+    c.Bind("ember_xp_level", &model.emberXpLevel);
+    c.Bind("ember_xp_percent", &model.emberXpPercent);
+    c.Bind("ember_xp_master", &model.emberXpMaster);
 
     c.Bind("cshop_open", &model.cShopOpen);
     c.Bind("chainfo_open", &model.chaInfoOpen);
@@ -152,8 +161,24 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("myinven_tooltip", &model.myInvenTooltip);
     c.Bind("friend_tooltip", &model.friendTooltip);
     c.Bind("window_tooltip", &model.windowTooltip);
+    c.Bind("cshop_label", &model.cShopLabel);
     c.Bind("chainfo_label", &model.chaInfoLabel);
     c.Bind("myinven_label", &model.myInvenLabel);
+    c.Bind("friend_label", &model.friendLabel);
+    c.Bind("window_label", &model.windowLabel);
+    c.Bind("navigation_etched", &model.navigationEtched);
+    c.Bind("dock_move_open", &model.dockMoveOpen);
+    c.Bind("dock_gens_open", &model.dockGensOpen);
+    c.Bind("dock_map_open", &model.dockMapOpen);
+    c.Bind("dock_help_open", &model.dockHelpOpen);
+    c.Bind("dock_map_unavailable", &model.dockMapUnavailable);
+    c.Bind("dock_friend_unavailable", &model.dockFriendUnavailable);
+    c.Bind("dock_shop_unavailable", &model.dockShopUnavailable);
+    c.Bind("dock_move_tip", &model.dockMoveTip);
+    c.Bind("dock_gens_tip", &model.dockGensTip);
+    c.Bind("dock_map_tip", &model.dockMapTip);
+    c.Bind("dock_help_tip", &model.dockHelpTip);
+    c.Bind("dock_system_tip", &model.dockSystemTip);
     c.Bind("pet_label", &model.petLabel);
     c.Bind("item_names_shown", &model.itemNamesShown);
     c.Bind("skills_label", &model.skillsLabel);
@@ -313,6 +338,59 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
                             m_ItemHotKey.OnHotkeySlotRightClick(args.empty() ? 0 : args[0].Get<int>());
                         });
 
+    c.BindEventCallback("mainframe_navigation_key",
+                        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&)
+                        {
+                            const int key = event.GetParameter<int>("key_identifier", 0);
+                            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
+                            {
+                                event.StopPropagation();
+                                event.GetCurrentElement()->Click();
+                            }
+                        });
+
+    c.BindEventCallback("mainframe_dock_action",
+                        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
+                        {
+                            if (args.size() == 1)
+                            {
+                                const int entry = args[0].Get<int>();
+                                if (entry >= 0 && entry < CWindowMenu::MENU_MAX_INDEX)
+                                    m_pendingDockMenu = entry;
+                            }
+                        });
+    c.BindEventCallback("mainframe_dock_key",
+                        [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args)
+                        {
+                            const int key = event.GetParameter<int>("key_identifier", 0);
+                            auto* target = event.GetCurrentElement();
+                            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_SPACE)
+                            {
+                                event.StopPropagation();
+                                target->Click();
+                                return;
+                            }
+                            if (args.size() != 1)
+                                return;
+                            int next = args[0].Get<int>();
+                            if (key == Rml::Input::KI_LEFT && next % 5 > 0)
+                                --next;
+                            else if (key == Rml::Input::KI_RIGHT && next % 5 < 4)
+                                ++next;
+                            else if (key == Rml::Input::KI_UP && next >= 5)
+                                next -= 5;
+                            else if (key == Rml::Input::KI_DOWN && next < 5)
+                                next += 5;
+                            else
+                                return;
+                            if (auto* document = target->GetOwnerDocument())
+                                if (auto* button = document->GetElementById("dock_action_" + std::to_string(next)))
+                                {
+                                    event.StopPropagation();
+                                    button->Focus();
+                                }
+                        });
+
     c.BindEventCallback("mainframe_cshop_click",
         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickCShop(); });
     c.BindEventCallback("mainframe_chainfo_click",
@@ -329,6 +407,14 @@ void mu::ui::window::CMainFrameWindow::BindRmlModel(Rml::DataModelConstructor& c
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickGuild(); });
     c.BindEventCallback("mainframe_command_click",
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickCommand(); });
+}
+
+bool mu::ui::window::CMainFrameWindow::FocusDockNavigation()
+{
+    if (auto* document = m_RmlView.Document())
+        if (auto* first = document->GetElementById("dock_action_0"); first && first->IsVisible(true))
+            return first->Focus();
+    return false;
 }
 
 void mu::ui::window::CMainFrameWindow::OnRmlReloaded()
@@ -447,6 +533,16 @@ bool mu::ui::window::CMainFrameWindow::Update()
             {
                 g_pNewUISystem->Toggle(mu::ui::window::INTERFACE_FRIEND);
             }
+            PlayBuffer(SOUND_CLICK01);
+        }
+    }
+    if (m_pendingDockMenu >= 0)
+    {
+        const int entry = m_pendingDockMenu;
+        m_pendingDockMenu = -1;
+        if (g_pWindowMenu != nullptr)
+        {
+            g_pWindowMenu->RunMenuEntry(entry);
             PlayBuffer(SOUND_CLICK01);
         }
     }
@@ -704,15 +800,45 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
         mu_swprintf(szTip, I18N::Game::EXPI64dI64d, static_cast<unsigned long long>(dwExperience),
                     static_cast<unsigned long long>(dwNexExperience));
         syncWide(&MainFrameRmlModel::expTooltip, "exp_tooltip", szTip);
+        // The Modern plate uses the player-facing XP badge and numbers, not the localized tooltip prefix.
+        wchar_t expValue[64] = {};
+        mu_swprintf(expValue, L"%llu / %llu", static_cast<unsigned long long>(dwExperience),
+                    static_cast<unsigned long long>(dwNexExperience));
+        syncWide(&MainFrameRmlModel::expValue, "exp_value", expValue);
+
+        // Emberglass displays the whole active level interval; the existing themes retain their decile bar.
+        syncFloat(&MainFrameRmlModel::emberXpFraction, "ember_xp_fraction", static_cast<float>(fRatio));
+        wchar_t levelText[64] = {};
+        const int baseLevel = static_cast<int>(CharacterAttribute->Level);
+        if (masterActive)
+            mu_swprintf(levelText, L"LVL %d \u00b7 Master %lld", baseLevel, static_cast<long long>(wLevel));
+        else
+            mu_swprintf(levelText, L"LVL %d", baseLevel);
+        syncWide(&MainFrameRmlModel::emberXpLevel, "ember_xp_level", levelText);
+        wchar_t percentText[16] = {};
+        mu_swprintf(percentText, masterActive ? L"MXP %d%%" : L"XP %d%%", static_cast<int>(fRatio * 100.0 + 1e-8));
+        syncBool(&MainFrameRmlModel::emberXpMaster, "ember_xp_master", masterActive);
+        syncWide(&MainFrameRmlModel::emberXpPercent, "ember_xp_percent", percentText);
     }
+
+    // Keep headings short and localised, while the independent tooltips retain their shortcuts.
+    syncWide(&MainFrameRmlModel::cShopLabel, "cshop_label", I18N::Game::Shop);
+    syncWide(&MainFrameRmlModel::chaInfoLabel, "chainfo_label", I18N::Game::Character);
+    syncWide(&MainFrameRmlModel::myInvenLabel, "myinven_label", I18N::Game::Inventory);
+    syncWide(&MainFrameRmlModel::friendLabel, "friend_label", I18N::Game::FriendsList);
+    syncWide(&MainFrameRmlModel::windowLabel, "window_label", I18N::Game::Menu);
+    syncBool(&MainFrameRmlModel::navigationEtched, "navigation_etched",
+             UI::Layout::CanEtchNavigationCaption(I18N::Game::Shop) &&
+                 UI::Layout::CanEtchNavigationCaption(I18N::Game::Character) &&
+                 UI::Layout::CanEtchNavigationCaption(I18N::Game::Inventory) &&
+                 UI::Layout::CanEtchNavigationCaption(I18N::Game::FriendsList) &&
+                 UI::Layout::CanEtchNavigationCaption(I18N::Game::Menu));
 
     // Button tooltips: static strings, re-checked every frame for consistency but effectively set-once.
     syncWide(&MainFrameRmlModel::chaInfoTooltip, "chainfo_tooltip", I18N::Game::CharacterC);
     syncWide(&MainFrameRmlModel::myInvenTooltip, "myinven_tooltip", I18N::Game::InventoryIV);
     syncWide(&MainFrameRmlModel::friendTooltip, "friend_tooltip", I18N::Game::FriendF);
     syncWide(&MainFrameRmlModel::windowTooltip, "window_tooltip", I18N::Game::MenuU);
-    syncWide(&MainFrameRmlModel::chaInfoLabel, "chainfo_label", I18N::Game::Character);
-    syncWide(&MainFrameRmlModel::myInvenLabel, "myinven_label", I18N::Game::Inventory);
     syncWide(&MainFrameRmlModel::petLabel, "pet_label", I18N::Game::Pet);
     syncWide(&MainFrameRmlModel::skillsLabel, "skills_label", I18N::Game::SkillListTitle);
     syncWide(&MainFrameRmlModel::skillsHint, "skills_hint", I18N::Game::SkillListHint);
@@ -723,6 +849,24 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
     syncWide(&MainFrameRmlModel::partyTooltip, "party_tooltip", I18N::Game::PartyP);
     syncWide(&MainFrameRmlModel::guildTooltip, "guild_tooltip", I18N::Game::GuildG);
     syncWide(&MainFrameRmlModel::commandTooltip, "command_tooltip", I18N::Game::CommandD);
+    syncWide(&MainFrameRmlModel::dockMoveTip, "dock_move_tip", I18N::Game::MoveM);
+    syncWide(&MainFrameRmlModel::dockGensTip, "dock_gens_tip", I18N::Game::GensInfoB);
+    syncWide(&MainFrameRmlModel::dockMapTip, "dock_map_tip", I18N::Game::MapTab);
+    syncWide(&MainFrameRmlModel::dockHelpTip, "dock_help_tip", I18N::Game::HelpF1);
+    syncWide(&MainFrameRmlModel::dockSystemTip, "dock_system_tip", I18N::Game::SystemEsc);
+    syncBool(&MainFrameRmlModel::dockMoveOpen, "dock_move_open", g_pNewUISystem->IsVisible(INTERFACE_MOVEMAP));
+    syncBool(&MainFrameRmlModel::dockGensOpen, "dock_gens_open", g_pNewUISystem->IsVisible(INTERFACE_GENSRANKING));
+    syncBool(&MainFrameRmlModel::dockMapOpen, "dock_map_open", g_pNewUISystem->IsVisible(INTERFACE_MINI_MAP));
+    syncBool(&MainFrameRmlModel::dockHelpOpen, "dock_help_open", g_pNewUISystem->IsVisible(INTERFACE_HELP));
+    syncBool(&MainFrameRmlModel::dockMapUnavailable, "dock_map_unavailable",
+             !g_pNewUIMiniMap || !g_pNewUIMiniMap->m_bSuccess);
+    syncBool(&MainFrameRmlModel::dockFriendUnavailable, "dock_friend_unavailable",
+             CharacterAttribute->Level < 6 || gMapManager.InChaosCastle());
+#ifdef PBG_ADD_INGAMESHOP_UI_MAINFRAME
+    const bool paintedDock = UI::RmlBridge::ThemeShowsShopAvailability();
+    syncBool(&MainFrameRmlModel::dockShopUnavailable, "dock_shop_unavailable",
+             paintedDock && (!g_InGameShopSystem || !g_InGameShopSystem->IsShopOpen()));
+#endif
     syncBool(&MainFrameRmlModel::partyOpen, "party_open", g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_PARTY));
     syncBool(&MainFrameRmlModel::guildOpen, "guild_open",
              g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_GUILDINFO));
@@ -862,6 +1006,17 @@ void mu::ui::window::CMainFrameWindow::SyncRmlModel()
             config.anchorX = UI::Scaling::PositionX(skillTooltipTransform, g_pSkillList->GetTooltipAnchorX());
             config.anchorY =
                 UI::Scaling::PositionY(skillTooltipTransform, g_pSkillList->GetTooltipAnchorY()) + bottomBelowAnchorPx;
+            // A HUD with raised glass can opt this skill tooltip (not the shared tooltip
+            // or legacy themes) into staying above its own top edge.
+            if (auto* document = m_RmlView.Document())
+            {
+                if (auto* hud = document->GetElementById("hud_layout"); hud && hud->IsClassSet("skill-hints-clear-hud"))
+                {
+                    constexpr float gapDp = 2.f;
+                    const float hudTopPx = hud->GetAbsoluteOffset(Rml::BoxArea::Border).y;
+                    config.anchorY = std::min(config.anchorY, hudTopPx - gapDp * skillTooltipTransform.scaleY);
+                }
+            }
             // The old #skill_tooltip's CSS (`transform: translateY(-100%)`) always grew upward,
             // unconditionally -- AboveLeft matches that; Show()'s own clamping now also covers the
             // horizontal/lower-edge cases that CSS-only transform never did.

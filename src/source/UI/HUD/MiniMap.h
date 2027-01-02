@@ -50,6 +50,7 @@ public:
 private:
     void BuildRmlUi();
     void SyncRmlModel();
+    void SyncCornerMap();
     void SyncScreen();
     void SyncMap();
     void SyncHint();
@@ -66,6 +67,11 @@ private:
     UI::RmlBridge::ThemedView<MiniMapRmlModel> m_RmlView{"mini_map",
         [this](Rml::DataModelConstructor& c, MiniMapRmlModel& model) { BindRmlModel(c, model); },
         {{"Data/Interface/RmlUi/mini_map.rml"}}};
+    void BindCornerModel(Rml::DataModelConstructor& c, CornerMapRmlModel& model);
+    UI::RmlBridge::ThemedView<CornerMapRmlModel> m_CornerView{
+        "corner_map",
+        [this](Rml::DataModelConstructor& c, CornerMapRmlModel& model) { BindCornerModel(c, model); },
+        {{"Data/Interface/RmlUi/corner_map.rml"}}};
     bool m_PendingClose = false;
     // The screen the border tiles' matrices were built for (SyncScreen()).
     UI::MiniMap::Screen m_SideLinesScreen;

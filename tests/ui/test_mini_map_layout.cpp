@@ -65,3 +65,38 @@ TEST_CASE("mini map side line turns a quarter around its centre [ui][minimap]")
     CHECK(quad.topRight.y == doctest::Approx(64.f + 17.5f));
     CHECK(quad.bottomLeft.x == doctest::Approx(3.f - 3.f));
 }
+
+TEST_CASE("corner map puts the hero at the centre with the full map's texture axes [ui][minimap]")
+{
+    const Point topLeft = CornerMapOffset(64.f, 192.f);
+    CHECK(topLeft.x == doctest::Approx(-175.f));
+    CHECK(topLeft.y == doctest::Approx(-25.f));
+
+    const Point hero = CornerMarkerPosition(64.f, 192.f, 64.f, 192.f);
+    CHECK(hero.x == doctest::Approx(50.f));
+    CHECK(hero.y == doctest::Approx(50.f));
+
+    const Point yMarker = CornerMarkerPosition(64.f, 192.f, 64.f, 224.f);
+    CHECK(yMarker.x == doctest::Approx(87.5f));
+    CHECK(yMarker.y == doctest::Approx(50.f));
+    const Point xMarker = CornerMarkerPosition(64.f, 192.f, 96.f, 192.f);
+    CHECK(xMarker.x == doctest::Approx(50.f));
+    CHECK(xMarker.y == doctest::Approx(87.5f));
+}
+
+TEST_CASE("corner map pans the texture and markers together when the hero moves [ui][minimap]")
+{
+    const Point first = CornerMarkerPosition(64.f, 64.f, 64.f, 64.f);
+    const Point second = CornerMarkerPosition(80.f, 72.f, 64.f, 64.f);
+    const Point firstOffset = CornerMapOffset(64.f, 64.f);
+    const Point secondOffset = CornerMapOffset(80.f, 72.f);
+    CHECK(second.x - first.x == doctest::Approx(secondOffset.x - firstOffset.x));
+    CHECK(second.y - first.y == doctest::Approx(secondOffset.y - firstOffset.y));
+
+    const Point start = CornerMapOffset(0.f, 0.f);
+    CHECK(start.x == doctest::Approx(50.f));
+    CHECK(start.y == doctest::Approx(50.f));
+    const Point end = CornerMapOffset(255.f, 255.f);
+    CHECK(end.x == doctest::Approx(-248.828125f));
+    CHECK(end.y == doctest::Approx(-248.828125f));
+}

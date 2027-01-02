@@ -1,0 +1,6 @@
+/* Don't paint the empty top of the original square shell over the alpha crest.
+   The real drag header and handle keep their size and event ownership. */
+#panel.modern-frame { border-width: 0; background-color: transparent; box-shadow: none; }
+#panel #content.modern-content-well { border-width: 0; background-color: transparent; decorator: none; box-shadow: none; }
+#panel #window_shell_header { border-width: 0; }
+#panel #resize { bottom: 1dp; right: 4dp; }

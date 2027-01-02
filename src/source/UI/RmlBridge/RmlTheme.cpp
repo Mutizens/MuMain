@@ -60,6 +60,10 @@ std::string& ActiveThemeNameStorage()
 // theme.ini [Capabilities] keys (see ThemeUsesNativeTextSize(), ThemeKeepsHelperBar() and ThemeFitsWornItems()).
 constexpr const char* NativeTextSizeCapability = "NativeTextSize";
 constexpr const char* KeepsHelperBarCapability = "KeepsHelperBar";
+constexpr const char* CornerMapCapability = "CornerMap";
+constexpr const char* RoutesTabToMapCapability = "RouteTabToMap";
+constexpr const char* HidesCornerMapWhenCoveredCapability = "HideCornerMapWhenCovered";
+constexpr const char* ShowsShopAvailabilityCapability = "ShowShopAvailability";
 constexpr const char* FitsWornItemsCapability = "FitsWornItems";
 
 bool ReadCapability(const std::string& themeName, const char* key)
@@ -79,6 +83,30 @@ bool& KeepsHelperBarStorage()
 {
     static bool keepsHelperBar = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
     return keepsHelperBar;
+}
+
+bool& ShowsCornerMapStorage()
+{
+    static bool showsCornerMap = ReadCapability(ActiveThemeNameStorage(), CornerMapCapability);
+    return showsCornerMap;
+}
+
+bool& RoutesTabToMapStorage()
+{
+    static bool value = ReadCapability(ActiveThemeNameStorage(), RoutesTabToMapCapability);
+    return value;
+}
+
+bool& HidesCornerMapWhenCoveredStorage()
+{
+    static bool value = ReadCapability(ActiveThemeNameStorage(), HidesCornerMapWhenCoveredCapability);
+    return value;
+}
+
+bool& ShowsShopAvailabilityStorage()
+{
+    static bool value = ReadCapability(ActiveThemeNameStorage(), ShowsShopAvailabilityCapability);
+    return value;
 }
 
 bool& FitsWornItemsStorage()
@@ -151,6 +179,26 @@ bool ThemeKeepsHelperBar()
     return KeepsHelperBarStorage();
 }
 
+bool ThemeShowsCornerMap()
+{
+    return ShowsCornerMapStorage();
+}
+
+bool ThemeRoutesTabToMap()
+{
+    return RoutesTabToMapStorage();
+}
+
+bool ThemeHidesCornerMapWhenCovered()
+{
+    return HidesCornerMapWhenCoveredStorage();
+}
+
+bool ThemeShowsShopAvailability()
+{
+    return ShowsShopAvailabilityStorage();
+}
+
 bool ThemeFitsWornItems()
 {
     return FitsWornItemsStorage();
@@ -161,6 +209,10 @@ void SetActiveThemeName(const std::string& themeName)
     ActiveThemeNameStorage() = ToLower(themeName);
     UsesNativeTextSizeStorage() = ReadCapability(ActiveThemeNameStorage(), NativeTextSizeCapability);
     KeepsHelperBarStorage() = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
+    ShowsCornerMapStorage() = ReadCapability(ActiveThemeNameStorage(), CornerMapCapability);
+    RoutesTabToMapStorage() = ReadCapability(ActiveThemeNameStorage(), RoutesTabToMapCapability);
+    HidesCornerMapWhenCoveredStorage() = ReadCapability(ActiveThemeNameStorage(), HidesCornerMapWhenCoveredCapability);
+    ShowsShopAvailabilityStorage() = ReadCapability(ActiveThemeNameStorage(), ShowsShopAvailabilityCapability);
     FitsWornItemsStorage() = ReadCapability(ActiveThemeNameStorage(), FitsWornItemsCapability);
     ActiveThemeInheritanceStorage().reset();
 

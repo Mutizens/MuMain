@@ -1,0 +1,106 @@
+/* Painted decoration only. Existing HUD documents own all text, values and pointers. */
+#gauge_frame { decorator: image(relic_raster_plate.tga fill); }
+.ember-orb-frame, .dock-rim-mark { display: none; }
+#bar_hp, #bar_mp, #bar_ag, #bar_sd, #exp {
+    border-color: transparent; background-color: transparent; decorator: none; box-shadow: none;
+}
+#bar_hp { background-color: #181115; }
+#bar_mp { background-color: #101520; }
+#item_slots, #skill_slots, #item_slot_0, #item_slot_1, #item_slot_2, #item_slot_3,
+#skill_slot_0, #skill_slot_1, #skill_slot_2, #skill_slot_3, #skill_slot_4,
+#current_skill_slot, .dock-glyph-btn {
+    border-color: transparent; background-color: transparent; decorator: none; box-shadow: none;
+}
+.slot-hotkey-label { border-color: transparent; background-color: transparent; decorator: none; box-shadow: none; }
+#skill_slots .selected {
+    border-color: #ec994c; border-top-color: #ffd291;
+    box-shadow: inset 0 0 0 1dp #a1502a, 0 0 5dp #a54922;
+}
+.dock-glyph-btn:hover, .dock-glyph-btn:focus, .dock-glyph-btn.open { border-color: #d3a166; background-color: rgba(165, 109, 57, 48); }
+
+/* Width follows the learned first-row cells; dormant/pet rows retain native support. */
+.relic-raster-picker {
+    display: block; position: absolute; top: -8dp; height: 54dp;
+    decorator: image(relic_raster_picker.tga fill);
+    pointer-events: none;
+}
+#skill_grid .skill-cell, #pet_skill_row .skill-cell {
+    border-color: #514034;
+    border-radius: 2dp;
+    background-color: rgba(15, 13, 14, 200);
+}
+#skill_grid .skill-cell.selected, #pet_skill_row .skill-cell.selected {
+    border-color: #dc9751;
+    background-color: rgba(120, 58, 25, 82);
+}
+
+/* These measured insets are for the painted plaque skin, not the geometry shared
+   by the older themes. Keep the label, proportional bar and exact value apart. */
+#bar_ag { top: 26dp; }
+#bar_sd { top: 44dp; }
+#bar_ag .secondary-label, #bar_sd .secondary-label {
+    left: 4dp; top: 1dp; line-height: 7dp;
+}
+#bar_ag .secondary-track, #bar_sd .secondary-track {
+    left: 16dp; right: 4dp; top: 4dp; height: 2dp;
+}
+#bar_ag .dock-secondary-value, #bar_sd .dock-secondary-value {
+    left: 4dp; right: 5dp; top: 8dp;
+}
+/* Live glass stays inside the painted circles. Place exact numbers on the
+   lower glass, visibly inset from the ornamental lower rim. */
+#bar_hp { top: 2.5dp; left: 10.5dp; width: 71dp; height: 71dp; border-radius: 35.5dp; }
+#bar_mp { top: 5.5dp; right: 35.5dp; width: 69dp; height: 69dp; border-radius: 34.5dp; }
+#bar_hp .orb-glass { border-radius: 35.5dp; }
+#bar_mp .orb-glass { border-radius: 34.5dp; }
+#gauges_left .resource-summary, #gauges_right .resource-summary {
+    top: 57dp; width: 58dp; line-height: 8dp; font-size: 7.5dp;
+    background-color: rgba(15, 11, 15, 155);
+    border-radius: 2dp;
+    color: #fbecd5;
+}
+#gauges_left .resource-summary { left: 17dp; }
+#gauges_right .resource-summary { right: 41dp; }
+
+/* Original targets stay in front for hints; passive live liquid draws behind the
+   actual alpha apertures, never over the carved rim. */
+.raster-orb-underlay { position: absolute; left: 0dp; top: 0dp; width: 640dp; height: 89dp; pointer-events: none; }
+.raster-rear-glass {
+    position: absolute; width: 85dp; height: 85dp; border-radius: 42.5dp;
+    overflow: hidden; clip: always; pointer-events: none;
+}
+/* Pin the liquid bottom to the visible inner lip rather than the lower edge of
+   the larger artwork mask. A genuine small fill must not disappear behind it. */
+.raster-rear-life { left: 14dp; top: -11dp; background-color: #181115; }
+.raster-rear-life .gauge-fill-hp:not(.poisoned) {
+    background-color: #702333;
+    decorator: linear-gradient(to bottom, #df7771 0%, #a4424e 10%, #731e36 32%, #441423 100%);
+}
+.raster-rear-mana { left: 431.5dp; top: 1.5dp; background-color: #101520; }
+.raster-rear-glass .gauge-fill-vertical {
+    display: block; position: absolute; left: 0dp; bottom: 0dp; width: 100%;
+    overflow: hidden; clip: always; pointer-events: none;
+}
+.raster-rear-glass .orb-glass { border-radius: 42.5dp; }
+.raster-rear-glass .orb-liquid-grain { height: 85dp; }
+#bar_hp, #bar_mp { background-color: transparent; }
+#bar_hp .gauge-fill, #bar_mp .gauge-fill, #bar_hp .orb-glass, #bar_mp .orb-glass { display: none; }
+#gauges_left .resource-summary, #gauges_right .resource-summary {
+    background-color: transparent; decorator: none;
+    color: #fff1db; font-size: 8dp; font-weight: bold;
+    font-effect: outline(1px #0e0b0b);
+}
+
+/* Taller, slightly condensed digits preserve room for a full-width resource value. */
+#bar_ag .dock-secondary-value, #bar_sd .dock-secondary-value {
+    left: 1dp; right: 4dp;
+    font-size: 7dp; line-height: 7dp;
+    transform: scaleX(.88); transform-origin: right center;
+    color: #fff0d6;
+}
+/* Keyboard focus stands out from mouse hover and the currently open panel. */
+.dock-glyph-btn:focus {
+    border-color: #ffe2aa;
+    background-color: rgba(165, 109, 57, 78);
+    box-shadow: inset 0 0 0 1dp #986336;
+}

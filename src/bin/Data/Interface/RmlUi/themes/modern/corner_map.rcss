@@ -1,0 +1,76 @@
+/* Original forged rim with the same world-local art Tab uses, unrotated.
+   This whole document is display-only, including all its individual markers. */
+body, #corner-map, #corner-map * { pointer-events: none; }
+#corner-map {
+	position: absolute;
+	right: 14dp;
+	top: 13dp;
+	width: 110dp;
+	height: 110dp;
+}
+.corner-map-bezel, .corner-map-well {
+	position: absolute;
+	box-sizing: border-box;
+}
+.corner-map-bezel {
+	left: 0;
+	top: 0;
+	width: 110dp;
+	height: 110dp;
+	border: 2dp token(metal-warm-edge);
+	border-radius: 55dp;
+	background-color: token(metal-rail);
+	decorator: linear-gradient(to bottom, token(metal-highlight), token(metal-rail) 40%, token(surface-deep));
+	box-shadow: 0 2dp 4dp rgba(0, 0, 0, 200), 0 0 0 1dp token(border-outer);
+}
+.corner-map-well {
+	left: 4dp;
+	top: 4dp;
+	width: 98dp;
+	height: 98dp;
+	border: 1dp token(border-frame);
+	border-radius: 49dp;
+	background-color: token(surface-recessed);
+	overflow: hidden;
+	/* Make the curved clip apply to absolutely positioned texture/markers. */
+	clip: always;
+}
+.corner-map-texture, .corner-map-marker, .corner-map-hero { position: absolute; }
+.corner-map-marker, .corner-map-hero {
+	transform: translate(-50%, -50%);
+	box-sizing: border-box;
+}
+.corner-map-marker {
+	width: 4dp;
+	height: 4dp;
+	border-radius: 2dp;
+	background-color: token(accent-steel-hover);
+	box-shadow: 0 0 0 1dp token(surface-deep);
+}
+.corner-map-marker.portal {
+	width: 6dp;
+	height: 6dp;
+	border: 1dp token(accent-gold-hover);
+	border-radius: 1dp;
+	background-color: token(surface-deep);
+}
+.corner-map-hero {
+	left: 50%;
+	top: 50%;
+	width: 8dp;
+	height: 8dp;
+	border: 1dp token(surface-deep);
+	transform: translate(-50%, -50%) rotate(45deg);
+	background-color: token(accent-gold-hover);
+	box-shadow: 0 0 0 1dp token(accent-gold);
+}
+
+/* Leave the top-center dock and its hit targets clear when horizontal space is short. */
+@media (max-width: 720dp) {
+	#corner-map { top: 46dp; }
+}
+@media (max-height: 430dp) {
+	#corner-map, .corner-map-bezel { width: 90dp; height: 90dp; }
+	.corner-map-bezel { border-radius: 45dp; }
+	.corner-map-well { left: 3dp; top: 3dp; width: 80dp; height: 80dp; border-radius: 40dp; }
+}

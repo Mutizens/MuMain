@@ -1,0 +1,2 @@
+/* This variant puts every navigation action in the bottom plate. */
+#top_right_row, #buttons_top { display: none; }

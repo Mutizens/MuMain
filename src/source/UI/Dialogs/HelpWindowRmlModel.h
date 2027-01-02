@@ -10,6 +10,8 @@ namespace mu::ui::window
 struct HelpLineEntry
 {
     Rml::String text;
+    Rml::String key;
+    Rml::String action;
     bool heading = false;
     bool halfSpacer = false;
 };
@@ -18,6 +20,7 @@ struct HelpLineEntry
 // renderer's, in reference px.
 struct HelpWindowRmlModel
 {
+    Rml::String closeLabel;
     float textPx = 0.f;
     float boldTextPx = 0.f;
     float lineHeight = 0.f;

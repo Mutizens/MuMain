@@ -22,6 +22,7 @@ namespace
 constexpr const char* kHintAttribute = "data-hint";
 
 const char s_Owner = 0;
+bool s_KeyboardMode = false;
 
 // RenderCursor() draws the pointer's 24-unit sprite from 2 units above the point it marks.
 constexpr float kCursorBottomUnits = 22.f;
@@ -60,6 +61,11 @@ float UnitAt(Rml::Element& element, const Rml::Context& context, float drawnWidt
 }
 } // namespace
 
+void SetKeyboardMode(bool keyboard)
+{
+    s_KeyboardMode = keyboard;
+}
+
 void Update(Rml::Context& context)
 {
     if (!mu::ui::ShowsHoverHintsFor(mu::ui::UiExtensions()))
@@ -67,7 +73,12 @@ void Update(Rml::Context& context)
         Tooltip::Hide(&s_Owner);
         return;
     }
-    Rml::Element* element = HintedElement(context.GetHoverElement());
+    // Mouse behavior remains unchanged for every document. On keyboard navigation,
+    // a focused control that explicitly opts in takes precedence over a parked cursor.
+    auto* focused = s_KeyboardMode ? HintedElement(context.GetFocusElement()) : nullptr;
+    auto* element = focused && focused->HasAttribute("data-focus-hint") && focused->IsVisible(true)
+                        ? focused
+                        : HintedElement(context.GetHoverElement());
     Rml::Vector2f offset, size;
     if (!element || !element->IsVisible(true) || !DrawnContentBox(*element, offset, size))
     {
@@ -85,6 +96,8 @@ void Update(Rml::Context& context)
         line.text = std::move(text);
         config.lines.push_back(std::move(line));
     }
+    const auto* placement = element->GetAttribute("data-hint-placement");
+    config.raisedIronHint = placement && placement->Get<Rml::String>() == "raised-iron";
     config.box = Tooltip::Config::Box::ButtonHint;
     config.textAlign = Tooltip::Config::TextAlign::Center;
     config.centerHorizontally = true;
@@ -96,7 +109,9 @@ void Update(Rml::Context& context)
         g_fWindowMouseY +
         kCursorBottomUnits * UI::Scaling::PointerScale(static_cast<int>(WindowWidth), static_cast<int>(WindowHeight));
     config.anchor = Tooltip::AnchorPoint::AboveLeft;
-    config.anchorY = anchor.aboveY;
+    // The Emberglass XP rail is below its potion and skill row. Lift this opt-in hint so
+    // it clears the controls without becoming a second tooltip or intercepting the pointer.
+    config.anchorY = anchor.aboveY - (config.raisedIronHint ? 46.0f * unit : 0.0f);
     config.flipAnchorY = std::max(anchor.belowY, cursorBottom);
     config.transform = UI::Scaling::Transform{unit, unit, 0.f, 0.f, unit};
     Tooltip::Show(config, &s_Owner);
