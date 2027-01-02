@@ -1,0 +1,47 @@
+{
+  "formatVersion": 1,
+  "atlas": {
+    "texture": "Effect/LcVolTorch.tga",
+    "columns": 16,
+    "rows": 4,
+    "frames": 64,
+    "fps": 24,
+    "width": 30,
+    "height": 48
+  },
+  "emitters": [
+    {
+      "record": 1914,
+      "objectType": 107,
+      "position": [
+        14700.0,
+        11700.0,
+        164.99996948242188
+      ],
+      "legacyOffset": [
+        0,
+        0,
+        0
+      ],
+      "anchor": [
+        -39,
+        -53,
+        181
+      ],
+      "lift": 0,
+      "scale": 0.56,
+      "gain": 0.12,
+      "radius": 1,
+      "placement": {
+        "slot": 139,
+        "position": [
+          14700.0,
+          11700.0,
+          164.99996948242188
+        ],
+        "yaw": 30.0,
+        "scale": 1.0
+      }
+    }
+  ]
+}
