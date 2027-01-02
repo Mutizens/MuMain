@@ -3738,7 +3738,7 @@ void StartReceivedAttack(CHARACTER* character, int targetIndex)
     // A monster's attack data may pick the animation from the stored player skill.
     SetPlayerAttack(character);
     character->Skill = 0;
-    character->AttackTime = 1;
+    StartAttack(character);
     character->LastAttackEffectTime = -1;
     character->Object.AnimationFrame = 0;
     const bool targetFound = targetIndex != MAX_CHARACTERS_CLIENT;
@@ -4471,7 +4471,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             Vector(0.7f, 0.6f, 0.f, Light);
             CreateEffect(BITMAP_IMPACT, Position, o->Angle, Light, 0, o);
             SetAction(o, PLAYER_RECOVER_SKILL);
-            sc->AttackTime = 1;
+            StartAttack(sc);
         }
 
         o = to;
@@ -4503,13 +4503,13 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
 
     break;
     case AT_SKILL_MONSTER_MAGIC_DEF:
-        sc->AttackTime = 1;
+        StartAttack(sc);
         g_CharacterRegisterBuff(so, eBuff_WizDefense);
         SetPlayerAttack(sc);
         break;
 
     case AT_SKILL_MONSTER_PHY_DEF:
-        sc->AttackTime = 1;
+        StartAttack(sc);
         g_CharacterRegisterBuff(so, eBuff_Defense);
         SetPlayerAttack(sc);
         break;
@@ -4543,7 +4543,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             SetPlayerMagic(sc);
             so->AnimationFrame = 0;
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_LIGHTNING:
     case AT_SKILL_LIGHTNING_STR:
@@ -4578,7 +4578,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
                 so->AnimationFrame = 0;
             }
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_TELEPORT_ALLY:
@@ -4617,7 +4617,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             SetAction(so, PLAYER_ATTACK_STRIKE);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD1);
         break;
     case AT_SKILL_FIREBURST:
@@ -4635,27 +4635,27 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             SetAction(so, PLAYER_ATTACK_STRIKE);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_ATTACK_FIRE_BUST);
         break;
 
     case AT_SKILL_FALLING_SLASH:
     case AT_SKILL_FALLING_SLASH_STR:
         SetAction(so, static_cast<int>(PLAYER_ATTACK_SKILL_SWORD1) + AT_SKILL_FALLING_SLASH - AT_SKILL_FALLING_SLASH);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD1);
         break;
 
     case AT_SKILL_LUNGE:
     case AT_SKILL_LUNGE_STR:
         SetAction(so, static_cast<int>(PLAYER_ATTACK_SKILL_SWORD1) + AT_SKILL_LUNGE - AT_SKILL_FALLING_SLASH);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD2);
         break;
 
     case AT_SKILL_UPPERCUT:
         SetAction(so, static_cast<int>(PLAYER_ATTACK_SKILL_SWORD1) + AT_SKILL_UPPERCUT - AT_SKILL_FALLING_SLASH);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD3);
         break;
 
@@ -4663,7 +4663,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
     case AT_SKILL_CYCLONE_STR:
     case AT_SKILL_CYCLONE_STR_MG:
         SetAction(so, static_cast<int>(PLAYER_ATTACK_SKILL_SWORD1) + AT_SKILL_CYCLONE - AT_SKILL_FALLING_SLASH);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD4);
         break;
 
@@ -4679,13 +4679,13 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             // SetAction(so,PLAYER_ATTACK_TWO_HAND_SWORD1+sc->SwordCount%3);
         }
         sc->SwordCount++;
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD4);
         break;
     case AT_SKILL_POWER_SLASH:
     case AT_SKILL_POWER_SLASH_STR:
         SetAction(so, PLAYER_ATTACK_TWO_HAND_SWORD_TWO);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD4);
         break;
 
@@ -4694,7 +4694,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             SetAction(so, PLAYER_FENRIR_ATTACK_SPEAR);
         else
             SetAction(so, PLAYER_ATTACK_SKILL_SPEAR);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_DEATHSTAB:
     case AT_SKILL_DEATHSTAB_STR:
@@ -4703,13 +4703,13 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             so->AnimationFrame = 0;
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_TRIPLE_SHOT:
     case AT_SKILL_TRIPLE_SHOT_STR:
     case AT_SKILL_TRIPLE_SHOT_MASTERY:
         SetPlayerBow(sc);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_MULTI_SHOT:
         SetPlayerBow(sc);
@@ -4717,11 +4717,11 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             so->AnimationFrame = 0;
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_BLAST_CROSSBOW4:
         SetPlayerBow(sc);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_FIRE_SLASH:
     case AT_SKILL_FIRE_SLASH_STR:
@@ -4738,14 +4738,14 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             SetPlayerAttack(sc);
             so->AnimationFrame = 0;
-            sc->AttackTime = 1;
+            StartAttack(sc);
         }
         break;
 
     case AT_SKILL_PENETRATION:
     case AT_SKILL_PENETRATION_STR:
         SetPlayerBow(sc);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_ICE_ARROW:
@@ -4768,12 +4768,12 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
 
             g_CharacterRegisterBuff(to, eDeBuff_Harden);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_RUSH:
         SetAction(so, PLAYER_ATTACK_RUSH);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD2);
         break;
 
@@ -4787,18 +4787,18 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             }
         }
         so->AnimationFrame = 0;
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_DEATH_CANNON:
         SetAction(so, PLAYER_ATTACK_DEATH_CANNON);
         so->AnimationFrame = 0;
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_DEEPIMPACT:
         SetPlayerHighBow(sc);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_SPACE_SPLIT:
@@ -4814,7 +4814,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             SetAction(so, PLAYER_ATTACK_STRIKE);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_ATTACK_FIRE_BUST);
         break;
 
@@ -4834,12 +4834,12 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             SetAction(so, PLAYER_SKILL_HAND1);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_SPIRAL_SLASH:
         SetAction(so, PLAYER_ATTACK_ONE_FLASH);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD2);
         break;
 
@@ -4864,7 +4864,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             SetAction(so, PLAYER_SKILL_VITALITY);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_REMOVAL_STUN:
@@ -4893,7 +4893,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             UnRegisterBuff(eDeBuff_Stun, to);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_INVISIBLE:
@@ -4925,7 +4925,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
                 }
             }
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_REMOVAL_INVISIBLE:
@@ -4951,7 +4951,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             UnRegisterBuff(eBuff_Cloaking, to);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_MANA:
@@ -4979,7 +4979,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
 
             CreateEffect(MODEL_MANA_RUNE, so->Position, so->Angle, so->Light);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_REMOVAL_BUFF:
@@ -5010,7 +5010,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         }
         else
             SetAction(so, PLAYER_SKILL_VITALITY);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_IMPROVE_AG:
         if (!g_isCharacterBuff(to, eBuff_AddAG))
@@ -5028,7 +5028,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             SetPlayerMagic(sc);
             so->AnimationFrame = 0;
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_ADD_CRITICAL:
         SetAttackSpeed();
@@ -5047,7 +5047,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         {
             SetAction(so, PLAYER_SKILL_HAND1);
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_PARTY_TELEPORT:
         if ((sc->Helper.Type >= MODEL_HORN_OF_UNIRIA && sc->Helper.Type <= MODEL_DARK_HORSE_ITEM) && !sc->SafeZone)
@@ -5067,7 +5067,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             SetPlayerAttack(sc);
             so->AnimationFrame = 0;
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_SWELL_LIFE:
     case AT_SKILL_SWELL_LIFE_STR:
@@ -5087,7 +5087,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         }
 
         SetAction(so, PLAYER_SKILL_VITALITY);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_RIDER:
@@ -5096,11 +5096,11 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             SetAction(so, PLAYER_SKILL_RIDER_FLY);
         else
             SetAction(so, PLAYER_SKILL_RIDER);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_BOSS:
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
 
     case AT_SKILL_COMBO:
@@ -5122,7 +5122,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
 
             MouseRButtonPress = 0;
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
         break;
     case AT_SKILL_FIRE_SCREAM:
     case AT_SKILL_FIRE_SCREAM_STR:
@@ -5167,14 +5167,14 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
     case AT_SKILL_ALICE_CHAINLIGHTNING:
     case AT_SKILL_ALICE_CHAINLIGHTNING_STR:
     {
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_CHAIN_LIGHTNING);
     }
     break;
     case AT_SKILL_ALICE_SLEEP:
     case AT_SKILL_ALICE_SLEEP_STR:
     {
-        sc->AttackTime = 1;
+        StartAttack(sc);
 
         switch (sc->Helper.Type)
         {
@@ -5196,7 +5196,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
     }
     break;
     case AT_SKILL_ALICE_BLIND:
-        sc->AttackTime = 1; // todo: what is this?
+        StartAttack(sc); // todo: what is this?
 
         SetAttackSpeed();
         SetAction(so, PLAYER_SKILL_SLEEP); // todo: check if same action for this skill
@@ -5204,7 +5204,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         PlayBuffer(SOUND_SUMMON_SKILL_BLIND);
         break;
     case AT_SKILL_ALICE_THORNS:
-        sc->AttackTime = 1; // todo: what is this?
+        StartAttack(sc); // todo: what is this?
 
         SetAttackSpeed();
         SetAction(so, PLAYER_SKILL_SLEEP); // todo: check if same action for this skill
@@ -5216,7 +5216,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
     case AT_SKILL_ALICE_BERSERKER:
     case AT_SKILL_ALICE_BERSERKER_STR:
     case AT_SKILL_BerserkerProficiency:
-        sc->AttackTime = 1; // todo: what is this?
+        StartAttack(sc); // todo: what is this?
 
         SetAttackSpeed();
         SetAction(so, PLAYER_SKILL_SLEEP); // todo: check if same action for this skill
@@ -5314,7 +5314,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
     {
         g_CMonkSystem.SetRageSkillAni(MagicNumber, so);
         so->m_sTargetIndex = TargetIndex;
-        sc->AttackTime = 1;
+        StartAttack(sc);
 
         if (sc != Hero)
         {
@@ -5384,21 +5384,21 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
             g_CharacterRegisterBuff(_pObj, eBuff_Def_up_Ourforces);
             break;
         }
-        sc->AttackTime = 1;
+        StartAttack(sc);
     }
     break;
     case AT_SKILL_BEAST_UPPERCUT:
     case AT_SKILL_BEAST_UPPERCUT_STR:
     case AT_SKILL_BEAST_UPPERCUT_MASTERY:
     {
-        sc->AttackTime = 1;
+        StartAttack(sc);
     }
     break;
     case AT_SKILL_CHAIN_DRIVE:
     case AT_SKILL_CHAIN_DRIVE_STR:
     case AT_SKILL_DRAGON_KICK:
     {
-        sc->AttackTime = 1;
+        StartAttack(sc);
         if (sc != Hero)
             g_CMonkSystem.RageCreateEffect(so, MagicNumber);
     }
@@ -5406,7 +5406,7 @@ BOOL ReceiveMagic(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
     case AT_SKILL_OCCUPY:
     {
         SetAction(so, PLAYER_ATTACK_RUSH);
-        sc->AttackTime = 1;
+        StartAttack(sc);
         PlayBuffer(SOUND_SKILL_SWORD2);
     }
     break;
@@ -5849,7 +5849,7 @@ BOOL ReceiveMagicContinue(const BYTE* ReceiveBuffer, int Size, BOOL bEncrypted)
         SetPlayerAttack(sc);
         so->AnimationFrame = 0;
     }
-    sc->AttackTime = 1;
+    StartAttack(sc);
     sc->TargetCharacter = -1;
     sc->AttackFlag = ATTACK_FAIL;
     sc->SkillX = Data->PositionX;
@@ -5932,7 +5932,7 @@ void ReceiveMagicPosition(const BYTE* ReceiveBuffer, int Size)
     PlayBuffer(SOUND_MAGIC);
     SetAction(o, PLAYER_SKILL_HELL);
     c->Skill = MagicNumber;
-    c->AttackTime = 1;
+    StartAttack(c);
 
     int Offset = sizeof(PRECEIVE_MAGIC_POSITIONS);
     for (int i = 0; i < Data->Count; i++)
