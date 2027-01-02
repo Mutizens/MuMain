@@ -22,6 +22,7 @@
 #include "Input/Selection.h"
 #include "Render/Effects/ZzzEffect.h"
 #include "World/MapInfra/MapManager.h"
+#include "World/MapInfra/MapWeatherLayers.h"
 #include "UI/Core/SceneUICoordinator.h"
 #include "UI/Core/WindowSystem.h"
 #include "GameLogic/Social/PartyManager.h"
@@ -94,42 +95,32 @@ extern int MouseX;
 extern vec3_t MouseTarget;
 extern int EditFlag;
 
+// A map which shows another's weather (MapWeatherLayers.h) has it on every tile: the tile rules below are the ones of
+// each map's own ground.
+static bool ShowsWeatherOfAnotherMap()
+{
+    return World::MapInfra::WeatherMapOf(gMapManager.WorldActive) != gMapManager.WorldActive;
+}
+
 static bool RequireLeavesEffect()
 {
-    return (gMapManager.WorldActive == WD_0LORENCIA && HeroTile != 4) ||
+    return ShowsWeatherOfAnotherMap() || (gMapManager.WorldActive == WD_0LORENCIA && HeroTile != 4) ||
            (gMapManager.WorldActive == WD_2DEVIAS && HeroTile != 3 && HeroTile < 10) ||
-           gMapManager.WorldActive == WD_3NORIA ||
-           gMapManager.WorldActive == WD_7ATLANSE ||
-           gMapManager.InDevilSquare() ||
-           gMapManager.WorldActive == WD_10HEAVEN ||
-           gMapManager.InChaosCastle() ||
-           gMapManager.InBattleCastle() ||
-           M31HuntingGround::IsInHuntingGround() ||
-           M33Aida::IsInAida() ||
-           M34CryWolf1st::IsCyrWolf1st() ||
-           gMapManager.WorldActive == WD_42CHANGEUP3RD_2ND ||
-           IsIceCity() ||
-           IsSantaTown() ||
-           gMapManager.IsPKField() ||
-           IsDoppelGanger2() ||
-           gMapManager.IsEmpireGuardian1() ||
-           gMapManager.IsEmpireGuardian2() ||
-           gMapManager.IsEmpireGuardian3() ||
-           gMapManager.IsEmpireGuardian4() ||
+           gMapManager.WorldActive == WD_3NORIA || gMapManager.WorldActive == WD_7ATLANSE ||
+           gMapManager.InDevilSquare() || gMapManager.WorldActive == WD_10HEAVEN || gMapManager.InChaosCastle() ||
+           gMapManager.InBattleCastle() || M31HuntingGround::IsInHuntingGround() || M33Aida::IsInAida() ||
+           M34CryWolf1st::IsCyrWolf1st() || gMapManager.WorldActive == WD_42CHANGEUP3RD_2ND || IsIceCity() ||
+           IsSantaTown() || gMapManager.IsPKField() || IsDoppelGanger2() || gMapManager.IsEmpireGuardian1() ||
+           gMapManager.IsEmpireGuardian2() || gMapManager.IsEmpireGuardian3() || gMapManager.IsEmpireGuardian4() ||
            IsUnitedMarketPlace();
 }
 
 static bool ShouldRenderLeaves()
 {
-    return (gMapManager.WorldActive == WD_2DEVIAS && HeroTile != 3 && HeroTile < 10) ||
-           IsIceCity() ||
-           IsSantaTown() ||
-           gMapManager.IsPKField() ||
-           IsDoppelGanger2() ||
-           gMapManager.IsEmpireGuardian1() ||
-           gMapManager.IsEmpireGuardian2() ||
-           gMapManager.IsEmpireGuardian3() ||
-           gMapManager.IsEmpireGuardian4() ||
+    return (ShowsWeatherOfAnotherMap() && World::MapInfra::WeatherMapOf(gMapManager.WorldActive) == WD_2DEVIAS) ||
+           (gMapManager.WorldActive == WD_2DEVIAS && HeroTile != 3 && HeroTile < 10) || IsIceCity() || IsSantaTown() ||
+           gMapManager.IsPKField() || IsDoppelGanger2() || gMapManager.IsEmpireGuardian1() ||
+           gMapManager.IsEmpireGuardian2() || gMapManager.IsEmpireGuardian3() || gMapManager.IsEmpireGuardian4() ||
            IsUnitedMarketPlace();
 }
 

@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "Core/Platform/Quit.h"
 #include "World/MapInfra/MapManager.h"
+#include "World/MapInfra/MapWeatherLayers.h"
 #include "World/MapInfra/MapNameLayers.h"
 #include "World/MapInfra/MapObjectSounds.h"
 #include "Data/GameData/MapData/MapTable.h"
@@ -1301,12 +1302,20 @@ void CMapManager::LoadWorldTextures(WorldLoad& load)
         mu_swprintf(FileName, L"%ls\\TileGrass03.tga", WorldName);
         LoadBitmap(FileName, BITMAP_MAPGRASS + 2, GL_NEAREST, GL_REPEAT, false);
 
-        
-        mu_swprintf(FileName, L"%ls\\leaf01.tga", WorldName);
+        // The leaves and the snow come from the folder of the map whose weather this one shows (MapWeatherLayers.h).
+        const int WeatherMap = World::MapInfra::WeatherMapOf(Map);
+        wchar_t WeatherWorldName[32] = {};
+        if (WeatherMap == Map)
+            mu_swprintf(WeatherWorldName, L"%ls", WorldName);
+        else
+            mu_swprintf(WeatherWorldName, L"World%d", GetFilesFolder(WeatherMap));
+        mu_swprintf(FileName, L"%ls\\leaf01.tga", WeatherWorldName);
         LoadBitmap(FileName, BITMAP_LEAF1, GL_NEAREST, GL_CLAMP_TO_EDGE, false);
-        mu_swprintf(FileName,(Map==0||Map==3||Map==63)? L"%ls\\leaf01.tga": L"%ls\\leaf01.jpg",WorldName);
+        mu_swprintf(FileName,
+                    (WeatherMap == 0 || WeatherMap == 3 || WeatherMap == 63) ? L"%ls\\leaf01.tga" : L"%ls\\leaf01.jpg",
+                    WeatherWorldName);
         LoadBitmap(FileName, BITMAP_LEAF1, GL_NEAREST, GL_CLAMP_TO_EDGE, false);
-        mu_swprintf(FileName, L"%ls\\leaf02.jpg", WorldName);
+        mu_swprintf(FileName, L"%ls\\leaf02.jpg", WeatherWorldName);
         LoadBitmap(FileName, BITMAP_LEAF2, GL_NEAREST, GL_CLAMP_TO_EDGE, false);
 
         if (M34CryWolf1st::IsCyrWolf1st() == true)
