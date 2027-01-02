@@ -11,6 +11,9 @@ struct CharacterMotion
     float FlightBank = 0.f;
     float FlightHover = 0.f;
     float FlightHoverApplied = 0.f;
+    // The share of that height that is the rider's lift of a mount look (AppearanceLayer::riderLift): the mount is
+    // drawn without it.
+    float RiderLift = 0.f;
     // The sideways shift last added (Object.Position x, y) so the bank pivots at the waist, not the feet.
     float FlightPivotShift[2] = {0.f, 0.f};
     // How far the wings and the ponytail trail behind the body's turn (UpdateTurnLag), in degrees, how fast that

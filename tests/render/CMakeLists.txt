@@ -524,6 +524,14 @@ mu_add_test(
 )
 
 mu_add_test(
+    NAME test_appearance_layers
+    SOURCES
+        test_appearance_layers.cpp
+    LINK_LIBS
+        MuClient
+)
+
+mu_add_test(
     NAME test_character_marks
     SOURCES
         test_character_marks.cpp
