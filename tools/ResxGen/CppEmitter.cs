@@ -34,6 +34,7 @@ internal static class CppEmitter
     private static readonly IReadOnlyDictionary<string, string> KnownLanguageDisplayNames =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["da"]    = "Dansk",
             ["de"]    = "Deutsch",
             ["en"]    = "English",
             ["es"]    = "Español",
